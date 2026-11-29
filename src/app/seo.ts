@@ -1,4 +1,4 @@
-import { language_href } from './languages.js';
+import { language_href, language_path } from './languages.js';
 import { resolve_href, type SiteLinks } from './document_links.js';
 
 export type LanguageAlternate = { language: string; path: string };
@@ -28,4 +28,10 @@ export function absolute_page_url(
 	url.search = '';
 	url.hash = '';
 	return url.href;
+}
+
+/** Where a page's Markdown version is served: /about.md, and /index.md for a home page. */
+export function markdown_path(pathname: string, languages: string[]) {
+	if (language_path(pathname, languages).pathname !== '/') return `${pathname}.md`;
+	return `${pathname === '/' ? '' : pathname}/index.md`;
 }

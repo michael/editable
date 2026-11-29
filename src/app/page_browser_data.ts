@@ -5,7 +5,11 @@ import { is_reserved_language_slug, language_href } from '#app/languages.js';
 import { language_alternates } from '#app/seo.js';
 import { latest_modified, type SitemapEntry } from '#lib/server/sitemap.js';
 import { site } from '#app/server_site.js';
-import { is_reserved_markdown_slug, get_markdown_page_pathnames } from '#app/markdown/registry.js';
+import {
+	get_markdown_page,
+	get_markdown_page_pathnames,
+	is_reserved_markdown_slug
+} from '#app/markdown/registry.js';
 import { extract_page_metadata } from '#app/page_metadata.js';
 import type { PreviewMediaNode } from '#app/page_metadata.js';
 import { build_page_forest } from '#app/page_tree.js';
@@ -147,10 +151,25 @@ export async function build_page_browser_data(
 	return { home_page_id, current_document_id, page_forest };
 }
 
+/** Pages reachable from Home that their own URL serves, and the configured Markdown pages' paths. */
+async function list_public_pages() {
+	const { page_forest } = await build_page_browser_data('/', true);
+	const pages: PageTreeNode[] = [];
+	const queue = [...page_forest];
+	for (const page of queue) {
+		queue.push(...page.children);
+		if (!page.shadowed_by_markdown && !page.shadowed_by_language) pages.push(page);
+	}
+	const markdown_paths = get_markdown_page_pathnames().filter(
+		(path) => !is_reserved_language_slug(path.slice(1), site.languages)
+	);
+	return { pages, markdown_paths };
+}
+
 /** Return public URLs and saved timestamps for pages reachable from Home. */
 export async function get_sitemap_entries() {
 	const { languages } = site;
-	const { page_forest } = await build_page_browser_data('/', true);
+	const { pages, markdown_paths } = await list_public_pages();
 	// A page's own edits count; shared banner, nav, and footer edits would touch every page.
 	const modified_by_id = new Map(
 		(await backend.list_documents()).map((record) => [
@@ -163,10 +182,7 @@ export async function get_sitemap_entries() {
 		translations.map((row) => [JSON.stringify([row.document_id, row.language]), row.updated_at])
 	);
 	const entries: SitemapEntry[] = [];
-	const queue = [...page_forest];
-	for (const page of queue) {
-		queue.push(...page.children);
-		if (page.shadowed_by_markdown || page.shadowed_by_language) continue;
+	for (const page of pages) {
 		const alternates = language_alternates(page.page_href, languages);
 		for (const language of languages.length ? languages : ['']) {
 			entries.push({
@@ -179,8 +195,19 @@ export async function get_sitemap_entries() {
 			});
 		}
 	}
-	for (const path of get_markdown_page_pathnames()) {
-		if (!is_reserved_language_slug(path.slice(1), languages)) entries.push({ path, lastmod: null });
-	}
+	for (const path of markdown_paths) entries.push({ path, lastmod: null });
 	return entries;
+}
+
+/** The sitemap's pages in the main language, with their titles and descriptions, for llms.txt. */
+export async function get_llms_pages() {
+	const { pages, markdown_paths } = await list_public_pages();
+	return [
+		...pages.map(({ title, description, page_href }) => ({ title, description, path: page_href })),
+		...markdown_paths.map((path) => ({
+			title: get_markdown_page(path)?.markdown.match(/^# (.+)$/m)?.[1] ?? path,
+			description: null,
+			path
+		}))
+	];
 }

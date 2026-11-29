@@ -3,7 +3,7 @@
 	import { get_app_context } from '#app/app_context.js';
 	import { page } from '$app/state';
 	import { afterNavigate } from '$app/navigation';
-	import { absolute_page_url, language_alternates } from '#app/seo.js';
+	import { absolute_page_url, language_alternates, markdown_path } from '#app/seo.js';
 	import { site } from '#app/client_site.js';
 	import { resolve_href } from '#app/document_links.js';
 	import type { DocumentPath } from 'svedit';
@@ -35,6 +35,12 @@
 	);
 	let alternates = $derived(
 		canonical_url && app.can_edit ? language_alternates(canonical_path, app.languages) : []
+	);
+	// Pages with a body of their own are served as Markdown, like their HTML.
+	let markdown_href = $derived(
+		!app.is_new && !app.page_content && page.status < 400
+			? resolve_href(markdown_path(canonical_path, app.languages), site)
+			: null
 	);
 	let social_image = $derived(get_social_image(head_metadata.preview_media_node));
 	let social_image_url = $derived(
@@ -151,6 +157,9 @@
 				href={absolute_page_url(alternate.path, site)}
 			/>
 		{/each}
+	{/if}
+	{#if markdown_href}
+		<link rel="alternate" type="text/markdown" href={markdown_href} />
 	{/if}
 	<meta name="twitter:card" content={social_image_url ? 'summary_large_image' : 'summary'} />
 	<meta name="twitter:title" content={page_title} />
