@@ -21,7 +21,7 @@ const color = Object.fromEntries(
 );
 
 const REPO = 'https://github.com/michael/editable.git';
-const DOCS = 'https://github.com/michael/editable#readme';
+const DOCS = 'https://editable.website/manual';
 
 const DEPLOY_TARGETS = [
 	{
