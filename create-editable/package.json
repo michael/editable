@@ -1,0 +1,26 @@
+{
+	"name": "create-editable",
+	"version": "0.1.0",
+	"description": "Set up a new Editable website: pnpm create editable",
+	"type": "module",
+	"homepage": "https://editable.website",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/michael/editable.git",
+		"directory": "create-editable"
+	},
+	"bin": {
+		"create-editable": "index.js"
+	},
+	"files": [
+		"index.js",
+		"README.md"
+	],
+	"engines": {
+		"node": ">=20"
+	},
+	"dependencies": {
+		"@clack/prompts": "^1.9.0",
+		"picocolors": "^1.1.1"
+	}
+}
