@@ -24,13 +24,13 @@ pnpm runtime set node 26 -g
 
 ### Install
 
-The quickest way in asks for your site's folder, language, admin password, and where it will run, then does the steps below for you:
+Run this command to be guided through the setup:
 
 ```sh
 pnpm create editable
 ```
 
-Or do it by hand. The `stable` branch is the latest tested release. `main` may contain unfinished changes.
+Or set it up manually. The `stable` branch is the latest tested release. `main` may contain unfinished changes.
 
 ```sh
 git clone --branch stable https://github.com/michael/editable.git my-site
