@@ -17,10 +17,9 @@
 		"README.md"
 	],
 	"engines": {
-		"node": ">=20"
+		"node": ">=22.13"
 	},
 	"dependencies": {
-		"@clack/prompts": "^1.9.0",
-		"picocolors": "^1.1.1"
+		"@clack/prompts": "^1.9.0"
 	}
 }

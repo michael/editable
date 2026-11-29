@@ -9,9 +9,16 @@ import { spawn, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { parseArgs } from 'node:util';
+import { parseArgs, styleText } from 'node:util';
 import * as p from '@clack/prompts';
-import pc from 'picocolors';
+
+// Node turns styles off when output is piped or NO_COLOR is set
+const color = Object.fromEntries(
+	['bold', 'cyan', 'dim', 'inverse', 'underline'].map((name) => [
+		name,
+		(text) => styleText(name, text)
+	])
+);
 
 const REPO = 'https://github.com/michael/editable.git';
 const DOCS = 'https://github.com/michael/editable#readme';
@@ -160,7 +167,7 @@ function setEnv(contents, key, value) {
 	return line.test(contents) ? contents.replace(line, entry) : `${contents.trimEnd()}\n${entry}\n`;
 }
 
-p.intro(pc.inverse(' create-editable '));
+p.intro(color.inverse(' create-editable '));
 
 if (!has('git')) fail('Git is required: https://git-scm.com/downloads');
 const hasPnpm = has('pnpm');
@@ -267,7 +274,7 @@ if (args['skip-install']) {
 	p.log.info('Skipped installing dependencies');
 } else if (!hasPnpm) {
 	p.log.warn(
-		`pnpm is not installed, so dependencies were not installed: ${pc.cyan('https://pnpm.io/installation')}`
+		`pnpm is not installed, so dependencies were not installed: ${color.cyan('https://pnpm.io/installation')}`
 	);
 } else {
 	spin.start('Installing dependencies with pnpm (this takes a minute)');
@@ -277,20 +284,20 @@ if (args['skip-install']) {
 		spin.stop('Installed dependencies');
 	} else {
 		spin.error('pnpm install failed — run it yourself to see what went wrong');
-		p.log.message(pc.dim(install.output.trim().split('\n').slice(-8).join('\n')));
+		p.log.message(color.dim(install.output.trim().split('\n').slice(-8).join('\n')));
 	}
 }
 
-const cmd = (text) => pc.cyan(text);
+const cmd = (text) => color.cyan(text);
 const steps = [cmd(`cd ${/^[\w./-]+$/.test(directory) ? directory : `"${directory}"`}`)];
 if (!installed) steps.push(cmd('pnpm install'));
 steps.push(
-	`${cmd('pnpm dev')}, open ${pc.underline('http://localhost:5173')} and press ${pc.bold('⌘/Ctrl + E')} to edit`
+	`${cmd('pnpm dev')}, open ${color.underline('http://localhost:5173')} and press ${color.bold('⌘/Ctrl + E')} to edit`
 );
 p.note(
 	`${steps.map((step, index) => `${index + 1}. ${step}`).join('\n')}\n\n` +
 		(generatedPassword
-			? `Your admin password is ${pc.bold(password)} (saved in .env)`
+			? `Your admin password is ${color.bold(password)} (saved in .env)`
 			: 'Log in with the admin password you picked (saved in .env)'),
 	'Start editing'
 );
@@ -299,7 +306,7 @@ const deploySteps = {
 	fly: [
 		cmd('fly auth login'),
 		cmd(`fly apps create ${flyApp}`),
-		`${cmd(`git commit -am "Deploy target: ${flyApp}"`)} ${pc.dim('(fly.toml now names your app)')}`,
+		`${cmd(`git commit -am "Deploy target: ${flyApp}"`)} ${color.dim('(fly.toml now names your app)')}`,
 		`${cmd(`fly secrets set ORIGIN="https://${flyApp}.fly.dev" BODY_SIZE_LIMIT='100M' ADMIN_PASSWORD='<strong-password>'`)}`,
 		`${cmd('fly deploy')}, then ${cmd('fly open')}`
 	],
@@ -334,4 +341,4 @@ p.note(
 	'Your site is your repo'
 );
 
-p.outro(`The manual covers everything else: ${pc.underline(DOCS)}`);
+p.outro(`The manual covers everything else: ${color.underline(DOCS)}`);
