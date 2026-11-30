@@ -1,4 +1,4 @@
-import { isRedirect, redirect, type RequestEvent } from '@sveltejs/kit';
+import { isHttpError, isRedirect, redirect, type RequestEvent } from '@sveltejs/kit';
 import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
 import { site, request_language, type Site } from '#app/server_site.js';
 import { normalize_href, resolve_href } from '#app/document_links.js';
@@ -41,19 +41,32 @@ async function markdown_response(event: RequestEvent): Promise<Response | null> 
 	const is_md_url = !!page_id?.endsWith('.md');
 	if (!is_md_url && !prefers_markdown(event.request.headers.get('accept'))) return null;
 	const slug = is_md_url ? page_id!.slice(0, -3) : page_id;
-	const page = await (
-		slug === undefined || (is_md_url && slug === 'index')
+	let page;
+	try {
+		page = await (slug === undefined || (is_md_url && slug === 'index')
 			? load_home(event)
-			: load_page({ url: event.url, params: { ...event.params, page_id: slug } })
-	).catch((err) => {
+			: load_page({ url: event.url, params: { ...event.params, page_id: slug } }));
+	} catch (err) {
 		// A renamed page's .md URL redirects to the .md URL of its new slug.
-		if (!is_md_url || !isRedirect(err)) throw err;
-		const target = new URL(err.location, event.url);
-		redirect(err.status, `${target.pathname}.md${target.search}`);
-	});
+		if (is_md_url && isRedirect(err)) {
+			const target = new URL(err.location, event.url);
+			redirect(err.status, `${target.pathname}.md${target.search}`);
+		}
+		// Errors answer in Markdown too, titled as on the error page.
+		if (isHttpError(err)) {
+			const title = err.status === 404 ? 'Page not found' : 'Something went wrong';
+			return markdown(`# ${title}\n`, err.status);
+		}
+		throw err;
+	}
 	const path = page.canonical_path ?? (page.slug ? `/${page.slug}` : '/');
 	const page_url = site.origin ? absolute_page_url(path, site) : null;
-	return new Response(page_markdown(page.document, { site, page_url }), {
+	return markdown(page_markdown(page.document, { site, page_url }));
+}
+
+function markdown(body: string, status = 200) {
+	return new Response(body, {
+		status,
 		headers: { 'Content-Type': 'text/markdown; charset=utf-8', Vary: 'Accept' }
 	});
 }
