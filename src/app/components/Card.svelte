@@ -55,7 +55,7 @@ divider. It fills its grid cell, so frames in a row share one height. -->
 			{@render title()}
 		</div>
 		{#if description}
-			<div class="pt-1 body-base text-(--muted-foreground)">
+			<div class="pt-2 body-base text-(--muted-foreground)">
 				{@render description()}
 			</div>
 		{/if}
