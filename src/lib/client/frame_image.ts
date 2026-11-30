@@ -41,15 +41,9 @@ export async function frame_image(
 	const rect = frame_rect(image.width, image.height, width, height, framing);
 	const shrink = Math.min(1, image.width / rect.width);
 	const canvas = new OffscreenCanvas(Math.round(width * shrink), Math.round(height * shrink));
-	canvas
-		.getContext('2d')!
-		.drawImage(
-			image,
-			rect.left * shrink,
-			rect.top * shrink,
-			rect.width * shrink,
-			rect.height * shrink
-		);
+	const context = canvas.getContext('2d')!;
+	context.scale(shrink, shrink);
+	context.drawImage(image, rect.left, rect.top, rect.width, rect.height);
 	image.close();
 	const result = await canvas.convertToBlob({ type: 'image/png' });
 	return { blob: result, width: canvas.width, height: canvas.height };

@@ -46,9 +46,7 @@
 	let social_image = $derived(get_social_image(head_metadata.preview_media_node));
 	// The image a shared link shows when none is chosen, cropped as services crop it.
 	let auto_image = $derived(
-		social_image && head_metadata.preview_media_node
-			? { ...head_metadata.preview_media_node, object_fit: 'cover' }
-			: null
+		social_image ? { ...head_metadata.preview_media_node!, object_fit: 'cover' } : null
 	);
 	let social_image_url = $derived(
 		social_image ? `${app.origin || ''}${resolve_href(social_image.url, site)}` : null

@@ -203,12 +203,11 @@ export function extract_page_metadata(page_doc: Document | null | undefined): Pa
 
 	let heading_title = '';
 	let heading_level = Infinity;
-	let text_title = '';
-	let text_title_node_id: string | null = null;
 	let first_image_node: PreviewMediaNode | null = null;
 	let first_video_node: PreviewMediaNode | null = null;
 
-	const description_candidates: Array<{ node_id: string; text: string }> = [];
+	// The first texts on the page, for the title when there is no heading, and the description.
+	const texts: string[] = [];
 
 	for (const node_id of collect_page_body_node_ids(page_doc)) {
 		const node = page_doc.nodes[node_id];
@@ -231,29 +230,15 @@ export function extract_page_metadata(page_doc: Document | null | undefined): Pa
 			heading_level = level;
 		}
 
-		if (DESCRIPTION_NODE_TYPES.includes(node.type)) {
+		if (texts.length < 3 && DESCRIPTION_NODE_TYPES.includes(node.type)) {
 			const text = extract_plain_text(node.content);
-			if (!text) continue;
-
-			if (!text_title) {
-				text_title = text;
-				text_title_node_id = node_id;
-			}
-
-			if (description_candidates.length < 3) {
-				description_candidates.push({ node_id, text });
-			}
+			if (text) texts.push(text);
 		}
 	}
 
-	const title = explicit_title || heading_title || text_title;
-
-	// The description must not repeat the node that supplied the derived title.
-	const title_source_node_id = !explicit_title && !heading_title ? text_title_node_id : null;
-	const derived_description =
-		description_candidates.find(
-			(candidate) => candidate.node_id !== title_source_node_id && candidate.text !== title
-		)?.text ?? '';
+	const title = explicit_title || heading_title || texts[0] || '';
+	// The description does not repeat the title, such as a text that supplied it.
+	const derived_description = texts.find((text) => text !== title) ?? '';
 
 	const preview_media_node = is_saved_media(explicit_image_node)
 		? explicit_image_node
