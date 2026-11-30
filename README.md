@@ -383,7 +383,7 @@ Notation: `text` is an editable text value (allowed marks in the comment), `[a |
 page {
 	title: text          // single line, no marks; used for page metadata
 	description: text    // no marks
-	image: image         // preview image for page metadata
+	image: image         // preview image when the page is shared
 	body: [prose | prose_grid | figure | captioned_figure | gallery | feature |
 	       double_feature | titled_gallery | descriptive_gallery | listing |
 	       descriptive_listing | tabs | accordion | code_block]
@@ -399,6 +399,7 @@ nav {
 	start_items: [nav_media | nav_link | nav_button]    // usually logo first
 	middle_items: [nav_link | nav_button | nav_media]   // usually page links
 	end_items: [nav_link | nav_button | nav_media]      // usually calls to action
+	favicon: image                                      // the site's icon, a square image
 }
 
 nav_link { href, target, label: text }

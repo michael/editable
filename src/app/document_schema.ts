@@ -177,6 +177,12 @@ export const document_schema = define_document_schema({
 				type: 'node_array',
 				node_types: ['nav_link', 'nav_button', 'nav_media'],
 				default_node_type: 'nav_button'
+			},
+			// The site's favicon, a square image, kept with the nav as it is shared by every page.
+			favicon: {
+				type: 'node',
+				node_types: ['image'],
+				default_node_type: 'image'
 			}
 		}
 	},

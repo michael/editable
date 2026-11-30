@@ -535,6 +535,8 @@
 
 			try {
 				let mapping = null;
+				const { crop_page_image } = await import('#app/page_image.js');
+				await crop_page_image(session);
 				const pre_check = session.to_json();
 				const blob_urls = collect_blob_urls(pre_check.nodes);
 

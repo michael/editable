@@ -13,6 +13,7 @@
 	import Banner from './Banner.svelte';
 	import Footer from './Footer.svelte';
 	import MediaProperty from './MediaProperty.svelte';
+	import Media from './Media.svelte';
 	import { extract_page_metadata, get_social_image } from '#app/page_metadata.js';
 	import TableOfContents, { type TocEntry } from './TableOfContents.svelte';
 
@@ -43,6 +44,12 @@
 			: null
 	);
 	let social_image = $derived(get_social_image(head_metadata.preview_media_node));
+	// The image a shared link shows when none is chosen, cropped as services crop it.
+	let auto_image = $derived(
+		social_image && head_metadata.preview_media_node
+			? { ...head_metadata.preview_media_node, object_fit: 'cover' }
+			: null
+	);
 	let social_image_url = $derived(
 		social_image ? `${app.origin || ''}${resolve_href(social_image.url, site)}` : null
 	);
@@ -223,21 +230,47 @@
 			<div class="border-t border-(--stroke) bg-(--muted) text-(--foreground)">
 				<div class="mx-auto max-w-xl">
 					<div class="px-5 py-24 sm:px-7">
-						<div class="grid w-full max-w-xl grid-cols-[6rem_minmax(0,1fr)] items-center gap-4">
-							<div class="aspect-square w-24">
-								<MediaProperty path={[...path, 'image']} />
+						<!-- The page as a shared link shows it. Empty fields show what the page provides
+						instead, faded, until they are filled in. -->
+						<div class="grid w-full grid-cols-[minmax(0,1fr)_4rem] items-start gap-6">
+							<div
+								class="min-w-0 overflow-hidden rounded-(--image-border-radius) border border-(--stroke) bg-(--background)"
+							>
+								<div class="relative aspect-1200/630 border-b border-(--stroke)">
+									<MediaProperty path={[...path, 'image']} />
+									{#if !page_image?.src && auto_image}
+										<div
+											contenteditable="false"
+											class="pointer-events-none absolute inset-0 opacity-50"
+										>
+											<Media node={auto_image} />
+										</div>
+									{/if}
+								</div>
+								<div class="flex flex-col gap-1 p-4">
+									<span contenteditable="false" class="text-xs text-(--muted-foreground)"
+										>{page.url.host}</span
+									>
+									<TextProperty
+										path={[...path, 'title']}
+										placeholder={head_metadata.title || 'Page title'}
+										class="block body-base font-medium"
+									/>
+									<TextProperty
+										path={[...path, 'description']}
+										placeholder={head_metadata.description ||
+											'Write a clear summary of this page for search results. Explain what people will find here in 1–2 sentences. Aim for specific, human-readable copy rather than keywords.'}
+										class="block body-sm text-(--muted-foreground)"
+									/>
+								</div>
 							</div>
-							<div class="flex flex-col justify-center gap-2">
-								<TextProperty
-									path={[...path, 'title']}
-									placeholder="Page title"
-									class="block body-base font-medium"
-								/>
-								<TextProperty
-									path={[...path, 'description']}
-									placeholder="Write a clear summary of this page for search results. Explain what people will find here in 1–2 sentences. Aim for specific, human-readable copy rather than keywords."
-									class="block body-sm text-(--muted-foreground)"
-								/>
+							<div class="flex flex-col items-center gap-2">
+								<div class="aspect-square w-16">
+									<MediaProperty path={[...path, 'nav', 'favicon']} />
+								</div>
+								<span contenteditable="false" class="text-center text-xs text-(--muted-foreground)"
+									>Site icon</span
+								>
 							</div>
 							{#if page_image_is_svg}
 								<p
