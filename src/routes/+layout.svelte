@@ -31,6 +31,10 @@
 			type={data.favicon.type ?? undefined}
 			href={resolve_href(data.favicon.href, site)}
 		/>
+		<!-- iOS takes the icon for a site added to the home screen from here only, and not as SVG. -->
+		{#if data.favicon.type !== 'image/svg+xml'}
+			<link rel="apple-touch-icon" href={resolve_href(data.favicon.href, site)} />
+		{/if}
 	{/if}
 </svelte:head>
 {@render children()}

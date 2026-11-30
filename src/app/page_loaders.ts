@@ -4,16 +4,11 @@ import { resolve_href, resolve_hrefs } from '#app/document_links.js';
 import { error, redirect } from '@sveltejs/kit';
 import { dev } from '$app/env';
 import { get_document } from '#app/api.remote.js';
-import {
-	get_doc_from_db,
-	get_home_page_id_from_db,
-	get_shared_documents
-} from '#app/server_documents.js';
+import { get_shared_documents } from '#app/server_documents.js';
 import { translate_shared_document } from '#app/server_translations.js';
 import { get_markdown_page } from '#app/markdown/registry.js';
 import { convert_markdown } from '#app/markdown/convert.js';
 import { compose_markdown_document } from '#app/markdown/compose.js';
-import { extract_site_metadata } from '#app/page_metadata.js';
 import type { Document } from 'svedit';
 
 export const load_page = async ({
@@ -84,14 +79,6 @@ export async function get_shared_site_documents(language: string) {
 		)
 	);
 	return { banner_document, nav_document, footer_document };
-}
-
-/** The site's metadata, such as its favicon, from the home page. */
-export async function get_site_metadata() {
-	const home_page_id = await get_home_page_id_from_db();
-	return home_page_id
-		? extract_site_metadata(await get_doc_from_db(home_page_id))
-		: { favicon: null };
 }
 
 export const load_home = async ({ url }: { url: URL }) => {

@@ -134,7 +134,21 @@ const FULL_DOC = {
 				nodes: ['yeYXsdtjqkFgJtvdhjTemtP', 'FKgjxHCeSbVZrdnPuxYkMYp'],
 				marks: [],
 				annotations: []
-			}
+			},
+			favicon: 'nav_favicon'
+		},
+		nav_favicon: {
+			id: 'nav_favicon',
+			type: 'image',
+			src: '',
+			mime_type: '',
+			width: 0,
+			height: 0,
+			alt: '',
+			scale: 1,
+			focal_point_x: 0.5,
+			focal_point_y: 0.5,
+			object_fit: 'contain'
 		},
 		ncqBPBKuDzbdCKqPdAUwszK: {
 			id: 'ncqBPBKuDzbdCKqPdAUwszK',

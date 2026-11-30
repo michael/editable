@@ -275,8 +275,8 @@ importers:
         specifier: ^1.6.9
         version: 1.6.9
       svedit:
-        specifier: ^0.15.3
-        version: 0.15.3(svelte@5.58.0(@typescript-eslint/types@8.73.0))
+        specifier: ^0.15.4
+        version: 0.15.4(svelte@5.58.0(@typescript-eslint/types@8.73.0))
       valibot:
         specifier: ^1.5.0
         version: 1.5.0(typescript@6.0.3)
@@ -1759,8 +1759,8 @@ packages:
   std-env@4.3.0:
     resolution: {integrity: sha512-OtU/EgQ1kIm5KwqQpBC6ZEMXrZRui11w8zgfTWp8cdO9B8OaPsbA8bTHO2P+HNo1VlUTGMVBwPhydu6poeXiag==}
 
-  svedit@0.15.3:
-    resolution: {integrity: sha512-JPABnNt/NiLFn/1m3SLhDWIi19PLFBG0aSmptrG79HbiUb/mcDZpDTTlpe0M/XMYvj3sN5Yast89V7ixrjN07Q==}
+  svedit@0.15.4:
+    resolution: {integrity: sha512-IElRZiHnFchUb6/fbnxtS6C3vJfKFudkv8Bvo2a4fZZxmyyVp6MKRnn9ELbPfXwliiHY2PD0QR5ffFCDEGq3Zw==}
     peerDependencies:
       svelte: ^5.0.0
 
@@ -3216,7 +3216,7 @@ snapshots:
 
   std-env@4.3.0: {}
 
-  svedit@0.15.3(svelte@5.58.0(@typescript-eslint/types@8.73.0)):
+  svedit@0.15.4(svelte@5.58.0(@typescript-eslint/types@8.73.0)):
     dependencies:
       svelte: 5.58.0(@typescript-eslint/types@8.73.0)
 

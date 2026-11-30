@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { convert_markdown, MarkdownConversionError } from './convert.js';
 import { compose_markdown_document } from './compose.js';
+import { MEDIA_DEFAULTS } from '#app/document_schema.js';
 
 const MAPPING = { source: 'manual.md', pathname: '/manual' };
 
@@ -9,7 +10,13 @@ const SHARED_DOCUMENTS = {
 		document_id: 'banner_1',
 		nodes: { banner_1: { id: 'banner_1', type: 'banner' } }
 	},
-	nav_document: { document_id: 'nav_1', nodes: { nav_1: { id: 'nav_1', type: 'nav' } } },
+	nav_document: {
+		document_id: 'nav_1',
+		nodes: {
+			nav_1: { id: 'nav_1', type: 'nav', favicon: 'favicon_1' },
+			favicon_1: { id: 'favicon_1', type: 'image', ...MEDIA_DEFAULTS }
+		}
+	},
 	footer_document: {
 		document_id: 'footer_1',
 		nodes: { footer_1: { id: 'footer_1', type: 'footer' } }

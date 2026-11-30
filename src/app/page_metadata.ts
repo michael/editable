@@ -6,15 +6,23 @@ import type { Document } from 'svedit';
 // Shared helpers for deriving page and site metadata from documents.
 //
 // Derivation rules (explicit values always win):
-// - title: page.title → first heading → first paragraph-like text
-// - description: page.description → first paragraph-like text that didn't supply the title
-// - preview media: page.image (when saved) → first image → first video
-// - favicon: the home page's page.image (pick a square logo there)
+// - title: page.title → first heading of the highest level → first paragraph-like text
+// - description: page.description → first paragraph-like text that didn't supply the title,
+//   shortened at a word to about the length search results show
+// - preview media: page.image (when saved) → first image large enough to share → first video
+// - favicon: the nav's favicon image
 //
 // Derived titles/descriptions may be empty strings — callers decide on
 // presentation fallbacks like 'Untitled page'.
 
-const TITLE_NODE_TYPES = ['heading_1_xl', 'heading_1', 'heading_2', 'heading_3', 'heading_4'];
+/** Heading types by level, the highest first, as candidates for the title. */
+const HEADING_LEVELS: Record<string, number> = {
+	heading_1_xl: 1,
+	heading_1: 1,
+	heading_2: 2,
+	heading_3: 3,
+	heading_4: 4
+};
 const DESCRIPTION_NODE_TYPES = [
 	'paragraph_sm',
 	'paragraph',
@@ -28,6 +36,12 @@ const SOCIAL_IMAGE_WIDTH = 1536;
 
 /** Width of the resized variant used for the favicon. */
 const FAVICON_WIDTH = 320;
+
+/** Narrower images, such as icons and logos, make poor previews and are passed over. */
+const MIN_PREVIEW_IMAGE_WIDTH = 600;
+
+/** Derived descriptions are shortened to about the length search results and link previews show. */
+const MAX_DESCRIPTION_LENGTH = 160;
 
 export type PreviewMediaNode = {
 	type: string;
@@ -68,14 +82,34 @@ function is_saved_media(media_node: PreviewMediaNode | null | undefined): boolea
 	return !!media_node?.src && !media_node.src.startsWith('blob:');
 }
 
+function is_vector_or_gif(media_node: PreviewMediaNode): boolean {
+	const mime_type = media_node.mime_type;
+	if (mime_type) return mime_type === 'image/svg+xml' || mime_type === 'image/gif';
+	return media_node.src.endsWith('.svg') || media_node.src.endsWith('.gif');
+}
+
 /**
  * Resized variants exist only for saved raster images (not SVGs, not GIFs).
  */
 function has_variants(media_node: PreviewMediaNode): boolean {
-	if (!ASSET_ID_REGEX.test(media_node.src)) return false;
-	const mime_type = media_node.mime_type;
-	if (mime_type) return mime_type !== 'image/svg+xml' && mime_type !== 'image/gif';
-	return !media_node.src.endsWith('.svg') && !media_node.src.endsWith('.gif');
+	return ASSET_ID_REGEX.test(media_node.src) && !is_vector_or_gif(media_node);
+}
+
+/** An image from the page that services can show as its preview. */
+function is_preview_image(media_node: PreviewMediaNode): boolean {
+	return (
+		is_saved_media(media_node) &&
+		!is_vector_or_gif(media_node) &&
+		media_node.width >= MIN_PREVIEW_IMAGE_WIDTH
+	);
+}
+
+/** Text shortened at a word to at most `max` characters, ending in an ellipsis when shortened. */
+function shorten(text: string, max: number): string {
+	if (text.length <= max) return text;
+	const cut = text.slice(0, max - 1);
+	const word_end = cut.lastIndexOf(' ');
+	return `${(word_end > 0 ? cut.slice(0, word_end) : cut).replace(/[\s,;:.–—-]+$/, '')}…`;
 }
 
 /**
@@ -168,49 +202,43 @@ export function extract_page_metadata(page_doc: Document | null | undefined): Pa
 		: null) as unknown as PreviewMediaNode | null;
 
 	let heading_title = '';
-	let text_title = '';
-	let text_title_node_id: string | null = null;
+	let heading_level = Infinity;
 	let first_image_node: PreviewMediaNode | null = null;
 	let first_video_node: PreviewMediaNode | null = null;
 
-	const description_candidates: Array<{ node_id: string; text: string }> = [];
+	// The first texts on the page, for the title when there is no heading, and the description.
+	const texts: string[] = [];
 
 	for (const node_id of collect_page_body_node_ids(page_doc)) {
 		const node = page_doc.nodes[node_id];
 		if (!node) continue;
 
-		if (!first_image_node && node.type === 'image') {
+		if (
+			!first_image_node &&
+			node.type === 'image' &&
+			is_preview_image(node as unknown as PreviewMediaNode)
+		) {
 			first_image_node = node as unknown as PreviewMediaNode;
 		} else if (!first_video_node && node.type === 'video') {
 			first_video_node = node as unknown as PreviewMediaNode;
 		}
 
-		if (!heading_title && TITLE_NODE_TYPES.includes(node.type)) {
-			heading_title = extract_plain_text(node.content);
+		const level = HEADING_LEVELS[node.type];
+		const heading_text = level < heading_level ? extract_plain_text(node.content) : '';
+		if (heading_text) {
+			heading_title = heading_text;
+			heading_level = level;
 		}
 
-		if (DESCRIPTION_NODE_TYPES.includes(node.type)) {
+		if (texts.length < 3 && DESCRIPTION_NODE_TYPES.includes(node.type)) {
 			const text = extract_plain_text(node.content);
-			if (!text) continue;
-
-			if (!text_title) {
-				text_title = text;
-				text_title_node_id = node_id;
-			}
-
-			if (description_candidates.length < 2) {
-				description_candidates.push({ node_id, text });
-			}
+			if (text) texts.push(text);
 		}
 	}
 
-	const title = explicit_title || heading_title || text_title;
-
-	// The description must not repeat the node that supplied the derived title.
-	const title_source_node_id = !explicit_title && !heading_title ? text_title_node_id : null;
-	const derived_description =
-		description_candidates.find((candidate) => candidate.node_id !== title_source_node_id)?.text ??
-		'';
+	const title = explicit_title || heading_title || texts[0] || '';
+	// The description does not repeat the title, such as a text that supplied it.
+	const derived_description = texts.find((text) => text !== title) ?? '';
 
 	const preview_media_node = is_saved_media(explicit_image_node)
 		? explicit_image_node
@@ -218,19 +246,16 @@ export function extract_page_metadata(page_doc: Document | null | undefined): Pa
 
 	return {
 		title,
-		description: explicit_description || derived_description || null,
+		description:
+			explicit_description || shorten(derived_description, MAX_DESCRIPTION_LENGTH) || null,
 		preview_media_node
 	};
 }
 
-/**
- * Derive site-level metadata from the home page document. The favicon is the
- * home page's explicit page.image — by convention a square logo.
- */
-export function extract_site_metadata(home_page_doc: Document | null | undefined): SiteMetadata {
-	const page_root = home_page_doc?.nodes?.[home_page_doc.document_id];
-	const image_node =
-		typeof page_root?.image === 'string' ? home_page_doc.nodes[page_root.image] : null;
+/** Derive site-level metadata from the nav document, which holds the site's favicon. */
+export function extract_site_metadata(nav_doc: Document | null | undefined): SiteMetadata {
+	const nav = nav_doc?.nodes?.[nav_doc.document_id];
+	const image_node = typeof nav?.favicon === 'string' ? nav_doc.nodes[nav.favicon] : null;
 	const favicon_media_node = (image_node?.type === 'image'
 		? image_node
 		: null) as unknown as PreviewMediaNode | null;
