@@ -2,6 +2,7 @@ import { afterAll, beforeEach, expect, it, vi } from 'vitest';
 import type { DatabaseSync } from 'node:sqlite';
 import { fill_document_defaults, type Document } from 'svedit';
 import { document_schema } from './document_schema.js';
+import { property_payload } from './translations.js';
 import {
 	default_page_document,
 	default_banner_document,
@@ -381,4 +382,97 @@ it('deletes all stored translations with the original page when multilingual sup
 	await delete_page({ document_id: id });
 	expect(sqlite.prepare('SELECT * FROM translations').all()).toEqual([]);
 	expect(sqlite.prepare('SELECT * FROM documents').all()).toEqual([]);
+});
+
+it('leads links on other pages and translations to a block renamed in a save', async () => {
+	const insert_doc = sqlite.prepare(
+		'INSERT INTO documents (document_id, type, data) VALUES (?, ?, ?)'
+	);
+	for (const doc of [default_banner_document, default_nav_document, default_footer_document])
+		insert_doc.run(doc.document_id, doc.nodes[doc.document_id].type, JSON.stringify(doc));
+	// The page ends with a captioned figure, whose caption is translated into German.
+	const block_id = 'xK3vQ9figure';
+	const page = structuredClone(default_page_document) as Document;
+	page.nodes[page.document_id].body.nodes.push(block_id);
+	page.nodes[block_id] = {
+		id: block_id,
+		type: 'captioned_figure',
+		media: 'figure_image',
+		caption: { content: 'Hello', marks: [], annotations: [] }
+	};
+	page.nodes.figure_image = { id: 'figure_image', type: 'image' };
+	const filled = fill_document_defaults(page, document_schema);
+	insert_doc.run(page.document_id, 'page', JSON.stringify(filled));
+	const insert_slug = sqlite.prepare('INSERT INTO document_slugs VALUES (?, ?, ?, ?)');
+	insert_slug.run('about', page.document_id, 1, 'now');
+	insert_slug.run('old-about', page.document_id, 0, 'now');
+	const insert_translation = sqlite.prepare(
+		'INSERT INTO translations (document_id, language, value, updated_at) VALUES (?, ?, ?, ?)'
+	);
+	insert_translation.run(
+		page.document_id,
+		'de',
+		JSON.stringify({
+			[block_id]: {
+				caption: { ...property_payload(filled, block_id, 'caption'), content: 'Hallo' }
+			}
+		}),
+		'now'
+	);
+
+	// Another page links to the block, through the active slug and an old one in German, and to a
+	// link in the shared nav.
+	const nav_link_id = 'xSzNHmxTKATmuUfzNjjRWVh';
+	const linking = {
+		document_id: 'linking-page',
+		nodes: {
+			'linking-page': { ...page.nodes[page.document_id], id: 'linking-page' },
+			to_block: { id: 'to_block', type: 'button', href: `/about#${block_id}` },
+			through_old_slug: {
+				id: 'through_old_slug',
+				type: 'button',
+				href: `/de/old-about#${block_id}`
+			},
+			elsewhere: { id: 'elsewhere', type: 'button', href: `/elsewhere#${block_id}` },
+			to_nav_link: { id: 'to_nav_link', type: 'button', href: `/about#${nav_link_id}` }
+		}
+	};
+	insert_doc.run(linking.document_id, 'page', JSON.stringify(linking));
+
+	// The editor renames the block and saves the page with its banner, nav, and footer.
+	const nodes: Document['nodes'] = {
+		...filled.nodes,
+		...default_banner_document.nodes,
+		...default_nav_document.nodes,
+		...default_footer_document.nodes
+	};
+	nodes.welcome = { ...nodes[block_id], id: 'welcome' };
+	delete nodes[block_id];
+	const root = structuredClone(nodes[page.document_id]);
+	root.body.nodes[root.body.nodes.indexOf(block_id)] = 'welcome';
+	nodes[page.document_id] = root;
+	// A block of the shared nav, which links can't name, renamed by hand.
+	nodes.menu = { ...nodes[nav_link_id], id: 'menu' };
+	delete nodes[nav_link_id];
+	const nav = structuredClone(nodes.nav_1);
+	nav.middle_items.nodes[nav.middle_items.nodes.indexOf(nav_link_id)] = 'menu';
+	nodes.nav_1 = nav;
+	expect(
+		await save_page({
+			document_id: page.document_id,
+			nodes,
+			anchor_renames: [
+				{ from: block_id, to: 'welcome' },
+				{ from: nav_link_id, to: 'menu' }
+			]
+		})
+	).toMatchObject({ ok: true });
+
+	const stored = await backend.get_document('linking-page');
+	expect(stored!.data.nodes.to_block.href).toBe('/about#welcome');
+	expect(stored!.data.nodes.through_old_slug.href).toBe('/de/old-about#welcome');
+	expect(stored!.data.nodes.elsewhere.href).toBe(`/elsewhere#${block_id}`);
+	expect(stored!.data.nodes.to_nav_link.href).toBe(`/about#${nav_link_id}`);
+	const [translation] = await backend.list_translations({ document_ids: [page.document_id] });
+	expect(JSON.parse(translation.value).welcome.caption.content).toBe('Hallo');
 });

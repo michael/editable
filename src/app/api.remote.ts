@@ -66,7 +66,9 @@ const save_page_input_schema = v.object({
 	language: v.optional(v.string()),
 	// The page version the editor loaded; omit with force to overwrite newer changes.
 	expected_version: v.optional(v.string()),
-	force: v.optional(v.boolean())
+	force: v.optional(v.boolean()),
+	// Blocks given new ids since the last save, whose links and translations follow them.
+	anchor_renames: v.optional(v.array(v.object({ from: v.string(), to: v.string() })))
 });
 
 const update_page_slug_input_schema = v.object({
@@ -255,7 +257,8 @@ export const save_page = command(save_page_input_schema, async (combined_doc) =>
 			slug_base: combined_doc.create
 				? extract_page_metadata({ document_id: combined_doc.document_id, nodes }).title ||
 					'Untitled page'
-				: undefined
+				: undefined,
+			anchor_renames: combined_doc.anchor_renames
 		}));
 	} catch (err) {
 		if (err instanceof InvalidDocumentError) error(400, err.message);

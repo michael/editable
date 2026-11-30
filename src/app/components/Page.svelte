@@ -2,6 +2,7 @@
 	import { get_svedit_context } from '#app/svedit_context.js';
 	import { get_app_context } from '#app/app_context.js';
 	import { page } from '$app/state';
+	import { afterNavigate } from '$app/navigation';
 	import { absolute_page_url, language_alternates } from '#app/seo.js';
 	import { site } from '#app/client_site.js';
 	import { resolve_href } from '#app/document_links.js';
@@ -62,6 +63,25 @@
 		return null;
 	});
 
+	function get_hash_target() {
+		const target_id = window.location.hash.slice(1);
+		return target_id ? document.getElementById(decodeURIComponent(target_id)) : null;
+	}
+
+	// A link into a closed <details>, such as an FAQ answer, or to a block wrapped around one, such
+	// as an FAQ item, opens it. Browsers do so themselves only for targets in the hidden content.
+	function open_hash_target() {
+		const target = get_hash_target();
+		if (svedit.editable || !target) return;
+		let details =
+			target.querySelector<HTMLDetailsElement>(':scope > details') ?? target.closest('details');
+		while (details) {
+			details.open = true;
+			details = details.parentElement?.closest('details') ?? null;
+		}
+	}
+	afterNavigate(open_hash_target);
+
 	// The nav is sticky, so offset anchor scrolls (e.g. /manual#quickstart)
 	// by twice the nav height to prevent content from being covered and leave some space.
 	// The offset is a scroll margin on body anchor targets rather than document-level
@@ -79,11 +99,13 @@
 			nav_height = el.offsetHeight;
 		};
 		const align_hash_target = () => {
-			const target_id = window.location.hash.slice(1);
-			if (!target_id) return;
-
-			const target = document.getElementById(decodeURIComponent(target_id));
+			const target = get_hash_target();
 			if (!target) return;
+
+			open_hash_target();
+			// Scroll containers, such as a carousel, bring the target into view too, which the
+			// browser's early scroll can miss while they still lay out.
+			target.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
 
 			const offset = target.getBoundingClientRect().top - 2 * el.offsetHeight;
 			if (Math.abs(offset) > 1) window.scrollBy(0, offset);
@@ -107,6 +129,8 @@
 		};
 	});
 </script>
+
+<svelte:window onhashchange={open_hash_target} />
 
 <svelte:head>
 	<title>{page_title}</title>

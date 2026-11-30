@@ -291,7 +291,12 @@ export async function save_translated_document(input: {
  * properties it no longer has, or that equal the original, are dropped, and a
  * malformed or emptied row is removed. kept holds the rows as they will be.
  */
-export function clean_translations(document: Document, rows: TranslationRow[]) {
+export function clean_translations(
+	document: Document,
+	rows: TranslationRow[],
+	/** A change to make to each translation first, such as following a renamed node. */
+	update?: (map: TranslationMap) => void
+) {
 	const doc = fill_document_defaults(document, document_schema);
 	const put: NewTranslation[] = [];
 	const remove: TranslationKey[] = [];
@@ -304,6 +309,7 @@ export function clean_translations(document: Document, rows: TranslationRow[]) {
 			remove.push({ document_id: entry.document_id, language: entry.language });
 			continue;
 		}
+		update?.(map);
 		for (const [node_id, properties] of Object.entries(map)) {
 			for (const [property_id, payload] of Object.entries(properties)) {
 				const property = document_schema[doc.nodes[node_id]?.type]?.properties[property_id];

@@ -3,7 +3,7 @@
 	import { setContext, untrack, type Snippet } from 'svelte';
 	import { dev } from '$app/env';
 	import { DEMO_MODE } from '$app/env/public';
-	import { beforeNavigate, goto, refreshAll } from '$app/navigation';
+	import { beforeNavigate, goto, refreshAll, replaceState } from '$app/navigation';
 	import { site } from '#app/client_site.js';
 	import { resolve_href, normalize_href } from '#app/document_links.js';
 	import { page } from '$app/state';
@@ -16,6 +16,7 @@
 	import { EXT_TO_MIME } from '#app/config.js';
 	import { create_session } from '#app/session.js';
 	import type { AppSession } from '#app/session.js';
+	import { add_anchor_rename, type AnchorRename } from '#app/anchor_renames.js';
 	import { create_page_browser, set_page_browser } from '#app/page_browser_context.svelte.js';
 	import type { PageBrowser } from '#app/page_browser_context.svelte.js';
 	import {
@@ -26,6 +27,10 @@
 		create_page_delete_dialog,
 		set_page_delete_dialog
 	} from '#app/page_delete_dialog_context.svelte.js';
+	import {
+		create_block_link_dialog,
+		set_block_link_dialog
+	} from '#app/block_link_dialog_context.svelte.js';
 
 	let {
 		document: doc,
@@ -275,6 +280,8 @@
 	set_page_url_dialog(page_url_dialog);
 
 	set_page_delete_dialog(create_page_delete_dialog());
+	const block_link_dialog = create_block_link_dialog();
+	set_block_link_dialog(block_link_dialog);
 
 	$effect(() => {
 		document.documentElement.style.scrollBehavior = editable ? 'auto' : 'smooth';
@@ -478,6 +485,9 @@
 		}
 	}
 
+	// Blocks renamed since the last save, so the save can lead links to them on other pages.
+	let anchor_renames: AnchorRename[] = [];
+
 	class SaveCommand extends Command {
 		is_enabled() {
 			return can_edit && editable && !save_progress_visible;
@@ -566,7 +576,8 @@
 							create: is_new,
 							language: languages.length ? languages[0] : undefined,
 							expected_version: version || undefined,
-							force
+							force,
+							anchor_renames
 						});
 
 				if (mapping) {
@@ -597,6 +608,7 @@
 
 				session.selection = null;
 				saved_doc = session.doc;
+				anchor_renames = [];
 
 				// When a new document has been created, return and redirect to the new url
 				if (result?.created && result.document_id && result.slug) {
@@ -741,29 +753,47 @@
 		}
 	}
 
-	function get_selected_block_id(current_session: AppSession) {
+	// Only blocks of the page's body, at any depth, can be linked to. The banner, nav, and footer
+	// are shared by every page, so a name there would have to be unique across all of them.
+	function get_selected_block(current_session: AppSession) {
 		const selection = current_session.selection;
 		if (selection?.type !== 'node' || selection.anchor_offset === selection.focus_offset)
 			return null;
-		const start = Math.min(selection.anchor_offset, selection.focus_offset);
-		return current_session.get([...selection.path, start])?.id ?? null;
+		const [document_id, property] = selection.path;
+		if (document_id !== current_session.doc.document_id || property !== 'body') return null;
+		const index = Math.min(selection.anchor_offset, selection.focus_offset);
+		if (!current_session.get([...selection.path, index])) return null;
+		return { path: selection.path, index };
 	}
 
+	// Opens a dialog that copies the block's link, where the block can also be given a name to
+	// link to instead of its generated id. A renamed block is saved right away, so the copied link
+	// works wherever it is pasted.
 	class CopyLinkToBlockCommand extends Command {
 		copied = $state(false);
 		copied_timeout: ReturnType<typeof setTimeout> | undefined;
 
 		is_enabled() {
-			return this.context.editable && !is_new && !!get_selected_block_id(this.context.session);
+			return this.context.editable && !is_new && !!get_selected_block(this.context.session);
 		}
 
-		async execute() {
-			const block_id = get_selected_block_id(this.context.session);
-			if (!block_id) return;
-			await navigator.clipboard.writeText(`${location.origin}${location.pathname}#${block_id}`);
-			this.copied = true;
-			clearTimeout(this.copied_timeout);
-			this.copied_timeout = setTimeout(() => (this.copied = false), 1500);
+		execute() {
+			const block = get_selected_block(this.context.session);
+			if (!block) return;
+			block_link_dialog.open({
+				...block,
+				can_rename: !translation_mode,
+				on_copied: (name, rename) => {
+					this.copied = true;
+					clearTimeout(this.copied_timeout);
+					this.copied_timeout = setTimeout(() => (this.copied = false), 1500);
+					// The address bar shows the copied link, which also replaces a link to an old name.
+					replaceState(`#${name}`, page.state);
+					if (!rename) return;
+					anchor_renames = add_anchor_rename(anchor_renames, rename);
+					void app_commands.save_page.execute();
+				}
+			});
 		}
 	}
 
