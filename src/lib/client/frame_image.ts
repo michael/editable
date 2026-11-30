@@ -27,17 +27,30 @@ export function frame_rect(
 	};
 }
 
-/** Draw an image as a frame of `width` × `height` pixels shows it, and return it as a PNG. */
+/**
+ * Draw an image as a frame of `width` × `height` pixels shows it. A crop never enlarges the
+ * image: when the frame would, a smaller frame of the same shape is drawn instead.
+ */
 export async function frame_image(
 	blob: Blob,
 	width: number,
 	height: number,
 	framing: Framing
-): Promise<Blob> {
+): Promise<{ blob: Blob; width: number; height: number }> {
 	const image = await createImageBitmap(blob);
 	const rect = frame_rect(image.width, image.height, width, height, framing);
-	const canvas = new OffscreenCanvas(width, height);
-	canvas.getContext('2d')!.drawImage(image, rect.left, rect.top, rect.width, rect.height);
+	const shrink = Math.min(1, image.width / rect.width);
+	const canvas = new OffscreenCanvas(Math.round(width * shrink), Math.round(height * shrink));
+	canvas
+		.getContext('2d')!
+		.drawImage(
+			image,
+			rect.left * shrink,
+			rect.top * shrink,
+			rect.width * shrink,
+			rect.height * shrink
+		);
 	image.close();
-	return canvas.convertToBlob({ type: 'image/png' });
+	const result = await canvas.convertToBlob({ type: 'image/png' });
+	return { blob: result, width: canvas.width, height: canvas.height };
 }
