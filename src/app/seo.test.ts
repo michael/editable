@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { absolute_page_url, language_alternates } from './seo.js';
+import { absolute_page_url, language_alternates, markdown_path } from './seo.js';
 
 it('produces reciprocal language alternatives and the original-language fallback', () => {
 	const expected = [
@@ -28,4 +28,11 @@ it('normalizes the configured origin without retaining its path, query, or fragm
 	expect(absolute_page_url('/', { origin: 'https://example.com/', base: '' })).toBe(
 		'https://example.com/'
 	);
+});
+
+it('serves Markdown next to each page, and at index.md for home pages', () => {
+	expect(markdown_path('/', [])).toBe('/index.md');
+	expect(markdown_path('/about', [])).toBe('/about.md');
+	expect(markdown_path('/de', ['en', 'de'])).toBe('/de/index.md');
+	expect(markdown_path('/de/about', ['en', 'de'])).toBe('/de/about.md');
 });
