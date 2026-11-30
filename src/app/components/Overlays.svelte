@@ -13,6 +13,7 @@
 	import Drawer from './Drawer.svelte';
 	import PageUrlDialog from './PageUrlDialog.svelte';
 	import PageDeleteDialog from './PageDeleteDialog.svelte';
+	import BlockLinkDialog from './BlockLinkDialog.svelte';
 
 	const svedit = get_svedit_context();
 	const app = get_app_context();
@@ -253,6 +254,7 @@
 		</Drawer>
 		<PageUrlDialog />
 		<PageDeleteDialog />
+		<BlockLinkDialog />
 	{/if}
 </div>
 

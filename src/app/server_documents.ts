@@ -17,6 +17,14 @@ import { site } from './server_site.js';
 import { ConflictError, type SlugRecord } from '#lib/server/backend.js';
 import { is_reserved_language_slug } from './languages.js';
 import { is_reserved_markdown_slug } from '#app/markdown/registry.js';
+import { translation_payloads } from '#lib/asset_references.js';
+import {
+	is_anchor_name,
+	rename_anchors_in_links,
+	rename_translation_nodes,
+	type AnchorRename
+} from './anchor_renames.js';
+import type { TranslationMap } from './translations.js';
 
 export type DocumentData = {
 	document_id: string;
@@ -302,17 +310,76 @@ export async function get_document_version(document_id: string): Promise<string 
 }
 
 /**
+ * The documents and translations outside a save whose links to the page's renamed blocks
+ * change, and the change to make to the translations inside it. Links reach the page through
+ * any of its slugs, or through `/` when it is the home page.
+ */
+async function anchor_link_rewrites(
+	page_id: string,
+	renames: AnchorRename[],
+	saved_ids: string[],
+	changed_ids: string[]
+) {
+	const [slugs, home_page_id, documents, translations] = await Promise.all([
+		backend.list_slugs(),
+		get_home_page_id_from_db(),
+		backend.list_documents(),
+		backend.list_translations()
+	]);
+	const page = {
+		slugs: new Set(
+			slugs.filter((record) => record.document_id === page_id).map(({ slug }) => slug)
+		),
+		is_home: home_page_id === page_id
+	};
+	const languages = [...new Set([...site.languages, ...translations.map((row) => row.language)])];
+	const update = (map: TranslationMap) => {
+		let changed = false;
+		for (const payload of translation_payloads(map))
+			changed = rename_anchors_in_links(payload.nodes ?? {}, renames, page, languages) || changed;
+		return changed;
+	};
+	return {
+		update,
+		documents: documents.flatMap((record) => {
+			if (saved_ids.includes(record.document_id)) return [];
+			const data = structuredClone(record.data);
+			return rename_anchors_in_links(data.nodes, renames, page, languages)
+				? [{ ...record, data }]
+				: [];
+		}),
+		// The translations of documents the save cleans get the same change there.
+		translations: translations.flatMap((row) => {
+			if (changed_ids.includes(row.document_id)) return [];
+			let map: TranslationMap;
+			try {
+				map = JSON.parse(row.value);
+			} catch {
+				return []; // A malformed translation is replaced on its document's next save.
+			}
+			return update(map) ? [{ ...row, value: JSON.stringify(map) }] : [];
+		})
+	};
+}
+
+/**
  * Validate a document graph and store it: a page, which the editor sends
  * combined with its shared (banner, nav, footer) documents and which is split
  * back into them, or a shared document on its own. Only new or changed
  * documents are written, so saving one page does not touch unchanged shared
  * documents. When expected_version is given, the save is rejected if the
  * stored documents moved on. A new page gets its first slug from slug_base.
+ * Blocks of the page given new ids, its anchor_renames, keep their translations,
+ * and links to them from other documents and from translations follow them.
  */
 export async function persist_document(
 	document_id: string,
 	nodes: Record<string, DocumentNode>,
-	{ expected_version, slug_base }: { expected_version?: string; slug_base?: string } = {}
+	{
+		expected_version,
+		slug_base,
+		anchor_renames = []
+	}: { expected_version?: string; slug_base?: string; anchor_renames?: AnchorRename[] } = {}
 ): Promise<{ doc: DocumentData; version: string }> {
 	const root_type: string | undefined = nodes[document_id]?.type;
 	if (root_type !== 'page' && !(shared_document_types as readonly string[]).includes(root_type!)) {
@@ -368,11 +435,32 @@ export async function persist_document(
 	]);
 	if (first_slug) slugs.set(first_slug.slug, document_id);
 
+	// Only the renames this save completes: the new id is a block of the page itself, not of its
+	// shared documents, and the old one is gone.
+	const renames =
+		root_type === 'page' && records[0]
+			? anchor_renames.filter(({ from, to }) => is_anchor_name(to) && doc.nodes[to] && !nodes[from])
+			: [];
+	const anchor_links = renames.length
+		? await anchor_link_rewrites(
+				document_id,
+				renames,
+				documents.map((document) => document.document_id),
+				changed.map((document) => document.document_id)
+			)
+		: null;
+
 	const now = new Date().toISOString();
 	const cleaned = changed.map((document) =>
 		clean_translations(
 			document.doc,
-			translations.filter((row) => row.document_id === document.document_id)
+			translations.filter((row) => row.document_id === document.document_id),
+			anchor_links
+				? (map) => {
+						if (document.document_id === document_id) rename_translation_nodes(map, renames);
+						anchor_links.update(map);
+					}
+				: undefined
 		)
 	);
 
@@ -380,33 +468,51 @@ export async function persist_document(
 	const written = await with_asset_cleanup(() =>
 		backend.save_documents({
 			expect: {
-				documents: Object.fromEntries(
-					documents.map((document, index) => [
+				documents: Object.fromEntries([
+					...documents.map((document, index) => [
 						document.document_id,
 						records[index]?.version ?? null
+					]),
+					...(anchor_links?.documents ?? []).map(({ document_id, version }) => [
+						document_id,
+						version
 					])
-				),
+				]),
 				// The translations tidied here, as read, so a translation saved meanwhile is not lost.
-				translations: rewritten.map(({ document_id, language }) => ({
-					document_id,
-					language,
-					version: translations.find(
-						(row) => row.document_id === document_id && row.language === language
-					)!.version
-				}))
+				translations: [
+					...rewritten.map(({ document_id, language }) => ({
+						document_id,
+						language,
+						version: translations.find(
+							(row) => row.document_id === document_id && row.language === language
+						)!.version
+					})),
+					...(anchor_links?.translations ?? []).map(({ document_id, language, version }) => ({
+						document_id,
+						language,
+						version
+					}))
+				]
 			},
-			documents: changed.map(({ document_id, type, doc, record }) => ({
-				document_id,
-				type,
-				data: doc,
-				// A document keeps its created_at; only new ones get stamped now.
-				created_at: record?.created_at ?? now,
-				updated_at: now
-			})),
+			documents: [
+				...changed.map(({ document_id, type, doc, record }) => ({
+					document_id,
+					type,
+					data: doc,
+					// A document keeps its created_at; only new ones get stamped now.
+					created_at: record?.created_at ?? now,
+					updated_at: now
+				})),
+				// Links that follow a renamed block are not a content change, so updated_at stays.
+				...(anchor_links?.documents ?? []).map(({ version: _, ...record }) => record)
+			],
 			document_refs: changed.map(({ doc }) => document_refs_of(doc, slugs)),
 			asset_refs: changed.map(({ doc }, index) => asset_refs_of(doc, cleaned[index].kept)),
 			translations: {
-				put: cleaned.flatMap((result) => result.put),
+				put: [
+					...cleaned.flatMap((result) => result.put),
+					...(anchor_links?.translations ?? []).map(({ version: _, ...row }) => row)
+				],
 				delete: cleaned.flatMap((result) => result.delete)
 			},
 			slugs: first_slug ? [first_slug] : []
