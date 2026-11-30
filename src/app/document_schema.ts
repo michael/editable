@@ -19,7 +19,8 @@ export const MEDIA_DEFAULTS = {
 };
 
 const ALL_MARKS = ['strong', 'emphasis', 'strikethrough', 'code', 'highlight', 'link'];
-const MINIMAL_MARKS = ['emphasis', 'highlight'];
+// Text inside a link, such as a linked card's title, can't hold a link of its own.
+const STYLE_MARKS = ['strong', 'emphasis', 'strikethrough', 'code', 'highlight'];
 const NO_MARKS = [];
 const TEXT_NODE_TYPES = [
 	'paragraph_sm',
@@ -643,7 +644,7 @@ export const document_schema = define_document_schema({
 			},
 			title: {
 				type: 'text',
-				mark_types: MINIMAL_MARKS,
+				mark_types: STYLE_MARKS,
 				allow_newlines: false
 			}
 		}
@@ -683,12 +684,12 @@ export const document_schema = define_document_schema({
 			},
 			title: {
 				type: 'text',
-				mark_types: MINIMAL_MARKS,
+				mark_types: STYLE_MARKS,
 				allow_newlines: false
 			},
 			description: {
 				type: 'text',
-				mark_types: MINIMAL_MARKS,
+				mark_types: STYLE_MARKS,
 				allow_newlines: true
 			}
 		}
@@ -714,12 +715,12 @@ export const document_schema = define_document_schema({
 			target: { type: 'string', default: '_self' },
 			title: {
 				type: 'text',
-				mark_types: MINIMAL_MARKS,
+				mark_types: STYLE_MARKS,
 				allow_newlines: false
 			},
 			meta: {
 				type: 'text',
-				mark_types: MINIMAL_MARKS,
+				mark_types: STYLE_MARKS,
 				allow_newlines: false
 			}
 		}
@@ -768,17 +769,17 @@ export const document_schema = define_document_schema({
 			target: { type: 'string', default: '_self' },
 			title: {
 				type: 'text',
-				mark_types: MINIMAL_MARKS,
+				mark_types: STYLE_MARKS,
 				allow_newlines: false
 			},
 			description: {
 				type: 'text',
-				mark_types: MINIMAL_MARKS,
+				mark_types: STYLE_MARKS,
 				allow_newlines: true
 			},
 			meta: {
 				type: 'text',
-				mark_types: MINIMAL_MARKS,
+				mark_types: STYLE_MARKS,
 				allow_newlines: false
 			}
 		}
@@ -802,7 +803,7 @@ export const document_schema = define_document_schema({
 		properties: {
 			title: {
 				type: 'text',
-				mark_types: MINIMAL_MARKS,
+				mark_types: STYLE_MARKS,
 				allow_newlines: false
 			},
 			body: {

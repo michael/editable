@@ -625,12 +625,12 @@ hero: {
 		},
 		title: {
 			type: 'text',
-			mark_types: MINIMAL_MARKS,
+			mark_types: STYLE_MARKS,
 			allow_newlines: false
 		},
 		description: {
 			type: 'text',
-			mark_types: MINIMAL_MARKS,
+			mark_types: STYLE_MARKS,
 			allow_newlines: true
 		},
 		media: {
@@ -642,7 +642,7 @@ hero: {
 },
 ```
 
-`MINIMAL_MARKS` (emphasis and highlight) keeps the hero copy clean — swap in `ALL_MARKS` if you want links and inline code in there too. Then allow the hero on pages by adding `'hero'` to the `body` node types of the `page` definition in the same file:
+`STYLE_MARKS` allows every inline style except links — swap in `ALL_MARKS` if you want links in there too. Then allow the hero on pages by adding `'hero'` to the `body` node types of the `page` definition in the same file:
 
 ```js
 body: {
