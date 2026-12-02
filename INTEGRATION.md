@@ -33,16 +33,16 @@ Editable comes with one backend, `sqlite_backend`: records in `data/db.sqlite3` 
 
 `src/lib/server/backend.ts` defines the interface and its record types. All functions are asynchronous:
 
-| Records                   | Functions                                                                                                                                                     |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Documents                 | `get_document`, `list_documents`, `save_documents` (documents and everything that changes with them), `delete_page`                                           |
-| Page URLs                 | `resolve_slug`, `get_active_slug`, `list_slugs`                                                                                                               |
-| References                | `list_document_refs`, `list_asset_refs`                                                                                                                       |
-| Translations and settings | `list_translations`, `save_translations`, `get_setting`, `list_settings`                                                                                      |
-| Sign-in and MCP (private) | `get` and `save` for sessions, the login throttle, and OAuth grants and tokens; `delete_session`, `take_oauth_token`, `revoke_oauth_grants`, `delete_expired` |
-| Assets                    | `write_asset`, `read_asset`, `asset_size`, `delete_asset`, `touch_asset`, `list_assets`                                                                       |
-| Migrations                | `applied_migrations`, `migrate`                                                                                                                               |
-| Lifecycle                 | `close`                                                                                                                                                       |
+| Records                   | Functions                                                                                                                                                                                                |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Documents                 | `get_document`, `list_documents`, `save_documents` (documents and everything that changes with them), `delete_page`                                                                                      |
+| Page URLs                 | `resolve_slug`, `get_active_slug`, `list_slugs`                                                                                                                                                          |
+| References                | `list_document_refs`, `list_asset_refs`                                                                                                                                                                  |
+| Translations and settings | `list_translations`, `save_translations`, `get_setting`, `list_settings`                                                                                                                                 |
+| Sign-in and MCP (private) | `get` and `save` for sessions, the login throttle, and OAuth grants and tokens; `delete_session`, `list_oauth_grants`, `take_oauth_token`, `extend_oauth_grant`, `revoke_oauth_grants`, `delete_expired` |
+| Assets                    | `write_asset`, `read_asset`, `asset_size`, `delete_asset`, `touch_asset`, `list_assets`                                                                                                                  |
+| Migrations                | `applied_migrations`, `migrate`                                                                                                                                                                          |
+| Lifecycle                 | `close`                                                                                                                                                                                                  |
 
 A backend keeps these promises:
 
@@ -392,7 +392,7 @@ Editable can be the website of an app with accounts of its own, such as a shop w
 - **Cookies are scoped to the site's base,** as Editable's own are, when several sites share an origin.
 - **Throttle the passwords you check.** Editable's login throttle takes a key: `get_login_lockout_seconds`, `register_failed_login`, and `reset_login_throttle` from `#lib/server/auth.js` count failures per account under keys of your own, such as `app:<username>`, apart from the admin password's. Keys are kept until reset, so throttle unknown usernames under one shared key. A provider such as GitHub does it for you.
 - **MCP clients follow your sign-in.** Their consent page shows your login dialog and asks whoever is signed in, and an editor signing out ends their connections.
-- **MCP connections belong to no account.** Only editors approve them, but a connection lasts its 48 hours, or until an editor logs out, even if the editor who approved it loses their rights in between. An app that withdraws someone's editing rights calls `revoke_all_grants()` from `src/app/server_oauth.ts` to end every connection at once.
+- **MCP connections belong to no account.** Only editors approve them, but a connection lasts until it goes unused for 30 days or an editor disconnects all apps, even if the editor who approved it loses their rights in between. An app that withdraws someone's editing rights calls `revoke_all_grants()` from `src/app/server_oauth.ts` to end every connection at once.
 
 ## Hosting several sites
 

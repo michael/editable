@@ -48,13 +48,17 @@ export type Backend = {
 	get_login_throttle(key: string): Promise<LoginThrottleRecord | null>;
 	save_login_throttle(throttle: LoginThrottleRecord): Promise<void>;
 	get_oauth_grant(grant_id: string): Promise<OAuthGrantRecord | null>;
+	/** The grants that expire after now, in seconds. */
+	list_oauth_grants(now: number): Promise<OAuthGrantRecord[]>;
 	save_oauth_grant(grant: OAuthGrantRecord): Promise<void>;
 	get_oauth_token(token_hash: string): Promise<OAuthTokenRecord | null>;
 	save_oauth_token(token: OAuthTokenRecord): Promise<void>;
 	/** Delete a token and return it, so a code or refresh token is only ever redeemed once. */
 	take_oauth_token(token_hash: string): Promise<OAuthTokenRecord | null>;
-	/** Delete every grant and token, such as when the admin logs out. */
-	revoke_oauth_grants(): Promise<void>;
+	/** Move a grant's expiry; a revoked grant stays revoked. */
+	extend_oauth_grant(grant_id: string, expires_at: number): Promise<void>;
+	/** Delete a grant and its tokens, or every grant and token without an id. */
+	revoke_oauth_grants(grant_id?: string): Promise<void>;
 	/** Delete the sessions, grants, and tokens that expired at or before now, in seconds. */
 	delete_expired(now: number): Promise<void>;
 

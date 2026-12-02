@@ -27,6 +27,7 @@
 	import { get_selection_node_ancestors } from '#app/app_utils.js';
 	import NodeNavigator from './NodeNavigator.svelte';
 	import { tooltip } from '#app/tooltip.js';
+	import { get_connected_apps, disconnect_apps } from '#app/api.remote.js';
 
 	let { session, app_commands, editable, focus_canvas } = $props();
 
@@ -37,6 +38,8 @@
 	let page_menu = $state<HTMLDivElement>();
 	let page_menu_trigger = $state<HTMLButtonElement>();
 	let page_menu_open = $state(false);
+	// Names of the apps connected over MCP, fetched whenever the menu opens.
+	let connected_apps = $state<string[]>([]);
 	let is_mac = $state(true);
 
 	export function open_page_menu() {
@@ -52,6 +55,22 @@
 		page_menu_open = event.newState === 'open';
 		if (page_menu_open) {
 			page_menu?.querySelector<HTMLButtonElement>('[role="menuitem"]:not(:disabled)')?.focus();
+			if (app.is_editor) void load_connected_apps();
+		}
+	}
+
+	async function load_connected_apps() {
+		connected_apps = await get_connected_apps();
+	}
+
+	async function disconnect_all_apps() {
+		const names = connected_apps.join(', ');
+		if (!confirm(`Disconnect ${names}? Each app needs your approval to connect again.`)) return;
+		try {
+			await disconnect_apps();
+			connected_apps = [];
+		} catch (err) {
+			alert(err instanceof Error ? err.message : 'Disconnecting failed.');
 		}
 	}
 
@@ -591,6 +610,18 @@
 												role="menuitem">Delete page</button
 											>
 											<div class="my-1 h-px bg-(--stroke)" role="separator"></div>
+										{/if}
+										{#if connected_apps.length}
+											<button
+												type="button"
+												class={tw_page_actions_item}
+												popovertarget="toolbar-page-actions-menu"
+												popovertargetaction="hide"
+												onclick={disconnect_all_apps}
+												role="menuitem"
+												>Disconnect {connected_apps.length}
+												{connected_apps.length === 1 ? 'app' : 'apps'}</button
+											>
 										{/if}
 										<button
 											type="button"
