@@ -4,7 +4,7 @@ import { mkdir, readdir, rm, stat, unlink, utimes } from 'node:fs/promises';
 import { dirname, extname, join } from 'node:path';
 import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
-import { mirror_file } from '../s3.js';
+import { mirror_delete, mirror_file } from '../s3.js';
 import type { AssetData, Backend } from '../backend.js';
 
 type AssetFunctions = Pick<
@@ -14,7 +14,7 @@ type AssetFunctions = Pick<
 
 /**
  * Asset files in a folder: each original under its id, its variants in a
- * folder named after it. Writes are mirrored to S3 when configured.
+ * folder named after it. Writes and deletes are mirrored to S3 when configured.
  */
 export function asset_files(dir: string): AssetFunctions {
 	mkdirSync(dir, { recursive: true });
@@ -25,6 +25,8 @@ export function asset_files(dir: string): AssetFunctions {
 			throw new Error(`Invalid asset file: ${asset_id} ${variant ?? ''}`);
 		return variant ? join(dir, stem(asset_id), variant) : join(dir, asset_id);
 	}
+	const key_of = (asset_id: string, variant?: string) =>
+		`assets/${variant ? `${stem(asset_id)}/${variant}` : asset_id}`;
 
 	async function write_file(path: string, data: AssetData) {
 		const source =
@@ -51,7 +53,7 @@ export function asset_files(dir: string): AssetFunctions {
 		async write_asset(asset_id, data, variant) {
 			const path = path_of(asset_id, variant);
 			const result = await write_file(path, data);
-			mirror_file(`assets/${variant ? `${stem(asset_id)}/${variant}` : asset_id}`, path);
+			mirror_file(key_of(asset_id, variant), path);
 			return result;
 		},
 		async read_asset(asset_id, { variant, range } = {}) {
@@ -61,8 +63,14 @@ export function asset_files(dir: string): AssetFunctions {
 		},
 		asset_size: (asset_id, variant) => size(path_of(asset_id, variant)),
 		async delete_asset(asset_id, variant) {
+			const keys = [key_of(asset_id, variant)];
+			if (!variant) {
+				const variants = await readdir(join(dir, stem(asset_id))).catch(() => []);
+				keys.push(...variants.map((name) => key_of(asset_id, name)));
+			}
 			await unlink(path_of(asset_id, variant)).catch(() => {});
 			if (!variant) await rm(join(dir, stem(asset_id)), { recursive: true, force: true });
+			keys.forEach(mirror_delete);
 		},
 		async touch_asset(asset_id) {
 			const now = new Date();

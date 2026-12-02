@@ -79,6 +79,14 @@ export async function get_object(key: string): Promise<Buffer> {
 }
 
 /**
+ * Delete an object. Deleting a missing key succeeds.
+ */
+export async function delete_object(key: string) {
+	const res = await aws().fetch(bucket_url(key), { method: 'DELETE' });
+	if (!res.ok && res.status !== 404) throw new Error(`S3 DELETE ${key}: ${res.status}`);
+}
+
+/**
  * List all object keys under a prefix (paginated).
  */
 export async function list_keys(prefix: string): Promise<string[]> {
@@ -115,5 +123,19 @@ export function mirror_file(key: string, file_path: string) {
 	if (!backup_enabled()) return;
 	put_file(key, file_path).catch((err) => {
 		console.error(`[backup] Asset mirror failed for ${key} (boot sweep will retry):`, err.message);
+	});
+}
+
+/**
+ * Fire-and-forget removal of a deleted file from the bucket. A miss only
+ * leaves the file in the bucket.
+ */
+export function mirror_delete(key: string) {
+	if (!backup_enabled()) return;
+	delete_object(key).catch((err) => {
+		console.error(
+			`[backup] Bucket delete failed for ${key} (file stays in the bucket):`,
+			err.message
+		);
 	});
 }

@@ -1,5 +1,6 @@
 // Independent full-database safety snapshots. At most one plain .sqlite3
-// file per day is uploaded to the bucket's snapshots/ prefix — a last line
+// file per day is uploaded to the bucket's snapshots/ prefix and kept for
+// the asset grace period — a last line
 // of defense that shares no code or format with Litestream (hedging against
 // e.g. a replication bug corrupting the restore chain), restorable with no
 // tooling at all.
@@ -12,9 +13,13 @@
 import { DatabaseSync } from 'node:sqlite';
 import { readFile, unlink } from 'node:fs/promises';
 import { join } from 'node:path';
-import { backup_enabled, list_keys, put_object } from './s3.ts';
+import { backup_enabled, delete_object, list_keys, put_object } from './s3.ts';
 
-const SNAPSHOT_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const SNAPSHOT_MAX_AGE_MS = DAY_MS;
+// Snapshots are kept as long as unreferenced assets (ASSET_GRACE_PERIOD_DAYS
+// in server_config.ts): older ones may point at assets already deleted.
+const SNAPSHOT_RETENTION_MS = Number(process.env.ASSET_GRACE_PERIOD_DAYS || 7) * DAY_MS;
 const PREFIX = 'snapshots/';
 
 let running = false; // collapse concurrent triggers within this process
@@ -34,7 +39,8 @@ export async function snapshot_if_stale(): Promise<void> {
 	if (!backup_enabled() || running) return;
 	running = true;
 	try {
-		const newest = Math.max(0, ...(await list_keys(PREFIX)).map(key_time));
+		const keys = await list_keys(PREFIX);
+		const newest = Math.max(0, ...keys.map(key_time));
 		if (Date.now() - newest < SNAPSHOT_MAX_AGE_MS) return;
 
 		const db_path = join(process.env.DATA_DIR || '/data', 'db.sqlite3');
@@ -57,6 +63,19 @@ export async function snapshot_if_stale(): Promise<void> {
 			await unlink(tmp).catch(() => {});
 		}
 		console.log(`[backup] Daily snapshot uploaded: ${PREFIX}${ts}.sqlite3`);
+
+		// With the new snapshot in place, drop those past retention.
+		for (const key of keys) {
+			const time = key_time(key);
+			if (time && Date.now() - time > SNAPSHOT_RETENTION_MS) {
+				await delete_object(key).catch((err) =>
+					console.error(
+						`[backup] Deleting old snapshot ${key} failed (next snapshot retries):`,
+						err.message
+					)
+				);
+			}
+		}
 	} catch (err) {
 		console.error(
 			'[backup] Daily snapshot failed (next write or boot retries):',
