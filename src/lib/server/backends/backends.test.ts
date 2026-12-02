@@ -5,6 +5,8 @@ import { join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { open_sqlite, sqlite_backend } from './sqlite_backend.js';
 import { test_backend } from './backend_tests.js';
+import { asset_files } from './asset_files.js';
+import { mirror_delete } from '../s3.js';
 import { apply_migrations } from '#app/migrations.js';
 import type { Backend } from '../backend.js';
 
@@ -15,6 +17,8 @@ vi.mock('$app/env/private', () => ({
 	ORIGIN: 'https://example.com',
 	LANGUAGES: 'en'
 }));
+
+vi.mock('../s3.js', () => ({ mirror_file: vi.fn(), mirror_delete: vi.fn() }));
 
 const dirs: string[] = [];
 afterEach(() => dirs.splice(0).forEach((dir) => rmSync(dir, { recursive: true, force: true })));
@@ -51,4 +55,16 @@ it('rolls a failed SQLite migration run back with everything it did', async () =
 	expect(
 		db.prepare("SELECT name FROM sqlite_master WHERE name = 'half_done'").get()
 	).toBeUndefined();
+});
+
+it('mirrors asset deletes to the bucket, variants included', async () => {
+	vi.mocked(mirror_delete).mockClear();
+	const assets = asset_files(join(temp_dir(), 'assets'));
+	await assets.write_asset('a.webp', new TextEncoder().encode('original'));
+	await assets.write_asset('a.webp', new TextEncoder().encode('small'), 'w640.webp');
+	await assets.delete_asset('a.webp');
+	expect(vi.mocked(mirror_delete).mock.calls.map(([key]) => key)).toEqual([
+		'assets/a.webp',
+		'assets/a/w640.webp'
+	]);
 });

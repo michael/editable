@@ -794,7 +794,7 @@ Set your site's language in `fly.toml` under `[env]`, such as `LANGUAGES = "de"`
 
 `ORIGIN` should exactly match the canonical URL you use in the browser, including the scheme and subdomain (for example, `https://example.com` and `https://www.example.com` are different origins), so generated canonical and social metadata stays correct. Update this secret whenever you switch to a custom domain.
 
-Optionally set `ASSET_GRACE_PERIOD_DAYS` (default 7): unreferenced asset files are kept on disk this many days after losing their last reference. This is also the safe window for rolling back a database backup against the live assets folder without ending up with dead image references.
+Optionally set `ASSET_GRACE_PERIOD_DAYS` (default 7): unreferenced asset files are kept this many days after losing their last reference, on disk and in the backup bucket. This is also how far back you can roll back a database without ending up with dead image references.
 
 Deploy. The first deploy also creates the 1 GB `data` volume declared under `[mounts]` in `fly.toml`:
 
@@ -1010,7 +1010,7 @@ pnpm data:restore <name> --remote # roll the live site back to one (name from th
 
 Snapshots are taken automatically before every push and restore, and on demand with `pnpm data:backup --remote` — each lives on the server (last 10 kept) and is mirrored to `data-backups/` on your machine (kept forever, prune by hand). `restore --remote` finds it in either place.
 
-A rollback restores only the database; it re-points at the same immutable asset pool, which is why `ASSET_GRACE_PERIOD_DAYS` (see [Deploy](#deploy)) defines how far back you can safely go — restores from the backup bucket don't have this limit.
+A rollback restores only the database; it re-points at the same immutable asset pool, which is why `ASSET_GRACE_PERIOD_DAYS` (see [Deploy](#deploy)) defines how far back you can safely go.
 
 **Note:** don't edit the site while a push is in progress — the safeguard assumes the remote state is stable for the moment it takes to snapshot and swap.
 
@@ -1039,9 +1039,9 @@ fly secrets set \
 	AWS_SECRET_ACCESS_KEY='...'
 ```
 
-Use one bucket per site. The bucket is append-only: local asset cleanup is never mirrored to it, so unlike volume-local rollbacks, restores from the bucket are not bounded by `ASSET_GRACE_PERIOD_DAYS` — every asset ever uploaded is still there. Replication runs as a supervised sidecar: if it ever fails, your site stays up and the logs say so loudly.
+Use one bucket per site. Asset cleanup is mirrored to the bucket, so it holds the same assets as the volume and grows only with what the site uses: replaced and removed files are deleted after `ASSET_GRACE_PERIOD_DAYS`. Replication runs as a supervised sidecar: if it ever fails, your site stays up and the logs say so loudly.
 
-As an extra safety net independent of Litestream, a plain full-database `.sqlite3` snapshot is also uploaded to the bucket's `snapshots/` folder at most once per day (triggered by edits and boots) — restorable with no tooling at all.
+As an extra safety net independent of Litestream, a plain full-database `.sqlite3` snapshot is also uploaded to the bucket's `snapshots/` folder at most once per day (triggered by edits and boots) and kept for `ASSET_GRACE_PERIOD_DAYS` — restorable with no tooling at all.
 
 All automatic uploads run only in the deployed app: local development never writes to the bucket, even with credentials in your `.env` (those exist for the read-only [local restores](#local-restores)).
 
@@ -1061,7 +1061,7 @@ pnpm data:restore-cloud --at "2026-07-10T15:00:00Z"    # a specific moment
 
 **Local restores.** Rebuild your local `data/` from the bucket, e.g. to investigate a past state without touching production. See [Local restores](#local-restores) below.
 
-Restores always download only the assets the restored database references — the bucket holds full history, but a restore transfers just the site's working set as of that moment.
+Restores always download only the assets the restored database references: just the site's working set as of that moment.
 
 Continuous backups complement the manual snapshots rather than replacing them: `data:push`/`data:pull`/`data:backup`/`data:restore` remain the tools for deliberate, operational state moves.
 

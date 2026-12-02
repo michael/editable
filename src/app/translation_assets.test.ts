@@ -7,7 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { referenced_assets } from '../../scripts/asset-references.js';
 import { asset_files } from '#lib/server/backends/asset_files.js';
 
-vi.mock('#lib/server/s3.js', () => ({ mirror_file: vi.fn() }));
+vi.mock('#lib/server/s3.js', () => ({ mirror_file: vi.fn(), mirror_delete: vi.fn() }));
 const dir = await vi.hoisted(async () => {
 	const { mkdtempSync } = await import('node:fs');
 	const { tmpdir } = await import('node:os');
