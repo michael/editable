@@ -255,12 +255,10 @@ export async function create_upload_token(grant_id: string) {
 	return { upload_token: await insert_token(grant_id, 'upload', expires_at), expires_at };
 }
 
-/** The names of the apps with an MCP connection, each once. */
-export async function list_connected_apps() {
+/** How many apps have an MCP connection; an app that reconnected counts once. */
+export async function count_connected_apps() {
 	const grants = await backend.list_oauth_grants(now());
-	return [...new Set(grants.map((grant) => grant.client_id))].map(
-		(client_id) => find_client(client_id)?.client_name ?? 'Unnamed MCP client'
-	);
+	return new Set(grants.map((grant) => grant.client_id)).size;
 }
 
 /** End every MCP connection, e.g. when an editor disconnects all apps. */

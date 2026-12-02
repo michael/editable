@@ -27,7 +27,8 @@
 	import { get_selection_node_ancestors } from '#app/app_utils.js';
 	import NodeNavigator from './NodeNavigator.svelte';
 	import { tooltip } from '#app/tooltip.js';
-	import { get_connected_apps, disconnect_apps } from '#app/api.remote.js';
+	import { get_connected_app_count } from '#app/api.remote.js';
+	import DisconnectAppsDialog from './DisconnectAppsDialog.svelte';
 
 	let { session, app_commands, editable, focus_canvas } = $props();
 
@@ -38,8 +39,9 @@
 	let page_menu = $state<HTMLDivElement>();
 	let page_menu_trigger = $state<HTMLButtonElement>();
 	let page_menu_open = $state(false);
-	// Names of the apps connected over MCP, fetched whenever the menu opens.
-	let connected_apps = $state<string[]>([]);
+	// How many apps are connected over MCP, fetched whenever the menu opens.
+	let connected_app_count = $state(0);
+	let disconnect_dialog_open = $state(false);
 	let is_mac = $state(true);
 
 	export function open_page_menu() {
@@ -55,23 +57,12 @@
 		page_menu_open = event.newState === 'open';
 		if (page_menu_open) {
 			page_menu?.querySelector<HTMLButtonElement>('[role="menuitem"]:not(:disabled)')?.focus();
-			if (app.is_editor) void load_connected_apps();
+			if (app.is_editor) void load_connected_app_count();
 		}
 	}
 
-	async function load_connected_apps() {
-		connected_apps = await get_connected_apps();
-	}
-
-	async function disconnect_all_apps() {
-		const names = connected_apps.join(', ');
-		if (!confirm(`Disconnect ${names}? Each app needs your approval to connect again.`)) return;
-		try {
-			await disconnect_apps();
-			connected_apps = [];
-		} catch (err) {
-			alert(err instanceof Error ? err.message : 'Disconnecting failed.');
-		}
+	async function load_connected_app_count() {
+		connected_app_count = await get_connected_app_count();
 	}
 
 	function handle_page_menu_keydown(event: KeyboardEvent) {
@@ -611,16 +602,16 @@
 											>
 											<div class="my-1 h-px bg-(--stroke)" role="separator"></div>
 										{/if}
-										{#if connected_apps.length}
+										{#if connected_app_count}
 											<button
 												type="button"
 												class={tw_page_actions_item}
 												popovertarget="toolbar-page-actions-menu"
 												popovertargetaction="hide"
-												onclick={disconnect_all_apps}
+												onclick={() => (disconnect_dialog_open = true)}
 												role="menuitem"
-												>Disconnect {connected_apps.length}
-												{connected_apps.length === 1 ? 'app' : 'apps'}</button
+												>Disconnect {connected_app_count}
+												{connected_app_count === 1 ? 'app' : 'apps'}</button
 											>
 										{/if}
 										<button
@@ -1050,6 +1041,16 @@
 		{/if}
 	</div>
 {/if}
+
+<DisconnectAppsDialog
+	count={connected_app_count}
+	open={disconnect_dialog_open}
+	onclose={() => (disconnect_dialog_open = false)}
+	ondisconnected={() => {
+		disconnect_dialog_open = false;
+		connected_app_count = 0;
+	}}
+/>
 
 <style>
 	.page-actions-trigger {

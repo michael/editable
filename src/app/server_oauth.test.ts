@@ -30,7 +30,7 @@ import {
 	exchange_token,
 	find_client,
 	is_allowed_redirect_uri,
-	list_connected_apps,
+	count_connected_apps,
 	register_client,
 	revoke_all_grants,
 	verify_access_token
@@ -123,12 +123,12 @@ it('lists each connected app once and forgets unredeemed approvals', async () =>
 	await connect(claude.client_id);
 	await connect(claude.client_id);
 	await approve_client({ client_id: cursor.client_id, redirect_uri, code_challenge });
-	expect((await list_connected_apps()).sort()).toEqual(['Claude', 'Cursor']);
+	expect(await count_connected_apps()).toBe(2);
 
 	vi.setSystemTime(new Date('2026-10-01T12:10:01Z'));
-	expect(await list_connected_apps()).toEqual(['Claude']);
+	expect(await count_connected_apps()).toBe(1);
 	await revoke_all_grants();
-	expect(await list_connected_apps()).toEqual([]);
+	expect(await count_connected_apps()).toBe(0);
 });
 
 it('redeems a code only once, even when two exchanges race', async () => {
