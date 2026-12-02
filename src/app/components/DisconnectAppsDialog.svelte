@@ -73,11 +73,12 @@
 				void confirm_disconnect();
 			}}
 		>
-			<h3 id="ew-disconnect-apps-title" class="m-0 text-base font-medium">Disconnect apps</h3>
+			<h3 id="ew-disconnect-apps-title" class="m-0 text-base font-medium">
+				Disconnect {count === 1 ? '1 app' : `${count} apps`}?
+			</h3>
 			<p id="ew-disconnect-apps-message" class="m-0 text-sm leading-6 text-(--muted-foreground)">
-				AI apps such as Claude or ChatGPT can edit this site once you connect them.
-				{count === 1 ? 'One is' : `${count} are`} connected now. Disconnecting ends their access right
-				away, and each needs your approval to connect again.
+				Connected apps like Claude or ChatGPT can edit this site. Disconnecting ends their access
+				until you approve them again.
 			</p>
 			{#if disconnect_error}
 				<p class="m-0 text-sm text-[color-mix(in_oklch,red_65%,var(--foreground))]" role="alert">
