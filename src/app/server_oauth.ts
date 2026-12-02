@@ -5,14 +5,18 @@ import { require_editor } from '#lib/server/auth.js';
 import { backend } from './services.js';
 import type { OAuthGrantRecord, OAuthTokenRecord } from '#lib/server/backend.js';
 
-// An approval grants MCP access for a fixed window; clients refresh short-lived
-// access tokens within it and must ask for approval again afterwards.
-const GRANT_TTL_SECONDS = 48 * 60 * 60;
+// An approval lasts as long as its client keeps refreshing its short-lived access
+// tokens; each refresh moves its end out again, so only an unused one ends.
+const GRANT_IDLE_SECONDS = 30 * 24 * 60 * 60;
 const ACCESS_TOKEN_TTL_SECONDS = 60 * 60;
 const CODE_TTL_SECONDS = 10 * 60;
+// A spent refresh token used again this soon is the same client refreshing twice,
+// such as parallel sessions sharing one connection.
+const REUSE_GRACE_SECONDS = 60;
 const UPLOAD_TOKEN_TTL_SECONDS = 30 * 60;
 
-type TokenKind = 'code' | 'access' | 'refresh' | 'upload';
+// A used refresh token stays behind as 'spent', so presenting it again can be noticed.
+type TokenKind = 'code' | 'access' | 'refresh' | 'spent' | 'upload';
 type OAuthClient = { client_id: string; client_name: string; redirect_uris: string[] };
 
 class OAuthError extends Error {
@@ -150,12 +154,16 @@ export async function approve_client(input: {
 		grant_id,
 		...input,
 		created_at: time,
-		expires_at: time + GRANT_TTL_SECONDS
+		// Unredeemed approvals end with their code.
+		expires_at: time + CODE_TTL_SECONDS
 	});
 	return insert_token(grant_id, 'code', time + CODE_TTL_SECONDS);
 }
 
 async function issue_tokens(grant: OAuthGrantRecord) {
+	// An update, not a save, so a refresh racing a revoke cannot bring the grant back.
+	grant = { ...grant, expires_at: now() + GRANT_IDLE_SECONDS };
+	await backend.extend_oauth_grant(grant.grant_id, grant.expires_at);
 	const access_expires_at = Math.min(now() + ACCESS_TOKEN_TTL_SECONDS, grant.expires_at);
 	return {
 		access_token: await insert_token(grant.grant_id, 'access', access_expires_at),
@@ -197,13 +205,33 @@ export async function exchange_token(params: URLSearchParams) {
 	}
 
 	if (params.get('grant_type') === 'refresh_token') {
-		const refresh_token = params.get('refresh_token') ?? '';
-		const grant = await grant_of(await backend.take_oauth_token(hash(refresh_token)), 'refresh');
+		const token_hash = hash(params.get('refresh_token') ?? '');
+		let record = await backend.take_oauth_token(token_hash);
+		// A spent token stays spent from its first use, so the grace never moves.
+		const spent_until = record?.kind === 'spent' ? record.expires_at : now() + GRANT_IDLE_SECONDS;
+		if (record?.kind === 'spent') {
+			// Used again after the grace, someone else holds a copy: end that connection.
+			if (now() > spent_until - GRANT_IDLE_SECONDS + REUSE_GRACE_SECONDS) {
+				await backend.revoke_oauth_grants(record.grant_id);
+				throw new OAuthError(
+					'invalid_grant',
+					'This refresh token was already used, so the connection has ended. Connect again.'
+				);
+			}
+			record = { ...record, kind: 'refresh' };
+		}
+		const grant = await grant_of(record, 'refresh');
 		if (!grant || grant.client_id !== client_id)
 			throw new OAuthError(
 				'invalid_grant',
-				'The refresh token is invalid or the 48-hour approval has ended. Connect again.'
+				'The refresh token is invalid or the connection has ended. Connect again.'
 			);
+		await backend.save_oauth_token({
+			token_hash,
+			grant_id: grant.grant_id,
+			kind: 'spent',
+			expires_at: spent_until
+		});
 		return issue_tokens(grant);
 	}
 
@@ -227,7 +255,15 @@ export async function create_upload_token(grant_id: string) {
 	return { upload_token: await insert_token(grant_id, 'upload', expires_at), expires_at };
 }
 
-/** End every MCP connection, e.g. when the admin logs out. */
+/** The names of the apps with an MCP connection, each once. */
+export async function list_connected_apps() {
+	const grants = await backend.list_oauth_grants(now());
+	return [...new Set(grants.map((grant) => grant.client_id))].map(
+		(client_id) => find_client(client_id)?.client_name ?? 'Unnamed MCP client'
+	);
+}
+
+/** End every MCP connection, e.g. when an editor disconnects all apps. */
 export async function revoke_all_grants() {
 	await backend.revoke_oauth_grants();
 }

@@ -30,6 +30,7 @@ import {
 	exchange_token,
 	find_client,
 	is_allowed_redirect_uri,
+	list_connected_apps,
 	register_client,
 	revoke_all_grants,
 	verify_access_token
@@ -90,7 +91,6 @@ it('issues tokens for approved clients with PKCE and rotates refresh tokens', as
 	expect(await verify_access_token(tokens.access_token)).toMatchObject({ client_id });
 	const refreshed = await refresh(client_id, tokens.refresh_token);
 	expect(await verify_access_token(refreshed.access_token)).toMatchObject({ client_id });
-	await expect(refresh(client_id, tokens.refresh_token)).rejects.toThrow('Connect again');
 	const another = register_client({ redirect_uris: ['http://localhost:4000/callback'] });
 	await expect(refresh(another.client_id, refreshed.refresh_token)).rejects.toThrow(
 		'Connect again'
@@ -98,6 +98,37 @@ it('issues tokens for approved clients with PKCE and rotates refresh tokens', as
 	await expect(
 		exchange_token(new URLSearchParams({ ...params, resource: 'https://evil.example/mcp' }))
 	).rejects.toThrow('only issued for https://example.com/mcp');
+});
+
+it('ends a connection when a used refresh token comes back after a minute', async () => {
+	vi.useFakeTimers({ now: new Date('2026-10-01T12:00:00Z') });
+	const { client_id } = register_client({ redirect_uris: [redirect_uri] });
+	const tokens = await connect(client_id);
+	const refreshed = await refresh(client_id, tokens.refresh_token);
+	// Within the grace, a second refresh with the same token is the same client.
+	vi.setSystemTime(new Date('2026-10-01T12:01:00Z'));
+	const again = await refresh(client_id, tokens.refresh_token);
+	expect(await verify_access_token(again.access_token)).toMatchObject({ client_id });
+
+	vi.setSystemTime(new Date('2026-10-01T12:01:01Z'));
+	await expect(refresh(client_id, tokens.refresh_token)).rejects.toThrow('already used');
+	expect(await verify_access_token(refreshed.access_token)).toBeNull();
+	await expect(refresh(client_id, refreshed.refresh_token)).rejects.toThrow('Connect again');
+});
+
+it('lists each connected app once and forgets unredeemed approvals', async () => {
+	vi.useFakeTimers({ now: new Date('2026-10-01T12:00:00Z') });
+	const claude = register_client({ client_name: 'Claude', redirect_uris: [redirect_uri] });
+	const cursor = register_client({ client_name: 'Cursor', redirect_uris: [redirect_uri] });
+	await connect(claude.client_id);
+	await connect(claude.client_id);
+	await approve_client({ client_id: cursor.client_id, redirect_uri, code_challenge });
+	expect((await list_connected_apps()).sort()).toEqual(['Claude', 'Cursor']);
+
+	vi.setSystemTime(new Date('2026-10-01T12:10:01Z'));
+	expect(await list_connected_apps()).toEqual(['Claude']);
+	await revoke_all_grants();
+	expect(await list_connected_apps()).toEqual([]);
 });
 
 it('redeems a code only once, even when two exchanges race', async () => {
@@ -117,21 +148,21 @@ it('redeems a code only once, even when two exchanges race', async () => {
 	expect(results.map((result) => result.status).sort()).toEqual(['fulfilled', 'rejected']);
 });
 
-it('ends access after 48 hours or when the admin logs out', async () => {
-	vi.useFakeTimers({ now: new Date('2026-10-10T12:00:00Z') });
+it('keeps a used connection, ends an unused one, and ends all on revoke', async () => {
+	vi.useFakeTimers({ now: new Date('2026-10-01T12:00:00Z') });
 	const { client_id } = register_client({ redirect_uris: [redirect_uri] });
 	const tokens = await connect(client_id);
 	const { grant_id } = (await verify_access_token(tokens.access_token))!;
 
-	vi.setSystemTime(new Date('2026-10-12T11:00:00Z'));
-	const late = await refresh(client_id, tokens.refresh_token);
-	expect(late.expires_in).toBe(3600);
+	// Each refresh within 30 days of the last one extends the connection.
+	vi.setSystemTime(new Date('2026-10-30T12:00:00Z'));
+	const later = await refresh(client_id, tokens.refresh_token);
+	vi.setSystemTime(new Date('2026-11-28T12:00:00Z'));
+	const latest = await refresh(client_id, later.refresh_token);
+	expect(latest.expires_in).toBe(3600);
 
-	vi.setSystemTime(new Date('2026-10-12T12:00:01Z'));
-	expect(await verify_access_token(late.access_token)).toBeNull();
-	await expect(refresh(client_id, late.refresh_token)).rejects.toThrow(
-		'48-hour approval has ended'
-	);
+	vi.setSystemTime(new Date('2026-12-28T12:00:01Z'));
+	await expect(refresh(client_id, latest.refresh_token)).rejects.toThrow('connection has ended');
 
 	vi.useRealTimers();
 	const fresh = await connect(client_id);

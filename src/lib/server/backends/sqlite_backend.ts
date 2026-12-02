@@ -298,6 +298,8 @@ export function sqlite_backend(storage: SqliteStorage): Backend {
 
 		get_oauth_grant: async (grant_id) =>
 			one<OAuthGrantRecord>('SELECT * FROM oauth_grants WHERE grant_id = ?', grant_id),
+		list_oauth_grants: async (now) =>
+			all<OAuthGrantRecord>('SELECT * FROM oauth_grants WHERE expires_at > ?', now),
 		save_oauth_grant: async (grant) => {
 			run(
 				'INSERT OR REPLACE INTO oauth_grants (grant_id, client_id, redirect_uri, code_challenge, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)',
@@ -325,10 +327,18 @@ export function sqlite_backend(storage: SqliteStorage): Backend {
 				'DELETE FROM oauth_tokens WHERE token_hash = ? RETURNING *',
 				token_hash
 			),
-		revoke_oauth_grants: async () =>
+		extend_oauth_grant: async (grant_id, expires_at) => {
+			run('UPDATE oauth_grants SET expires_at = ? WHERE grant_id = ?', expires_at, grant_id);
+		},
+		revoke_oauth_grants: async (grant_id) =>
 			atomically(() => {
-				run('DELETE FROM oauth_tokens');
-				run('DELETE FROM oauth_grants');
+				if (grant_id === undefined) {
+					run('DELETE FROM oauth_tokens');
+					run('DELETE FROM oauth_grants');
+				} else {
+					run('DELETE FROM oauth_tokens WHERE grant_id = ?', grant_id);
+					run('DELETE FROM oauth_grants WHERE grant_id = ?', grant_id);
+				}
 			}),
 		delete_expired: async (now) =>
 			atomically(() => {

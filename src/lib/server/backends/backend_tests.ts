@@ -256,7 +256,7 @@ export function test_backend(name: string, create: () => Promise<Backend>) {
 			expect(await backend.get_session('s2')).toBeNull();
 		});
 
-		it('keeps OAuth grants, redeems a token once, and revokes and expires grants', async () => {
+		it('keeps OAuth grants, redeems a token once, and extends, revokes, and expires grants', async () => {
 			const backend = await create();
 			const grant = {
 				grant_id: 'g1',
@@ -273,13 +273,26 @@ export function test_backend(name: string, create: () => Promise<Backend>) {
 			expect(await backend.take_oauth_token('h1')).toEqual(token);
 			expect(await backend.take_oauth_token('h1')).toBeNull();
 
+			await backend.extend_oauth_grant('g1', 200);
+			expect(await backend.get_oauth_grant('g1')).toEqual({ ...grant, expires_at: 200 });
+
 			await backend.save_oauth_token({ ...token, token_hash: 'h2' });
 			await backend.revoke_oauth_grants();
 			expect(await backend.get_oauth_token('h2')).toBeNull();
 			expect(await backend.get_oauth_grant('g1')).toBeNull();
+			await backend.extend_oauth_grant('g1', 300);
+			expect(await backend.get_oauth_grant('g1')).toBeNull();
 
 			await backend.save_oauth_grant(grant);
 			await backend.save_oauth_grant({ ...grant, grant_id: 'g2', expires_at: 101 });
+			await backend.save_oauth_token({ ...token, token_hash: 'h3', grant_id: 'g2' });
+			expect(await backend.list_oauth_grants(100)).toEqual([
+				{ ...grant, grant_id: 'g2', expires_at: 101 }
+			]);
+			await backend.revoke_oauth_grants('g1');
+			expect(await backend.get_oauth_grant('g1')).toBeNull();
+			expect(await backend.get_oauth_token('h3')).not.toBeNull();
+			await backend.save_oauth_grant(grant);
 			await backend.delete_expired(100);
 			expect(await backend.get_oauth_grant('g1')).toBeNull();
 			expect(await backend.get_oauth_grant('g2')).not.toBeNull();

@@ -39,7 +39,7 @@ import type { PreviewMediaNode } from '#app/page_metadata.js';
 import type { DocumentNode } from 'svedit';
 import { require_editor } from '#lib/server/auth.js';
 import { get_auth } from './server_auth.js';
-import { revoke_all_grants } from '#app/server_oauth.js';
+import { list_connected_apps, revoke_all_grants } from '#app/server_oauth.js';
 
 // Whatever the login dialog sends; Editable's own dialog sends the password.
 const log_in_input_schema = v.record(v.string(), v.string());
@@ -108,12 +108,20 @@ export const log_in = command(log_in_input_schema, async (credentials) => {
 });
 
 export const log_out = command(v.void(), async () => {
-	const event = getRequestEvent();
-	const was_editor = event.locals.is_editor;
-	await get_auth().log_out(event);
-	// An editor logging out also ends every MCP connection, which only editors approve.
-	if (was_editor) await revoke_all_grants();
+	await get_auth().log_out(getRequestEvent());
 	return { ok: true };
+});
+
+/** The names of the apps connected over MCP, for the editor's menu. */
+export const get_connected_apps = query(async () => {
+	require_editor(getRequestEvent().locals);
+	return list_connected_apps();
+});
+
+/** End every MCP connection; each app needs an editor's approval to connect again. */
+export const disconnect_apps = command(v.void(), async () => {
+	require_editor(getRequestEvent().locals);
+	await revoke_all_grants();
 });
 
 /**
