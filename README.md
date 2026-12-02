@@ -1016,9 +1016,9 @@ A rollback restores only the database; it re-points at the same immutable asset 
 
 ## Automated backups (optional)
 
-Make the site back itself up on every write, restorable to any moment.
+Make the site back itself up as it changes, restorable to earlier points in time.
 
-The manual snapshots above are deliberate actions you take. Optionally, Editable can also back itself up continuously to an S3-compatible bucket: the database is replicated on every write via [Litestream](https://litestream.io) (with point-in-time recovery), and uploaded assets are mirrored to the bucket as they arrive, with a reconciliation sweep at every boot catching anything missed. Everything is write-driven — there are no cron jobs, and suspend mode (`auto_stop_machines = "suspend"`) is fully supported: a suspended machine isn't writing anything, so there's nothing to miss. (One honest edge: replication ships changes on a ~1s interval, so a suspend arriving immediately after a write can hold the last segment in memory until the next wake — data is at risk only if the volume is destroyed before the machine ever wakes again, a seconds-wide window.)
+The manual snapshots above are deliberate actions you take. Optionally, Editable can also back itself up continuously to an S3-compatible bucket: the database is replicated within 5 minutes of every write via [Litestream](https://litestream.io) (with point-in-time recovery: 5-minute steps within the last hour, hourly before that), and uploaded assets are mirrored to the bucket as they arrive, with a reconciliation sweep at every boot catching anything missed. Everything is write-driven — there are no cron jobs, and suspend mode (`auto_stop_machines = "suspend"`) is fully supported: a suspended machine isn't writing anything, so there's nothing to miss.
 
 ### Enabling
 
@@ -1049,7 +1049,7 @@ All automatic uploads run only in the deployed app: local development never writ
 
 **Disaster recovery, automatically.** On boot, a machine with an empty volume restores the database from the bucket, then downloads the assets it references. If your volume (or app, or region) is ever lost: `fly deploy` against a fresh volume brings your site back.
 
-**Point-in-time restore to production.** Roll the live database back to any moment, shipped through the same guarded swap as a push (pre-restore backup, integrity validation, verification). List the available restore points, then pick one:
+**Point-in-time restore to production.** Roll the live database back to an earlier restore point, shipped through the same guarded swap as a push (pre-restore backup, integrity validation, verification). List the available restore points, then pick one:
 
 ```sh
 pnpm data:cloud-snapshots                              # what moments can I restore to?

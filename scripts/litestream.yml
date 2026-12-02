@@ -12,6 +12,14 @@
 logging:
   level: warn
 
+# Every sync and compaction is a billed bucket request. The defaults (1s
+# sync, 30s/5m/1h levels) cost up to ~2.6M requests a month on a busy site;
+# a 5m sync and one hourly level stay under ~10k. Changes reach the bucket
+# within 5 minutes; restore points are 5 minutes apart within the hour,
+# hourly before that.
+levels:
+  - interval: 1h
+
 dbs:
   - path: ${DATA_DIR}/db.sqlite3
     replica:
@@ -21,3 +29,4 @@ dbs:
       endpoint: ${AWS_ENDPOINT_URL_S3}
       region: ${AWS_REGION}
       force-path-style: true
+      sync-interval: 5m
