@@ -1,6 +1,7 @@
-# Pull requests for new Node.js releases of the Docker base image, such as
-# security releases. Bump devEngines in package.json to match, then run
-# pnpm install so the lockfile pins the same runtime for development.
+# Pull requests for new releases of the Dockerfile's images: Node.js, such as
+# security releases, and Litestream. For Node.js, bump devEngines in package.json
+# to match, then run pnpm install so the lockfile pins the same runtime for
+# development. For Litestream, rerun pnpm litestream:install locally.
 version: 2
 updates:
   - package-ecosystem: 'docker'

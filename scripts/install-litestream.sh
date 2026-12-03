@@ -11,8 +11,8 @@ die() { echo "Error: $*" >&2; exit 1; }
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # Single source of truth: the version the Dockerfile ships.
-VERSION="$(sed -n 's/^ARG LITESTREAM_VERSION=\(.*\)$/\1/p' "$SCRIPT_DIR/../Dockerfile")"
-[ -n "$VERSION" ] || die "Could not read LITESTREAM_VERSION from the Dockerfile"
+VERSION="$(sed -n 's|.*--from=litestream/litestream:\([^@ ]*\).*|\1|p' "$SCRIPT_DIR/../Dockerfile")"
+[ -n "$VERSION" ] || die "Could not read the litestream image version from the Dockerfile"
 
 case "$(uname -s)" in
 	Darwin) os="darwin" ;;
