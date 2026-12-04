@@ -489,8 +489,9 @@ titled_gallery_item {
 	title: text          // single line; marks: emphasis, highlight
 }
 
-descriptive_gallery { layout: cards-3-columns | outlined-3-columns | cards-2-columns | outlined-2-columns | staggered |
-                              compact | carousel-3-columns | carousel-2-columns | carousel-compact,
+descriptive_gallery { layout: cards-3-columns | outlined-3-columns | cards-2-columns | outlined-2-columns |
+                              natural-3-columns | staggered | compact | carousel-3-columns | carousel-2-columns |
+                              carousel-compact,
                       items: [descriptive_gallery_item] }
 descriptive_gallery_item {
 	href, target

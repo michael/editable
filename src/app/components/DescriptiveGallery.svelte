@@ -24,6 +24,17 @@
 		if (layout.startsWith('outlined')) {
 			return `grid grid-cols-1 gap-5 [--row:1] sm:gap-7 md:grid-cols-2 ${layout === 'outlined-3-columns' ? 'xl:grid-cols-3' : ''}`;
 		}
+		// Columns like cards-3-columns, with media in its own aspect ratio. Each card spans two rows of
+		// the grid, one for its media and one for its text, so the media in a row share a bottom line
+		// and the titles below them line up, whatever the descriptions' lengths.
+		if (layout === 'natural-3-columns') {
+			return `
+				grid grid-cols-1 gap-x-5 gap-y-10 [--row:1] sm:gap-x-7 md:grid-cols-2 md:gap-y-20 xl:grid-cols-3
+				[&>[data-type=node]]:row-span-2 [&>[data-type=node]]:grid [&>[data-type=node]]:grid-rows-subgrid [&>[data-type=node]]:gap-y-0
+				[&_.ew-card]:row-span-2 [&_.ew-card]:grid [&_.ew-card]:grid-rows-subgrid [&_.ew-card]:gap-y-0
+				[&_.ew-card>:first-child]:self-end
+			`;
+		}
 		// Items alternate between a left and a right column with space between them. Each spans two
 		// rows and starts a row after the one before, so it begins about halfway down its neighbor,
 		// however tall either is. Only the second item needs placing; the grid follows on from it. A
