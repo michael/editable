@@ -15,12 +15,10 @@
 	let is_carousel = $derived(layout.startsWith('carousel'));
 	let render_as_link = $derived(!svedit.editable && node.href);
 	let media_node = $derived(svedit.session.get([...path, 'media']));
-	// Natural and staggered galleries show each media in its own aspect ratio.
-	let media_aspect_ratio = $derived(
-		(layout === 'natural-3-columns' || layout === 'staggered') &&
-			media_node?.width &&
-			media_node?.height
-			? `${media_node.width} / ${media_node.height}`
+	// The media's own aspect ratio, for gallery layouts that show it uncropped.
+	let item_style = $derived(
+		media_node?.width && media_node?.height
+			? `--media-aspect-ratio: ${media_node.width} / ${media_node.height};`
 			: ''
 	);
 </script>
@@ -89,7 +87,11 @@
 	</svelte:element>
 {/snippet}
 
-<Node class="ew-descriptive-gallery-item min-w-0 {is_carousel ? 'snap-start' : ''}" {path}>
+<Node
+	class="ew-descriptive-gallery-item min-w-0 {is_carousel ? 'snap-start' : ''}"
+	style={item_style}
+	{path}
+>
 	{#if layout === 'compact'}
 		{@render compact()}
 	{:else if layout === 'carousel-compact'}
@@ -100,7 +102,6 @@
 			target={node.target}
 			editable={svedit.editable}
 			outlined={layout.startsWith('outlined')}
-			{media_aspect_ratio}
 		>
 			{#snippet media()}
 				<MediaProperty path={[...path, 'media']} />
