@@ -15,6 +15,32 @@
 	let is_carousel = $derived(layout.startsWith('carousel'));
 	let padding_top_generous = $derived(!section || section.is_start);
 	let padding_bottom_generous = $derived(!section || section.is_end);
+	let grid_class = $derived.by(get_grid_class);
+
+	function get_grid_class() {
+		if (layout === 'compact') {
+			return 'grid grid-cols-1 gap-x-10 gap-y-8 [--row:1] md:grid-cols-2 md:gap-y-7 lg:gap-x-14';
+		}
+		if (layout.startsWith('outlined')) {
+			return `grid grid-cols-1 gap-5 [--row:1] sm:gap-7 md:grid-cols-2 ${layout === 'outlined-3-columns' ? 'xl:grid-cols-3' : ''}`;
+		}
+		// Items alternate between a left and a right column with space between them. Each spans two
+		// rows and starts a row after the one before, so it begins about halfway down its neighbor,
+		// however tall either is. Only the second item needs placing; the grid follows on from it. A
+		// card narrower than its column keeps to the column's outer edge.
+		if (layout === 'staggered') {
+			return `
+				grid grid-cols-1 gap-y-10 [--row:1]
+				md:grid-cols-12 md:gap-x-7 md:gap-y-16
+				md:[&>[data-type=node]]:col-span-5 md:[&>[data-type=node]]:col-start-1
+				md:[&>[data-type=node]]:row-span-2 md:[&>[data-type=node]]:self-start
+				md:[&>:nth-child(even_of_[data-type=node])]:col-start-8
+				md:[&>:nth-child(even_of_[data-type=node])_.ew-card]:ml-auto
+				md:[&>:nth-child(2_of_[data-type=node])]:row-start-2
+			`;
+		}
+		return `grid grid-cols-1 gap-x-5 gap-y-10 [--row:1] sm:gap-x-7 md:grid-cols-2 md:gap-y-20 ${layout === 'cards-3-columns' ? 'xl:grid-cols-3' : ''}`;
+	}
 </script>
 
 <Node class="ew-descriptive-gallery" {path}>
@@ -29,14 +55,7 @@
 			{#if is_carousel}
 				<GalleryCarousel path={[...path, 'items']} {layout} />
 			{:else}
-				<NodeArrayProperty
-					class={layout === 'compact'
-						? 'grid grid-cols-1 gap-x-10 gap-y-8 [--row:1] md:grid-cols-2 md:gap-y-7 lg:gap-x-14'
-						: layout.startsWith('outlined')
-							? `grid grid-cols-1 gap-5 [--row:1] sm:gap-7 md:grid-cols-2 ${layout === 'outlined-3-columns' ? 'xl:grid-cols-3' : ''}`
-							: `grid grid-cols-1 gap-x-5 gap-y-10 [--row:1] sm:gap-x-7 md:grid-cols-2 md:gap-y-20 ${layout === 'cards-3-columns' ? 'xl:grid-cols-3' : ''}`}
-					path={[...path, 'items']}
-				/>
+				<NodeArrayProperty class={grid_class} path={[...path, 'items']} />
 			{/if}
 		</div>
 	</div>

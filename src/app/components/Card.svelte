@@ -9,7 +9,8 @@
 		href = '',
 		target = '_self',
 		editable = false,
-		outlined = false
+		outlined = false,
+		media_aspect_ratio = ''
 	}: {
 		media: Snippet;
 		title: Snippet;
@@ -18,6 +19,9 @@
 		target?: string;
 		editable?: boolean;
 		outlined?: boolean;
+		// The media's own aspect ratio, such as "3 / 4". Without one, the media is cropped to 4:3. With
+		// one, the card narrows so its media stays within the viewport's height.
+		media_aspect_ratio?: string;
 	} = $props();
 	let render_as_link = $derived(!editable && !!href);
 </script>
@@ -33,13 +37,16 @@ divider. It fills its grid cell, so frames in a row share one height. -->
 		outlined &&
 			'h-full overflow-hidden rounded-(--image-border-radius) border border-(--stroke) bg-(--background)'
 	]}
+	style:max-width={media_aspect_ratio ? `calc(80svh * ${media_aspect_ratio})` : undefined}
 	use:reveal
 >
 	<div
 		class={[
-			'aspect-4/3 overflow-hidden',
+			'overflow-hidden',
+			!media_aspect_ratio && 'aspect-4/3',
 			outlined ? 'border-b border-(--stroke)' : 'rounded-(--image-border-radius)'
 		]}
+		style:aspect-ratio={media_aspect_ratio || undefined}
 	>
 		{@render media()}
 	</div>

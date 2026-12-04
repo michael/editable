@@ -14,6 +14,13 @@
 	let layout = $derived(gallery?.layout || 'cards-3-columns');
 	let is_carousel = $derived(layout.startsWith('carousel'));
 	let render_as_link = $derived(!svedit.editable && node.href);
+	let media_node = $derived(svedit.session.get([...path, 'media']));
+	// A staggered gallery shows each media in its own aspect ratio.
+	let media_aspect_ratio = $derived(
+		layout === 'staggered' && media_node?.width && media_node?.height
+			? `${media_node.width} / ${media_node.height}`
+			: ''
+	);
 </script>
 
 {#snippet compact()}
@@ -91,6 +98,7 @@
 			target={node.target}
 			editable={svedit.editable}
 			outlined={layout.startsWith('outlined')}
+			{media_aspect_ratio}
 		>
 			{#snippet media()}
 				<MediaProperty path={[...path, 'media']} />

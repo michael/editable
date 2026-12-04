@@ -665,6 +665,7 @@ export const document_schema = define_document_schema({
 					'outlined-3-columns',
 					'cards-2-columns',
 					'outlined-2-columns',
+					'staggered',
 					'compact',
 					'carousel-3-columns',
 					'carousel-2-columns',
