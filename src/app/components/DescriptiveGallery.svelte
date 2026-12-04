@@ -42,6 +42,7 @@
 		// - From md, each item spans five of twelve columns and two rows, and starts a row after the one
 		//   before, so it begins about halfway down its neighbor, however tall either is. Only the
 		//   second item needs placing; the grid follows on from it.
+		// - The row gap is the least space between two items in a column.
 		// - An item in the right column keeps to its outer edge.
 		if (layout === 'staggered') {
 			return `
@@ -49,7 +50,7 @@
 				[&_.ew-card-media]:aspect-[var(--media-aspect-ratio,4/3)]
 				[&>[data-type=node]]:w-full [&>[data-type=node]]:max-w-[calc(80svh*var(--media-aspect-ratio,4/3))]
 
-				md:grid-cols-12 md:gap-x-7 md:gap-y-16
+				md:grid-cols-12 md:gap-x-7 md:gap-y-24
 				md:[&>[data-type=node]]:col-span-5 md:[&>[data-type=node]]:col-start-1
 				md:[&>[data-type=node]]:row-span-2 md:[&>[data-type=node]]:self-start
 				md:[&>:nth-child(2_of_[data-type=node])]:row-start-2
