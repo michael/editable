@@ -21,16 +21,22 @@
 	let media_aspect_ratio = $derived(
 		media_node?.width && media_node?.height ? `${media_node.width} / ${media_node.height}` : '2/1'
 	);
+	// Keep the media within the viewport's height: tall images narrow instead of overflowing the
+	// screen. Full-bleed figures always span the full width.
+	let media_max_width = $derived(
+		figure_layout === 'full-bleed' ? undefined : `calc(80svh * ${media_aspect_ratio})`
+	);
 </script>
 
-{#snippet media_frame(rounded = 'rounded-(--image-border-radius)')}
+{#snippet media_frame(rounded = 'rounded-(--image-border-radius)', align = 'mx-auto')}
 	<svelte:element
 		this={render_as_link ? 'a' : 'div'}
 		href={render_as_link ? node.href : undefined}
 		target={render_as_link && node.target !== '_self' ? node.target : undefined}
 		aria-label={render_as_link ? link_label : undefined}
-		class="block overflow-hidden outline-2 outline-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) {rounded}"
+		class="block overflow-hidden outline-2 outline-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) {rounded} {align}"
 		style:aspect-ratio={media_aspect_ratio}
+		style:max-width={media_max_width}
 	>
 		<MediaProperty path={[...path, 'media']} />
 	</svelte:element>
@@ -60,7 +66,7 @@
 			]}
 		>
 			<div class="max-w-4xl px-5 sm:px-7">
-				{@render media_frame()}
+				{@render media_frame(undefined, 'mr-auto')}
 			</div>
 		</div>
 	</div>
@@ -90,7 +96,7 @@
 			]}
 		>
 			<div class="ml-auto max-w-4xl px-5 sm:px-7">
-				{@render media_frame()}
+				{@render media_frame(undefined, 'ml-auto')}
 			</div>
 		</div>
 	</div>

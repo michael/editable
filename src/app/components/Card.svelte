@@ -37,7 +37,7 @@ divider. It fills its grid cell, so frames in a row share one height. -->
 >
 	<div
 		class={[
-			'aspect-4/3 overflow-hidden',
+			'ew-card-media aspect-4/3 overflow-hidden',
 			outlined ? 'border-b border-(--stroke)' : 'rounded-(--image-border-radius)'
 		]}
 	>

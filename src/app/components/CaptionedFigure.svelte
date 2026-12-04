@@ -18,6 +18,19 @@
 	let layout = $derived(node.layout || 'caption-below');
 	let padding_top_generous = $derived(!section || section.is_start);
 	let padding_bottom_generous = $derived(!section || section.is_end);
+	let media_aspect_ratio = $derived(
+		media_node?.width && media_node?.height ? `${media_node.width} / ${media_node.height}` : '2 / 1'
+	);
+	// Keep the media within the viewport's height: tall images narrow instead of overflowing the
+	// screen. A caption below narrows with the media; a side caption stays next to it.
+	let media_max_width = $derived(`calc(80svh * ${media_aspect_ratio})`);
+	let side_caption_class = $derived(
+		{
+			'caption-below': '',
+			'caption-right': 'md:min-w-0 md:flex-1',
+			'caption-left': 'md:min-w-0 md:flex-1 md:order-first md:text-end'
+		}[layout]
+	);
 </script>
 
 <Node {path}>
@@ -29,10 +42,15 @@
 				padding_bottom_generous ? 'pb-block-generous' : 'pb-block-compact'
 			]}
 		>
-			<!-- Side captions take the third column next to the media from md, aligned to its bottom edge.
-			A left caption aligns to the media, so its ragged edge faces outward. -->
+			<!-- From md, side captions sit next to the media, aligned to its bottom edge. The media keeps to
+			the outer edge and takes at most two thirds of the width; the caption fills the rest. A left
+			caption aligns to the media, so its ragged edge faces outward. -->
 			<div
-				class={['grid gap-3', layout !== 'caption-below' && 'md:grid-cols-3 md:items-end md:gap-7']}
+				class={[
+					'grid gap-3',
+					layout === 'caption-below' ? 'mx-auto' : 'md:flex md:items-end md:gap-7'
+				]}
+				style:max-width={layout === 'caption-below' ? media_max_width : undefined}
 			>
 				<svelte:element
 					this={render_as_link ? 'a' : 'div'}
@@ -41,20 +59,17 @@
 					aria-label={render_as_link ? link_label : undefined}
 					class={[
 						'block overflow-hidden outline-2 outline-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing)',
-						layout !== 'caption-below' && 'md:col-span-2'
+						layout !== 'caption-below' && 'mx-auto w-full md:mx-0 md:w-2/3 md:shrink-0'
 					]}
 					style:border-radius="var(--image-border-radius)"
-					style:aspect-ratio={media_node.width && media_node.height
-						? `${media_node.width} / ${media_node.height}`
-						: '2 / 1'}
+					style:aspect-ratio={media_aspect_ratio}
+					style:max-width={layout === 'caption-below' ? undefined : media_max_width}
 				>
 					<MediaProperty path={[...path, 'media']} />
 				</svelte:element>
 				<TextProperty
 					tag="figcaption"
-					class="text-sm leading-6 text-(--muted-foreground) sm:text-base {layout === 'caption-left'
-						? 'md:order-first md:text-end'
-						: ''}"
+					class="text-sm leading-6 text-(--muted-foreground) sm:text-base {side_caption_class}"
 					path={[...path, 'caption']}
 					placeholder="Caption"
 				/>

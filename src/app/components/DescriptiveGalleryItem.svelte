@@ -14,6 +14,13 @@
 	let layout = $derived(gallery?.layout || 'cards-3-columns');
 	let is_carousel = $derived(layout.startsWith('carousel'));
 	let render_as_link = $derived(!svedit.editable && node.href);
+	let media_node = $derived(svedit.session.get([...path, 'media']));
+	// The media's own aspect ratio, for gallery layouts that show it uncropped.
+	let item_style = $derived(
+		media_node?.width && media_node?.height
+			? `--media-aspect-ratio: ${media_node.width} / ${media_node.height};`
+			: ''
+	);
 </script>
 
 {#snippet compact()}
@@ -80,7 +87,11 @@
 	</svelte:element>
 {/snippet}
 
-<Node class="ew-descriptive-gallery-item min-w-0 {is_carousel ? 'snap-start' : ''}" {path}>
+<Node
+	class="ew-descriptive-gallery-item min-w-0 {is_carousel ? 'snap-start' : ''}"
+	style={item_style}
+	{path}
+>
 	{#if layout === 'compact'}
 		{@render compact()}
 	{:else if layout === 'carousel-compact'}
