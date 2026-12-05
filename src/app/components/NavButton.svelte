@@ -27,8 +27,9 @@ the inner face draws the button, ignoring the pointer while viewing. -->
 				? `pointer-events-none transition-colors ${hover}`
 				: ''}"
 		>
-			<!-- Svedit's text styles are unlayered, so only an important class keeps the label on one line. -->
-			<TextProperty class="whitespace-nowrap!" path={[...path, 'label']} placeholder="Button" />
+			<!-- Svedit's text styles are unlayered, so only an important class keeps the label on one line.
+			whitespace-pre, unlike whitespace-nowrap, keeps spaces as typed, such as one at the end. -->
+			<TextProperty class="whitespace-pre!" path={[...path, 'label']} placeholder="Button" />
 		</span>
 	</svelte:element>
 {/snippet}
