@@ -422,7 +422,7 @@ it('leads links on other pages and translations to a block renamed in a save', a
 
 	// Another page links to the block, through the active slug and an old one in German, and to a
 	// link in the shared nav.
-	const nav_link_id = 'xSzNHmxTKATmuUfzNjjRWVh';
+	const nav_link_id = default_nav_document.nodes.nav_1.middle_items.nodes[0];
 	const linking = {
 		document_id: 'linking-page',
 		nodes: {

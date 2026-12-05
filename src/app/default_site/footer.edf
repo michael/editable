@@ -1,0 +1,40 @@
+<footer id="footer_1">
+	<body>
+		<supporting_media href="/" media_max_width="128" media_aspect_ratio="1.7777777777777777">
+			<media>
+				<image/>
+			</media>
+		</supporting_media>
+		<paragraph_sm></paragraph_sm>
+	</body>
+	<footer_link_columns>
+		<footer_link_column>
+			<items>
+				<footer_link_category/>
+				<footer_link/>
+				<footer_link/>
+			</items>
+		</footer_link_column>
+		<footer_link_column>
+			<items>
+				<footer_link_category/>
+				<footer_link/>
+				<footer_link target="_blank"/>
+			</items>
+		</footer_link_column>
+		<footer_link_column>
+			<items>
+				<footer_link_category/>
+				<footer_link/>
+				<footer_link/>
+			</items>
+		</footer_link_column>
+		<footer_link_column>
+			<items>
+				<footer_link_category/>
+				<footer_link target="_blank"/>
+				<footer_link target="_blank"/>
+			</items>
+		</footer_link_column>
+	</footer_link_columns>
+</footer>

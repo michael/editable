@@ -1,0 +1,22 @@
+<nav id="nav_1">
+	<start_items>
+		<nav_media id="nav_logo" href="/">
+			<media>
+				<image/>
+			</media>
+		</nav_media>
+	</start_items>
+	<middle_items>
+		<nav_link/>
+		<nav_link/>
+		<nav_link/>
+		<nav_link/>
+	</middle_items>
+	<end_items>
+		<nav_button/>
+		<nav_button layout="secondary" target="_blank"/>
+	</end_items>
+	<favicon>
+		<image/>
+	</favicon>
+</nav>

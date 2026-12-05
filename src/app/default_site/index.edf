@@ -1,0 +1,13 @@
+<page id="home" banner="banner_1" nav="nav_1" footer="footer_1">
+	<image>
+		<image/>
+	</image>
+	<body>
+		<prose>
+			<body>
+				<heading_1>Welcome to your new Editable</heading_1>
+				<paragraph>Follow the <link href="https://editable.website" target="_blank">tutorial</link> to learn how editing works and read the <link href="https://editable.website/manual" target="_blank">manual</link>.</paragraph>
+			</body>
+		</prose>
+	</body>
+</page>
