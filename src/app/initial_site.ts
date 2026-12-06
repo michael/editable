@@ -2,33 +2,25 @@ import {
 	default_banner_document,
 	default_nav_document,
 	default_footer_document,
-	default_page_document
+	default_pages
 } from '#app/default_site.js';
-import { MEDIA_DEFAULTS } from '#app/document_schema.js';
+import { document_refs_of } from '#app/server_documents.js';
+import { asset_refs_of } from '#app/server_asset_refs.js';
 import type { DocumentSave } from '#lib/server/backend.js';
-import type { Document } from 'svedit';
 
-/**
- * Deep clone a document and reset all image/video nodes, since a fresh
- * site has no uploaded assets yet.
- */
-function reset_media_nodes(doc: Document): Document {
-	const cloned = structuredClone(doc);
-	for (const node of Object.values(cloned.nodes)) {
-		if ('src' in node) Object.assign(node, MEDIA_DEFAULTS);
-	}
-	return cloned;
-}
-
-/** The default site, as one save for an empty backend: its documents and the home page. */
+/** The default site, as one save for an empty backend: its documents, slugs, and home page. */
 export default function initial_site(): DocumentSave {
 	const now = new Date().toISOString();
 	const documents = [
 		['banner', default_banner_document],
 		['nav', default_nav_document],
 		['footer', default_footer_document],
-		['page', default_page_document]
+		...default_pages.map(({ document }) => ['page', document] as const)
 	] as const;
+	const slugs = default_pages.flatMap(({ slug, document }) =>
+		slug ? [{ slug, document_id: document.document_id, is_active: true, created_at: now }] : []
+	);
+	const targets = new Map(slugs.map((record) => [record.slug, record.document_id]));
 	return {
 		expect: {
 			documents: Object.fromEntries(documents.map(([, document]) => [document.document_id, null]))
@@ -36,10 +28,13 @@ export default function initial_site(): DocumentSave {
 		documents: documents.map(([type, document]) => ({
 			document_id: document.document_id,
 			type,
-			data: reset_media_nodes(document),
+			data: structuredClone(document),
 			created_at: now,
 			updated_at: now
 		})),
-		settings: [{ key: 'home_page_id', value: default_page_document.document_id }]
+		document_refs: documents.map(([, document]) => document_refs_of(document, targets)),
+		asset_refs: documents.map(([, document]) => asset_refs_of(document, [])),
+		slugs,
+		settings: [{ key: 'home_page_id', value: default_pages[0].document.document_id }]
 	};
 }

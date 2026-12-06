@@ -1,0 +1,31 @@
+<nav id="nav_1">
+	<start_items>
+		<nav_media href="/">
+			<media>
+				<image/>
+			</media>
+		</nav_media>
+	</start_items>
+	<middle_items>
+		<nav_link href="/">
+			<label>Editing</label>
+		</nav_link>
+		<nav_link href="/blocks">
+			<label>Blocks</label>
+		</nav_link>
+		<nav_link href="/pages">
+			<label>Pages</label>
+		</nav_link>
+		<nav_link href="/code">
+			<label>Code</label>
+		</nav_link>
+	</middle_items>
+	<end_items>
+		<nav_button layout="primary-accent" href="https://editable.website/manual" target="_blank">
+			<label>Read the Manual ↗</label>
+		</nav_button>
+	</end_items>
+	<favicon>
+		<image/>
+	</favicon>
+</nav>

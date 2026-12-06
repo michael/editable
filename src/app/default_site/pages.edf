@@ -1,0 +1,208 @@
+<page id="pages" banner="banner_1" nav="nav_1" footer="footer_1">
+	<title>Pages and navigation</title>
+	<description>How to create pages, choose their URLs, and link them from the navigation and footer.</description>
+	<image>
+		<image/>
+	</image>
+	<body>
+		<section>
+			<prose layout="narrow-centered-text">
+				<body>
+					<eyebrow>Step 3 of 4</eyebrow>
+					<heading_1_xl>Pages and navigation</heading_1_xl>
+					<paragraph_xl layout="muted">Pages are found by following links. Link a new page from the navigation, the footer, or another page, and visitors can reach it.</paragraph_xl>
+				</body>
+			</prose>
+			<feature id="new-pages" layout="outlined-image-right">
+				<media>
+					<image/>
+				</media>
+				<body>
+					<eyebrow layout="muted">NEW PAGES</eyebrow>
+					<heading_2>A new page in a keystroke</heading_2>
+					<paragraph_lg>Press <code>Ctrl</code> + <code>Shift</code> + <code>N</code> while you are not editing to start a new page. Give it a title, fill it with blocks, and link it from the navigation or another page.</paragraph_lg>
+				</body>
+			</feature>
+			<feature id="page-urls" layout="outlined-image-left">
+				<media>
+					<image/>
+				</media>
+				<body>
+					<eyebrow layout="muted">PAGE URLS</eyebrow>
+					<heading_2>URLs that keep working</heading_2>
+					<paragraph_lg>Every page gets a URL from its title. Change it in the page actions with <code>Ctrl</code> + <code>Shift</code> + <code>M</code>, and links to the page change with it, while the old URL leads visitors to the new one.</paragraph_lg>
+				</body>
+			</feature>
+		</section>
+		<section colorset="colorset-2">
+			<prose id="page-shortcuts">
+				<body>
+					<eyebrow>Shortcuts</eyebrow>
+					<heading_2>Find your way around</heading_2>
+					<paragraph_lg>These shortcuts work on every page, so you never need a separate admin area.</paragraph_lg>
+				</body>
+			</prose>
+			<prose_grid layout="boxed">
+				<items>
+					<prose_grid_item>
+						<body>
+							<heading_4>Create a page</heading_4>
+							<paragraph><code>Ctrl</code> + <code>Shift</code> + <code>N</code></paragraph>
+						</body>
+					</prose_grid_item>
+					<prose_grid_item>
+						<body>
+							<heading_4>Browse all pages</heading_4>
+							<paragraph><code>⌘</code> or <code>Ctrl</code> + <code>P</code></paragraph>
+						</body>
+					</prose_grid_item>
+					<prose_grid_item>
+						<body>
+							<heading_4>Change the URL or delete a page</heading_4>
+							<paragraph><code>Ctrl</code> + <code>Shift</code> + <code>M</code></paragraph>
+						</body>
+					</prose_grid_item>
+					<prose_grid_item>
+						<body>
+							<heading_4>Copy a link to a block</heading_4>
+							<paragraph><code>Ctrl</code> + <code>Shift</code> + <code>K</code></paragraph>
+						</body>
+					</prose_grid_item>
+					<prose_grid_item>
+						<body>
+							<heading_4>Edit a page</heading_4>
+							<paragraph><code>⌘</code> or <code>Ctrl</code> + <code>E</code></paragraph>
+						</body>
+					</prose_grid_item>
+					<prose_grid_item>
+						<body>
+							<heading_4>Save your changes</heading_4>
+							<paragraph><code>⌘</code> or <code>Ctrl</code> + <code>S</code></paragraph>
+						</body>
+					</prose_grid_item>
+				</items>
+			</prose_grid>
+		</section>
+		<section>
+			<prose id="shared-parts">
+				<body>
+					<heading_2>Shared on every page</heading_2>
+				</body>
+			</prose>
+			<double_feature layout="outlined">
+				<start>
+					<double_feature_item>
+						<media>
+							<image/>
+						</media>
+						<body>
+							<heading_4>Navigation</heading_4>
+							<paragraph>The links at the top appear on every page. Edit them on any page, and every page shows the change.</paragraph>
+						</body>
+					</double_feature_item>
+				</start>
+				<end>
+					<double_feature_item>
+						<media>
+							<image/>
+						</media>
+						<body>
+							<heading_4>Footer</heading_4>
+							<paragraph>Columns of links at the bottom. The footer of this site links straight to the sections of these four pages.</paragraph>
+						</body>
+					</double_feature_item>
+				</end>
+			</double_feature>
+			<double_feature layout="outlined">
+				<start>
+					<double_feature_item>
+						<media>
+							<image/>
+						</media>
+						<body>
+							<heading_4>Banner</heading_4>
+							<paragraph>A short notice above the navigation, like the one on this site. It stays hidden from visitors while it is empty.</paragraph>
+						</body>
+					</double_feature_item>
+				</start>
+				<end>
+					<double_feature_item>
+						<media>
+							<image/>
+						</media>
+						<body>
+							<heading_4>Links to blocks</heading_4>
+							<paragraph>Select a block and press <code>Ctrl</code> + <code>Shift</code> + <code>K</code> to copy a link that scrolls straight to it. Give the block a name to make the link readable.</paragraph>
+						</body>
+					</double_feature_item>
+				</end>
+			</double_feature>
+		</section>
+		<section>
+			<prose>
+				<body>
+					<heading_2>Good to know</heading_2>
+				</body>
+			</prose>
+			<accordion layout="two-columns">
+				<items>
+					<accordion_item>
+						<title>Why can't visitors find my new page?</title>
+						<body>
+							<paragraph>Pages are found by following links. Link the page from the navigation, the footer, or another page, and save.</paragraph>
+						</body>
+					</accordion_item>
+					<accordion_item>
+						<title>How do I see all my pages?</title>
+						<body>
+							<paragraph>Press <code>⌘</code> or <code>Ctrl</code> + <code>P</code> to open the page browser. It shows every page, including the ones nothing links to yet.</paragraph>
+						</body>
+					</accordion_item>
+					<accordion_item>
+						<title>Are there folders or a page tree?</title>
+						<body>
+							<paragraph>No. Each page has a URL of its own, and the structure comes from how pages link to each other.</paragraph>
+						</body>
+					</accordion_item>
+					<accordion_item>
+						<title>What happens to links when I change a URL?</title>
+						<body>
+							<paragraph>They change with it, on every page. The old URL keeps working and leads to the new one.</paragraph>
+						</body>
+					</accordion_item>
+					<accordion_item>
+						<title>Can I delete a page?</title>
+						<body>
+							<paragraph>Yes, from the page actions with <code>Ctrl</code> + <code>Shift</code> + <code>M</code>. The home page stays.</paragraph>
+						</body>
+					</accordion_item>
+					<accordion_item>
+						<title>Can I publish pages in other languages?</title>
+						<body>
+							<paragraph>Yes, as an experimental feature. Turn on more languages, and translate each page right on the page. The manual explains how to <link href="https://editable.website/manual#translations-experimental" target="_blank">set up translations</link>.</paragraph>
+						</body>
+					</accordion_item>
+				</items>
+			</accordion>
+		</section>
+		<section colorset="colorset-2">
+			<prose layout="narrow-centered-text">
+				<body>
+					<eyebrow>Continue to step 4/4</eyebrow>
+					<heading_2>Your site, your code</heading_2>
+					<paragraph layout="muted">Your own repository, your design, updates through git, and your content.</paragraph>
+					<button_group>
+						<buttons>
+							<button layout="secondary" href="/blocks">
+								<label>← Back to Blocks</label>
+							</button>
+							<button layout="primary-accent" href="/code">
+								<label>Continue to Code →</label>
+							</button>
+						</buttons>
+					</button_group>
+				</body>
+			</prose>
+		</section>
+	</body>
+</page>

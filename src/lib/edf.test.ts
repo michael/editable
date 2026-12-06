@@ -109,6 +109,13 @@ it('writes attributes for primitives, elements for structure, and inline tags fo
 	expect(serialize_edf(sample, document_schema, { exclude: shared_ids })).toBe(sample_edf);
 });
 
+it('writes only the ids it is given, so the rest are new when parsed', () => {
+	const edf = serialize_edf(sample, document_schema, { exclude: shared_ids, ids: ['about'] });
+	expect(edf.match(/ id="[^"]*"/g)).toEqual([' id="about"']);
+	const parsed = parse_edf(edf, document_schema, { generate_id: () => 'fresh' + Math.random() });
+	expect(Object.keys(parsed.nodes)).toHaveLength(Object.keys(sample.nodes).length);
+});
+
 it('parses back to exactly the stored document, ids of marks and sections included', () => {
 	const parsed = parse_edf(sample_edf, document_schema);
 	expect(normalize(parsed)).toBe(normalize(sample));

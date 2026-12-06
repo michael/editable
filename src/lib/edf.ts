@@ -315,11 +315,14 @@ function assert_unambiguous_schema(schema: Schema) {
 export type SerializeOptions = {
 	/** Node ids to leave out, written as id references instead, e.g. shared nav and footer. */
 	exclude?: Iterable<string>;
+	/** The node ids to write, all by default. Elements without one are new when parsed. */
+	ids?: Iterable<string>;
 };
 
 export function serialize_edf(document: Document, schema: Schema, options: SerializeOptions = {}) {
 	assert_unambiguous_schema(schema);
 	const exclude = new Set(options.exclude ?? []);
+	const ids = options.ids && new Set(options.ids);
 	const { nodes } = document;
 	const lines: string[] = [];
 	const root = nodes[document.document_id];
@@ -333,7 +336,7 @@ export function serialize_edf(document: Document, schema: Schema, options: Seria
 
 	/** Attributes of a node: its id, then every primitive property it has. */
 	const attributes = (node: DocumentNode) => {
-		const parts = [` id="${escape_attribute(node.id)}"`];
+		const parts = !ids || ids.has(node.id) ? [` id="${escape_attribute(node.id)}"`] : [];
 		for (const [name, definition] of Object.entries<PropertyDefinition>(
 			node_schema(node).properties
 		)) {

@@ -1,0 +1,205 @@
+<page id="index" banner="banner_1" nav="nav_1" footer="footer_1">
+	<title>Welcome to your new Editable</title>
+	<description>A website you edit right on the page. This short tour shows you how.</description>
+	<image>
+		<image/>
+	</image>
+	<body>
+		<section>
+			<prose layout="narrow-centered-text">
+				<body>
+					<eyebrow>Step 1 of 4</eyebrow>
+					<heading_1_xl>Welcome to your new Editable</heading_1_xl>
+					<paragraph_xl layout="muted">Everything you see is editable, right here on the page.</paragraph_xl>
+				</body>
+			</prose>
+			<feature id="start-editing" layout="outlined-image-right">
+				<media>
+					<image/>
+				</media>
+				<body>
+					<eyebrow layout="muted">ON-PAGE EDITING</eyebrow>
+					<heading_2>The page is the editor</heading_2>
+					<paragraph_lg>There is no separate admin area. Press <code>⌘</code> or <code>Ctrl</code> + <code>E</code> and sign in with the <code>ADMIN_PASSWORD</code> from your <code>.env</code> file. Then click where you want to edit, move around with <code>←</code> <code>→</code> <code>↑</code> <code>↓</code>, and change anything you see.</paragraph_lg>
+				</body>
+			</feature>
+			<feature id="save-and-undo" layout="outlined-image-left">
+				<media>
+					<image/>
+				</media>
+				<body>
+					<eyebrow layout="muted">SAVE AND UNDO</eyebrow>
+					<heading_2>Publish when you’re ready</heading_2>
+					<paragraph_lg>Press <code>⌘</code> or <code>Ctrl</code> + <code>S</code> to save, and visitors see exactly what you saved. <code>Ctrl</code> + <code>Esc</code> cancels and discards your changes, and <code>⌘</code> or <code>Ctrl</code> + <code>Z</code> undoes any change, even after saving.</paragraph_lg>
+				</body>
+			</feature>
+		</section>
+		<section colorset="colorset-2">
+			<prose id="format-text">
+				<body>
+					<eyebrow>Formatting</eyebrow>
+					<heading_2>Select some words and press a shortcut</heading_2>
+				</body>
+			</prose>
+			<prose_grid layout="boxed">
+				<items>
+					<prose_grid_item>
+						<body>
+							<paragraph_xl><strong>Bold</strong></paragraph_xl>
+							<paragraph><code>⌘</code> or <code>Ctrl</code> + <code>B</code></paragraph>
+						</body>
+					</prose_grid_item>
+					<prose_grid_item>
+						<body>
+							<paragraph_xl><emphasis>Italic</emphasis></paragraph_xl>
+							<paragraph><code>⌘</code> or <code>Ctrl</code> + <code>I</code></paragraph>
+						</body>
+					</prose_grid_item>
+					<prose_grid_item>
+						<body>
+							<paragraph_xl><highlight>Highlight</highlight></paragraph_xl>
+							<paragraph><code>⌘</code> or <code>Ctrl</code> + <code>U</code></paragraph>
+						</body>
+					</prose_grid_item>
+					<prose_grid_item>
+						<body>
+							<paragraph_xl><code>Code</code></paragraph_xl>
+							<paragraph><code>⌘</code> or <code>Ctrl</code> + <code>Shift</code> + <code>C</code></paragraph>
+						</body>
+					</prose_grid_item>
+					<prose_grid_item>
+						<body>
+							<paragraph_xl><strikethrough>Strikethrough</strikethrough></paragraph_xl>
+							<paragraph><code>⌘</code> or <code>Ctrl</code> + <code>Shift</code> + <code>X</code></paragraph>
+						</body>
+					</prose_grid_item>
+					<prose_grid_item>
+						<body>
+							<paragraph_xl><link href="#">Link</link></paragraph_xl>
+							<paragraph><code>⌘</code> or <code>Ctrl</code> + <code>K</code></paragraph>
+						</body>
+					</prose_grid_item>
+				</items>
+			</prose_grid>
+		</section>
+		<section>
+			<prose id="links-and-images">
+				<body>
+					<eyebrow>Media</eyebrow>
+					<heading_2>Links, images, and videos</heading_2>
+				</body>
+			</prose>
+			<double_feature layout="outlined">
+				<start>
+					<double_feature_item>
+						<media>
+							<image/>
+						</media>
+						<body>
+							<heading_4>Links</heading_4>
+							<paragraph>Press <code>⌘</code> or <code>Ctrl</code> + <code>K</code> to link the selection, again to edit the link, and <code>⌘</code> or <code>Ctrl</code> + <code>⌫</code> to remove it.</paragraph>
+						</body>
+					</double_feature_item>
+				</start>
+				<end>
+					<double_feature_item>
+						<media>
+							<image/>
+						</media>
+						<body>
+							<heading_4>Images</heading_4>
+							<paragraph>Copy an image on your computer, select a placeholder, and paste it. To replace an image, select it and paste the new one on top.</paragraph>
+						</body>
+					</double_feature_item>
+				</end>
+			</double_feature>
+			<double_feature layout="outlined">
+				<start>
+					<double_feature_item>
+						<media>
+							<image/>
+						</media>
+						<body>
+							<heading_4>Videos</heading_4>
+							<paragraph>Paste a short clip onto any image placeholder. Editable optimizes MP4 and WebM videos in your browser before they upload.</paragraph>
+						</body>
+					</double_feature_item>
+				</start>
+				<end>
+					<double_feature_item>
+						<media>
+							<image/>
+						</media>
+						<body>
+							<heading_4>New lines</heading_4>
+							<paragraph>Press <code>Enter</code> to start a new paragraph, or <code>Shift</code> + <code>Enter</code> for a line break within one.</paragraph>
+						</body>
+					</double_feature_item>
+				</end>
+			</double_feature>
+		</section>
+		<section>
+			<prose>
+				<body>
+					<heading_2>Good to know</heading_2>
+				</body>
+			</prose>
+			<accordion layout="two-columns">
+				<items>
+					<accordion_item>
+						<title>Do visitors see my changes while I edit?</title>
+						<body>
+							<paragraph>No. They see the page as it was last saved, until you press <code>⌘</code> or <code>Ctrl</code> + <code>S</code>.</paragraph>
+						</body>
+					</accordion_item>
+					<accordion_item>
+						<title>What happens if two people edit the same page?</title>
+						<body>
+							<paragraph>Editable notices when a page changed since you started editing it, and asks which version to keep before anything is overwritten.</paragraph>
+						</body>
+					</accordion_item>
+					<accordion_item>
+						<title>Can I edit on my phone?</title>
+						<body>
+							<paragraph>Yes. On a phone, drag and hold along the bottom of the page to start editing.</paragraph>
+						</body>
+					</accordion_item>
+					<accordion_item>
+						<title>Who can edit the site?</title>
+						<body>
+							<paragraph>Anyone who signs in with the admin password. Keep it as safe as any other password.</paragraph>
+						</body>
+					</accordion_item>
+					<accordion_item>
+						<title>How do I get rid of this demo content?</title>
+						<body>
+							<paragraph>Rewrite these pages, or delete them from the page actions with <code>Ctrl</code> + <code>Shift</code> + <code>M</code>. The home page stays, ready for your own content.</paragraph>
+						</body>
+					</accordion_item>
+					<accordion_item>
+						<title>Can AI assistants edit my site?</title>
+						<body>
+							<paragraph>Yes, as an experimental feature: connect an AI assistant over MCP, and it can read and write your pages. The manual explains how to <link href="https://editable.website/manual#edit-with-ai-agents-experimental" target="_blank">connect one</link>.</paragraph>
+						</body>
+					</accordion_item>
+				</items>
+			</accordion>
+		</section>
+		<section colorset="colorset-2">
+			<prose layout="narrow-centered-text">
+				<body>
+					<eyebrow>Continue to step 2/4</eyebrow>
+					<heading_2>Building with blocks</heading_2>
+					<paragraph layout="muted">Insert, arrange, and restyle the blocks a page is made of.</paragraph>
+					<button_group>
+						<buttons>
+							<button layout="primary-accent" href="/blocks">
+								<label>Continue to Blocks →</label>
+							</button>
+						</buttons>
+					</button_group>
+				</body>
+			</prose>
+		</section>
+	</body>
+</page>

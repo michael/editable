@@ -76,6 +76,10 @@ When adding a property to a node type, update both:
 1. `document_schema` in `src/app/document_schema.ts`
 2. `inserters` in `src/app/document_config.ts`
 
+## Default site
+
+New sites are seeded from the EDF files in `src/app/default_site`: `banner.edf`, `nav.edf`, and `footer.edf`, plus one page per file named by its slug, with `index.edf` the home page. The demo site is edited in the browser and written back with `pnpm content export-default` (see "Demo content" in the README), so keep the files in the export's format: only root ids, no values equal to their defaults, and no uploaded media. `src/app/default_site.test.ts` fails when a schema change breaks the files or the export no longer reproduces them; update the files in the same change.
+
 ## Svelte documentation tools
 
 For Svelte or SvelteKit questions, use the Svelte MCP documentation tools:

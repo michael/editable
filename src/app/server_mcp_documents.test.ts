@@ -162,7 +162,12 @@ it('fills defaults and assigns ids to new nodes and marks', async () => {
 
 it('drops nodes left out of the document', async () => {
 	const { nodes } = await page_json();
-	const removed_id = nodes[page_id].body.nodes.at(-1)!;
+	// The last block of a section with several, since a section can't be left empty.
+	const { nodes: blocks, marks } = nodes[page_id].body;
+	const { end_offset } = marks.findLast(
+		(mark: { start_offset: number; end_offset: number }) => mark.end_offset - mark.start_offset > 1
+	);
+	const removed_id = blocks[end_offset - 1];
 	const type = nodes[removed_id].type;
 	const element = new RegExp(
 		`\\n\\t*<${type} id="${removed_id}"(?:[^>]*/>|[^>]*>[\\s\\S]*?\\n\\t*</${type}>)`
@@ -217,10 +222,10 @@ it('reads and writes shared documents on their own, never inside a page', async 
 	expect((await save(nav.edf, nav.version!)).version).toBe(nav.version);
 	expect(updated_at(nav_id)).toBe('v0');
 
-	// Filling in a nav link changes the nav document, not the page.
+	// Changing a nav link changes the nav document, not the page.
 	const page_version = (await read()).version;
 	const edited = nav.edf.replace(
-		/<nav_link id="(\w+)" href="" target="_self">(\s*)<label><\/label>/,
+		/<nav_link id="(\w+)" href="[^"]*" target="_self">(\s*)<label>[^<]*<\/label>/,
 		'<nav_link id="$1" href="/about" target="_self">$2<label>Renamed</label>'
 	);
 	expect(edited).not.toBe(nav.edf);
