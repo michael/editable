@@ -18,6 +18,9 @@ import { document_structure, normalized_payload, property_payload } from './tran
 import { replace_translation } from './test_helpers/translations.js';
 
 // The home page with the banner, nav, and footer stitched in, as pages reach the editor.
+// The nav's logo, its first start item.
+const logo_id = default_nav_document.nodes[default_nav_document.document_id].start_items.nodes[0];
+
 const default_site_document = {
 	document_id: default_page_document.document_id,
 	nodes: {
@@ -57,7 +60,7 @@ describe('translated media', () => {
 		const cleared = session.get([page_id, 'image']);
 		expect(cleared).toMatchObject(MEDIA_DEFAULTS);
 		expect(cleared.id).toBe(image_id);
-		expect(session.get(['nav_logo', 'media'])).toEqual(doc.nodes[doc.nodes.nav_logo.media]);
+		expect(session.get([logo_id, 'media'])).toEqual(doc.nodes[doc.nodes[logo_id].media]);
 		expect(document_structure(session.doc)).toBe(document_structure(doc));
 		session.undo();
 		expect(session.get([page_id, 'image'])).toEqual(doc.nodes[image_id]);
@@ -71,11 +74,11 @@ describe('translated media', () => {
 		if (!('node_id' in payload)) throw new Error('Expected media');
 		payload.nodes[image_id].alt = 'Translated';
 		const snapshot = structuredClone(payload);
-		const original_logo = structuredClone(doc.nodes[doc.nodes.nav_logo.media]);
+		const original_logo = structuredClone(doc.nodes[doc.nodes[logo_id].media]);
 		replace_translation(doc, page_id, 'image', payload);
 		expect(doc.nodes[page_id].image).not.toBe(image_id);
 		expect(doc.nodes[image_id]).toBeUndefined();
-		expect(doc.nodes[doc.nodes.nav_logo.media]).toEqual(original_logo);
+		expect(doc.nodes[doc.nodes[logo_id].media]).toEqual(original_logo);
 		expect(payload).toEqual(snapshot);
 		expect(normalized_payload(property_payload(doc, page_id, 'image'))).toBe(
 			normalized_payload(payload)
@@ -128,7 +131,7 @@ it('pastes copied media into a translation without changing unrelated fields and
 	session.apply(tr);
 	expect(session.get([page_id, 'image'])).toMatchObject({ src: copied.src, alt: copied.alt });
 	expect(session.get([page_id, 'image']).id).not.toBe(image_id);
-	expect(session.get(['nav_logo', 'media'])).toEqual(doc.nodes[doc.nodes.nav_logo.media]);
+	expect(session.get([logo_id, 'media'])).toEqual(doc.nodes[doc.nodes[logo_id].media]);
 	expect(document_structure(session.doc)).toBe(document_structure(doc));
 	session.undo();
 	expect(session.get([page_id, 'image'])).toEqual(doc.nodes[image_id]);

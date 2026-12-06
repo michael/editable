@@ -140,6 +140,14 @@ To reset your local database to the initial default site content (asks for confi
 pnpm data:reset
 ```
 
+New sites start with the content in `src/app/default_site`, one EDF file per document: `banner.edf`, `nav.edf`, and `footer.edf` are shared by every page, and each other file is a page named by its URL, with `index.edf` the home page. To make them your own, for example for a starter kit, edit your local site and export it:
+
+```sh
+pnpm content export-default
+```
+
+The export leaves out ids and values equal to their defaults, so `git diff` shows only what you changed. Uploaded images and videos are not included, so the default content can't use them yet.
+
 ## Primitives
 
 Make Svelte components editable by composing a small set of primitives.
@@ -1214,10 +1222,6 @@ On backend deployments, language versions are included automatically in the site
 Removing a language from the list hides its translations without deleting them. A list of one, such as `LANGUAGES="de"`, is a single-language site.
 
 This feature is experimental: its behavior and storage format may change. Back up your database before upgrading.
-
-## Pages for AI agents
-
-Every page is also served as Markdown, for AI agents and LLMs that read your site: at its URL with `.md` added, such as `/about.md` or `/index.md` for the home page, and at its own URL when a request asks for `text/markdown` in its `Accept` header. The Markdown is made from the stored page, without the banner, navigation, and footer, and pages link it in their head as an alternate. `/llms.txt` lists the pages of the sitemap with their descriptions, linking their Markdown versions, and `robots.txt` points to it.
 
 ## Edit with AI agents (experimental)
 

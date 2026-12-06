@@ -1,0 +1,205 @@
+<page id="code" banner="banner_1" nav="nav_1" footer="footer_1">
+	<title>Code</title>
+	<description>Everything behind the page: your repository, the design and the blocks, updates through git, and your content in one folder.</description>
+	<image>
+		<image/>
+	</image>
+	<body>
+		<section>
+			<prose layout="narrow-centered-text">
+				<body>
+					<eyebrow>Step 4 of 4</eyebrow>
+					<heading_1_xl>Your site, your code</heading_1_xl>
+					<paragraph_xl layout="muted">Everything behind the page is yours: the code in your own repository, updates through git, and your content in one folder.</paragraph_xl>
+				</body>
+			</prose>
+			<feature id="your-repo" layout="outlined-image-right">
+				<media>
+					<image/>
+				</media>
+				<body>
+					<eyebrow layout="muted">YOUR REPOSITORY</eyebrow>
+					<heading_2>Your site is your repo</heading_2>
+					<paragraph_lg>Editable is not a service you sign up for. Each site lives in its own git repository: one folder, one app, one deployment. You own all the code from day one.</paragraph_lg>
+				</body>
+			</feature>
+			<feature id="updates" layout="outlined-image-left">
+				<media>
+					<image/>
+				</media>
+				<body>
+					<eyebrow layout="muted">UPDATES</eyebrow>
+					<heading_2>Updates through git</heading_2>
+					<paragraph_lg>Keep Editable connected as the <code>upstream</code> remote, and a new release is an ordinary merge: <code>git fetch upstream</code>, then <code>git merge upstream/stable</code>. The manual shows the <link href="https://editable.website/manual#upgrading" target="_blank">full routine</link>.</paragraph_lg>
+				</body>
+			</feature>
+		</section>
+		<section colorset="colorset-2">
+			<prose id="design-and-code">
+				<body>
+					<eyebrow>Design and code</eyebrow>
+					<heading_2>Change anything</heading_2>
+					<paragraph_lg>Change every pixel of your site, create new content types, or bring in data from elsewhere. Everything you can do with Svelte, you can do with Editable.</paragraph_lg>
+				</body>
+			</prose>
+			<descriptive_gallery layout="outlined-3-columns">
+				<items>
+					<descriptive_gallery_item>
+						<media>
+							<image/>
+						</media>
+						<title>Design</title>
+						<description>Colors, fonts, and spacing live in <code>src/app.css</code>. Try changes in the design system first, then on the site.</description>
+					</descriptive_gallery_item>
+					<descriptive_gallery_item>
+						<media>
+							<image/>
+						</media>
+						<title>Blocks</title>
+						<description>Describe a content type in the schema and write a Svelte component for it. It is editable right away.</description>
+					</descriptive_gallery_item>
+					<descriptive_gallery_item>
+						<media>
+							<image/>
+						</media>
+						<title>Help from AI</title>
+						<description>Let tools like Claude Code or Codex adapt colors, fonts, and layout. Leave the text, images, and videos to people.</description>
+					</descriptive_gallery_item>
+				</items>
+			</descriptive_gallery>
+			<prose>
+				<body>
+					<button_group>
+						<buttons>
+							<button layout="secondary" href="/design-system">
+								<label>Open the design system</label>
+							</button>
+						</buttons>
+					</button_group>
+				</body>
+			</prose>
+		</section>
+		<section>
+			<prose id="your-data">
+				<body>
+					<heading_2>Your content, in one folder</heading_2>
+					<paragraph>All content lives in a single <code>data</code> folder: an SQLite database and your uploaded images and videos. Take a snapshot before a big change, pull the live site to your computer, or push your local state up. Every push can be undone.</paragraph>
+				</body>
+			</prose>
+			<code_block language="bash">
+				<content>pnpm data:backup   # snapshot your local database
+pnpm data:pull     # copy the live site to your computer
+pnpm data:push     # replace the live site with your local state
+pnpm data:reset    # start over with this demo content</content>
+			</code_block>
+			<double_feature layout="outlined">
+				<start>
+					<double_feature_item>
+						<media>
+							<image/>
+						</media>
+						<body>
+							<heading_4>Deploy anywhere</heading_4>
+							<paragraph>Editable runs on any server with Node.js. The repository comes ready for Fly.io, where a quiet site costs next to nothing to run.</paragraph>
+						</body>
+					</double_feature_item>
+				</start>
+				<end>
+					<double_feature_item>
+						<media>
+							<image/>
+						</media>
+						<body>
+							<heading_4>No build step</heading_4>
+							<paragraph>Saved changes are live right away. There is no static build to wait for, and SQLite keeps every page fast.</paragraph>
+						</body>
+					</double_feature_item>
+				</end>
+			</double_feature>
+		</section>
+		<section>
+			<prose>
+				<body>
+					<heading_2>Good to know</heading_2>
+				</body>
+			</prose>
+			<accordion layout="two-columns">
+				<items>
+					<accordion_item>
+						<title>How do I put my site online?</title>
+						<body>
+							<paragraph>Editable runs on any server with Node.js, and the repository comes ready for Fly.io. See <link href="https://editable.website/manual#deploy" target="_blank">Deploy</link> in the manual.</paragraph>
+						</body>
+					</accordion_item>
+					<accordion_item>
+						<title>Can I use my own domain?</title>
+						<body>
+							<paragraph>Yes. See <link href="https://editable.website/manual#add-a-custom-domain" target="_blank">Add a custom domain</link> in the manual.</paragraph>
+						</body>
+					</accordion_item>
+					<accordion_item>
+						<title>How do I get Editable updates?</title>
+						<body>
+							<paragraph>Back up your content, merge the latest release from <code>upstream</code>, test it locally, and deploy. See <link href="https://editable.website/manual#upgrading" target="_blank">Upgrading</link> in the manual.</paragraph>
+						</body>
+					</accordion_item>
+					<accordion_item>
+						<title>How do I back up my content?</title>
+						<body>
+							<paragraph><code>pnpm data:backup</code> takes a snapshot, and automated backups let you roll the live site back to a point in time. See <link href="https://editable.website/manual#backup-sync--recovery" target="_blank">Backup, sync &amp; recovery</link> in the manual.</paragraph>
+						</body>
+					</accordion_item>
+					<accordion_item>
+						<title>Can I add my own block types?</title>
+						<body>
+							<paragraph>Yes. Describe the type in the schema, write its Svelte component, and register it. See <link href="https://editable.website/manual#create-a-custom-node-type" target="_blank">Create a custom node type</link> in the manual.</paragraph>
+						</body>
+					</accordion_item>
+					<accordion_item>
+						<title>Can I use React, Vue, or Solid instead?</title>
+						<body>
+							<paragraph>Editable is built on Svelte, but its codebase is small enough for your coding agent to port it to the framework of your choice. You then own the port and keep it in sync with new Editable releases yourself, which an agent can help with too.</paragraph>
+						</body>
+					</accordion_item>
+					<accordion_item>
+						<title>What happens to uploaded images and videos?</title>
+						<body>
+							<paragraph>Your browser optimizes them before they upload: images become WebP in several sizes, videos MP4 or WebM. See <link href="https://editable.website/manual#media-uploads" target="_blank">Media uploads</link> in the manual.</paragraph>
+						</body>
+					</accordion_item>
+					<accordion_item>
+						<title>Do I need a license?</title>
+						<body>
+							<paragraph>Editable is free for non-commercial websites. A commercial website needs a license for its domain. See <link href="https://editable.website/manual#add-your-license-key" target="_blank">Add your license key</link> in the manual.</paragraph>
+						</body>
+					</accordion_item>
+					<accordion_item>
+						<title>Can AI assistants edit my content?</title>
+						<body>
+							<paragraph>Yes, as an experimental feature: connect an AI assistant over MCP, and it can read and write your pages. On your computer, an agent with a shell needs no connection at all: <code>pnpm content</code> reads and writes your local site. Every page is also served as Markdown, so AI agents read your site cleanly. See <link href="https://editable.website/manual#edit-with-ai-agents-experimental" target="_blank">Edit with AI agents</link> in the manual.</paragraph>
+						</body>
+					</accordion_item>
+				</items>
+			</accordion>
+		</section>
+		<section colorset="colorset-2">
+			<prose layout="narrow-centered-text">
+				<body>
+					<eyebrow>That’s the tour</eyebrow>
+					<heading_2>Ready for your own content?</heading_2>
+					<paragraph layout="muted">Rewrite these pages, or delete them and start with a blank page. The manual covers everything else, from custom blocks to deployment.</paragraph>
+					<button_group>
+						<buttons>
+							<button layout="secondary" href="/pages">
+								<label>← Back to Pages</label>
+							</button>
+							<button layout="primary-accent" href="https://editable.website/manual" target="_blank">
+								<label>Read the manual ↗</label>
+							</button>
+						</buttons>
+					</button_group>
+				</body>
+			</prose>
+		</section>
+	</body>
+</page>

@@ -156,8 +156,9 @@ it('gives each migration the storage and the documents as the ones before it lef
 		})
 	);
 	const pages = await backend.list_documents('page');
-	expect(db.prepare('SELECT document_id FROM notes').all()).toEqual(
-		pages.map(({ document_id }) => ({ document_id }))
+	const noted = db.prepare('SELECT document_id FROM notes').all() as { document_id: string }[];
+	expect(noted.map(({ document_id }) => document_id).sort()).toEqual(
+		pages.map(({ document_id }) => document_id).sort()
 	);
 	// Changed documents get new versions; the others keep theirs.
 	for (const record of await backend.list_documents())

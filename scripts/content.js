@@ -2,8 +2,8 @@
 // does, but straight against the local data: no dev server, port, or sign-in.
 // It loads the MCP code through Vite, so every write is validated the same way.
 import { createHash } from 'node:crypto';
-import { readFile, writeFile } from 'node:fs/promises';
-import { extname } from 'node:path';
+import { readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { extname, join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { createServer } from 'vite';
 
@@ -17,6 +17,8 @@ const usage = `Usage: pnpm content <command>
   image <original.webp> <variant.webp>... [--alt <text>]
                                          add an image and print its <image/> element
   image <file.svg> --width <w> --height <h> [--alt <text>]
+  export-default                         write the site to src/app/default_site, the
+                                         content every new site starts with
 
 <document> is a page path such as / or /about, or a document id such as nav_1.
 read and write take --language <code> for a translation.
@@ -38,7 +40,7 @@ const { values: options, positionals } = parseArgs({
 	}
 });
 const [command, ...args] = positionals;
-const commands = { schema, pages, read, write, create, image };
+const commands = { schema, pages, read, write, create, image, 'export-default': export_default };
 if (options.help || !Object.hasOwn(commands, command)) {
 	console.error(usage);
 	process.exit(options.help ? 0 : 2);
@@ -148,6 +150,17 @@ async function image(file, ...variant_files) {
 	for (const [width, bytes] of variants)
 		await backend.write_asset(asset_id, bytes, `w${width}.webp`);
 	print_image(asset_id, 'image/webp', size.width, size.height);
+}
+
+/** Replace the files of src/app/default_site with the site, removing pages it no longer has. */
+async function export_default() {
+	const { export_default_site } = await load('/src/app/default_site_export.ts');
+	const files = await export_default_site();
+	const dir = 'src/app/default_site';
+	for (const name of await readdir(dir))
+		if (name.endsWith('.edf') && !files.has(name)) await rm(join(dir, name));
+	for (const [name, edf] of files) await writeFile(join(dir, name), edf);
+	console.log(`Wrote ${[...files.keys()].join(', ')} to ${dir}.`);
 }
 
 function sha256(bytes) {

@@ -375,7 +375,8 @@ it('keeps server references in sync with backup scanning across documents and di
 	// A saved language no longer present in LANGUAGES must still retain its assets.
 	sqlite.prepare('UPDATE translations SET language = ?').run('it');
 	const nav: Document = structuredClone(default_nav_document);
-	nav.nodes[nav.nodes.nav_logo.media].src = asset_a;
+	const logo_id = nav.nodes[nav_id].start_items.nodes[0];
+	nav.nodes[nav.nodes[logo_id].media].src = asset_a;
 	sqlite
 		.prepare(
 			'UPDATE documents SET data = ?, version = lower(hex(randomblob(8))) WHERE document_id = ?'

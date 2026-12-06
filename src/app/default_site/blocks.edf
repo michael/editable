@@ -1,0 +1,250 @@
+<page id="blocks" banner="banner_1" nav="nav_1" footer="footer_1">
+	<title>Building with blocks</title>
+	<description>How to insert, arrange, and restyle the blocks a page is made of.</description>
+	<image>
+		<image/>
+	</image>
+	<body>
+		<section>
+			<prose layout="narrow-centered-text">
+				<body>
+					<eyebrow>Step 2 of 4</eyebrow>
+					<heading_1_xl>Building with blocks</heading_1_xl>
+					<paragraph_xl layout="muted">A page is a stack of blocks: text, features, galleries, listings, and more. Each comes with layouts designed to work together.</paragraph_xl>
+				</body>
+			</prose>
+			<feature id="select-insert-move" layout="outlined-image-right">
+				<media>
+					<image/>
+				</media>
+				<body>
+					<eyebrow layout="muted">SELECT, INSERT, MOVE</eyebrow>
+					<heading_2>Every block is in reach</heading_2>
+					<paragraph_lg>Click one of the dashed gaps between blocks and press <code>Enter</code> to insert a new block. Press <code>Esc</code> to select the block around your cursor, and again for the one around that. To move blocks, drag from a dashed gap to select several, then cut and paste as usual.</paragraph_lg>
+				</body>
+			</feature>
+			<feature id="layouts" layout="outlined-image-left">
+				<media>
+					<image/>
+				</media>
+				<body>
+					<eyebrow layout="muted">LAYOUTS</eyebrow>
+					<heading_2>Change the look with a keystroke</heading_2>
+					<paragraph_lg>Select this block and press <code>Ctrl</code> + <code>Shift</code> + <code>→</code> to move its image to the other side, or to try another layout. Every layout is designed for the block, so pages stay consistent.</paragraph_lg>
+				</body>
+			</feature>
+		</section>
+		<section>
+			<prose id="shortcuts">
+				<body>
+					<heading_2>Shortcuts for every block</heading_2>
+				</body>
+			</prose>
+			<double_feature layout="outlined">
+				<start>
+					<double_feature_item>
+						<media>
+							<image/>
+						</media>
+						<body>
+							<heading_4>Change the block type</heading_4>
+							<paragraph>Press <code>Ctrl</code> + <code>Shift</code> + <code>↑</code> or <code>↓</code> to turn a paragraph into a heading, or a gallery into another kind of gallery.</paragraph>
+						</body>
+					</double_feature_item>
+				</start>
+				<end>
+					<double_feature_item>
+						<media>
+							<image/>
+						</media>
+						<body>
+							<heading_4>Cycle through layouts</heading_4>
+							<paragraph>Press <code>Ctrl</code> + <code>Shift</code> + <code>←</code> or <code>→</code> on any selected block to see the layouts it comes with.</paragraph>
+						</body>
+					</double_feature_item>
+				</end>
+			</double_feature>
+			<double_feature layout="outlined">
+				<start>
+					<double_feature_item>
+						<media>
+							<image/>
+						</media>
+						<body>
+							<heading_4>Group into sections</heading_4>
+							<paragraph>Select some blocks and press <code>⌘</code> or <code>Ctrl</code> + <code>Shift</code> + <code>S</code> to put them in a section with a color set of its own.</paragraph>
+						</body>
+					</double_feature_item>
+				</start>
+				<end>
+					<double_feature_item>
+						<media>
+							<image/>
+						</media>
+						<body>
+							<heading_4>Recolor a section</heading_4>
+							<paragraph>Press <code>Ctrl</code> + <code>Shift</code> + <code>F</code> inside a section to cycle through its color sets.</paragraph>
+						</body>
+					</double_feature_item>
+				</end>
+			</double_feature>
+		</section>
+		<section colorset="colorset-2">
+			<prose id="all-blocks">
+				<body>
+					<eyebrow>The building blocks</eyebrow>
+					<heading_2>A block for every part of a page</heading_2>
+					<paragraph_lg>Here are a few of them. Each one comes with several layouts.</paragraph_lg>
+				</body>
+			</prose>
+			<descriptive_gallery layout="outlined-3-columns">
+				<items>
+					<descriptive_gallery_item>
+						<media>
+							<image/>
+						</media>
+						<title>Feature</title>
+						<description>Text beside an image or video, on either side, for the main points of a page.</description>
+					</descriptive_gallery_item>
+					<descriptive_gallery_item>
+						<media>
+							<image/>
+						</media>
+						<title>Double feature</title>
+						<description>Two features side by side, for pairs that belong together.</description>
+					</descriptive_gallery_item>
+					<descriptive_gallery_item>
+						<media>
+							<image/>
+						</media>
+						<title>Descriptive gallery</title>
+						<description>Cards with an image, a title, and a description, in a grid or a carousel.</description>
+					</descriptive_gallery_item>
+					<descriptive_gallery_item>
+						<media>
+							<image/>
+						</media>
+						<title>Listing</title>
+						<description>A list of linked titles with a date or a short note, such as posts or events.</description>
+					</descriptive_gallery_item>
+					<descriptive_gallery_item>
+						<media>
+							<image/>
+						</media>
+						<title>Accordion</title>
+						<description>Questions and answers that open on demand, like the ones below.</description>
+					</descriptive_gallery_item>
+					<descriptive_gallery_item>
+						<media>
+							<image/>
+						</media>
+						<title>Code block</title>
+						<description>Code with syntax highlighting and a copy button.</description>
+					</descriptive_gallery_item>
+				</items>
+			</descriptive_gallery>
+			<prose>
+				<body>
+					<paragraph>There are many more, from figures and galleries to tabs and listings with descriptions. The manual describes every block and layout.</paragraph>
+					<button_group>
+						<buttons>
+							<button layout="secondary" href="https://editable.website/manual" target="_blank">
+								<label>See all blocks in the manual</label>
+							</button>
+						</buttons>
+					</button_group>
+				</body>
+			</prose>
+		</section>
+		<section>
+			<prose>
+				<body>
+					<heading_2>Good to know</heading_2>
+				</body>
+			</prose>
+			<accordion layout="two-columns">
+				<items>
+					<accordion_item>
+						<title>Can I add my own blocks?</title>
+						<body>
+							<paragraph>Yes. Every block is a Svelte component with a type in the content model. Add yours in code, and it shows up here like any other.</paragraph>
+						</body>
+					</accordion_item>
+					<accordion_item>
+						<title>Why can't I pick any color or font?</title>
+						<body>
+							<paragraph>Colors, fonts, and layouts are part of the design, set once in code. Editors choose among them, so every page fits the site.</paragraph>
+						</body>
+					</accordion_item>
+					<accordion_item>
+						<title>How do I add images?</title>
+						<body>
+							<paragraph>Select an empty image in a block and replace it with a file from your computer.</paragraph>
+						</body>
+					</accordion_item>
+					<accordion_item>
+						<title>Can I undo a change?</title>
+						<body>
+							<paragraph>Press <code>⌘</code> or <code>Ctrl</code> + <code>Z</code> to undo and <code>⌘</code> or <code>Ctrl</code> + <code>Shift</code> + <code>Z</code> to redo, even after saving.</paragraph>
+						</body>
+					</accordion_item>
+					<accordion_item>
+						<title>How do I delete a block?</title>
+						<body>
+							<paragraph>Press <code>Esc</code> until the block is selected, then press <code>Backspace</code>.</paragraph>
+						</body>
+					</accordion_item>
+					<accordion_item>
+						<title>Can I move a block to another page?</title>
+						<body>
+							<paragraph>Select it and press <code>⌘</code> or <code>Ctrl</code> + <code>X</code> to cut it or <code>⌘</code> or <code>Ctrl</code> + <code>C</code> to copy it. Then click between two blocks on the other page and press <code>⌘</code> or <code>Ctrl</code> + <code>V</code>.</paragraph>
+						</body>
+					</accordion_item>
+					<accordion_item>
+						<title>What happens to my content when I change a block type?</title>
+						<body>
+							<paragraph>It comes along: text, images, and buttons move into the new type wherever it has a place for them.</paragraph>
+						</body>
+					</accordion_item>
+					<accordion_item>
+						<title>Can I link to a single block?</title>
+						<body>
+							<paragraph>Yes. Select it and press <code>Ctrl</code> + <code>Shift</code> + <code>K</code> to copy a link that scrolls straight to it. Give the block a name to make that link readable.</paragraph>
+						</body>
+					</accordion_item>
+					<accordion_item>
+						<title>Do the layouts work on phones?</title>
+						<body>
+							<paragraph>Yes. Every layout adapts to small screens, so you design a page once.</paragraph>
+						</body>
+					</accordion_item>
+					<accordion_item>
+						<title>Can blocks differ between languages?</title>
+						<body>
+							<paragraph>No. Blocks and their layouts are set in the main language, and translations change their text, formatting, and media.</paragraph>
+						</body>
+					</accordion_item>
+				</items>
+			</accordion>
+		</section>
+		<section colorset="colorset-2">
+			<prose layout="narrow-centered-text">
+				<body>
+					<eyebrow>Continue to step 3/4</eyebrow>
+					<heading_2>Pages and navigation</heading_2>
+					<paragraph layout="muted">Create pages, choose their URLs, and link them from the navigation and footer.</paragraph>
+					<button_group>
+						<buttons>
+							<button layout="secondary" href="/">
+								<label>← Back to Editing</label>
+							</button>
+							<button layout="primary-accent" href="/pages">
+								<label>Continue to Pages →</label>
+							</button>
+						</buttons>
+					</button_group>
+				</body>
+			</prose>
+		</section>
+	</body>
+</page>

@@ -1,0 +1,88 @@
+<footer id="footer_1">
+	<body>
+		<supporting_media href="/" media_max_width="128" media_aspect_ratio="1.7777777777777777">
+			<media>
+				<image/>
+			</media>
+		</supporting_media>
+		<paragraph_sm>Made with Editable.</paragraph_sm>
+	</body>
+	<footer_link_columns>
+		<footer_link_column>
+			<items>
+				<footer_link_category>
+					<title>Editing</title>
+				</footer_link_category>
+				<footer_link href="/#start-editing">
+					<label>Start editing</label>
+				</footer_link>
+				<footer_link href="/#save-and-undo">
+					<label>Save and undo</label>
+				</footer_link>
+				<footer_link href="/#format-text">
+					<label>Format text</label>
+				</footer_link>
+				<footer_link href="/#links-and-images">
+					<label>Links and images</label>
+				</footer_link>
+			</items>
+		</footer_link_column>
+		<footer_link_column>
+			<items>
+				<footer_link_category>
+					<title>Blocks</title>
+				</footer_link_category>
+				<footer_link href="/blocks#select-insert-move">
+					<label>Select, insert, move</label>
+				</footer_link>
+				<footer_link href="/blocks#layouts">
+					<label>Layouts</label>
+				</footer_link>
+				<footer_link href="/blocks#shortcuts">
+					<label>Shortcuts</label>
+				</footer_link>
+				<footer_link href="/blocks#all-blocks">
+					<label>All blocks</label>
+				</footer_link>
+			</items>
+		</footer_link_column>
+		<footer_link_column>
+			<items>
+				<footer_link_category>
+					<title>Pages</title>
+				</footer_link_category>
+				<footer_link href="/pages#new-pages">
+					<label>New pages</label>
+				</footer_link>
+				<footer_link href="/pages#page-urls">
+					<label>Page URLs</label>
+				</footer_link>
+				<footer_link href="/pages#page-shortcuts">
+					<label>Page shortcuts</label>
+				</footer_link>
+				<footer_link href="/pages#shared-parts">
+					<label>Shared parts</label>
+				</footer_link>
+			</items>
+		</footer_link_column>
+		<footer_link_column>
+			<items>
+				<footer_link_category>
+					<title>Code</title>
+				</footer_link_category>
+				<footer_link href="/code#your-repo">
+					<label>Your repository</label>
+				</footer_link>
+				<footer_link href="/code#updates">
+					<label>Updates</label>
+				</footer_link>
+				<footer_link href="/code#design-and-code">
+					<label>Design and code</label>
+				</footer_link>
+				<footer_link href="/code#your-data">
+					<label>Your content</label>
+				</footer_link>
+			</items>
+		</footer_link_column>
+	</footer_link_columns>
+</footer>
