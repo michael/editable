@@ -484,7 +484,7 @@ supporting_media {
 
 ```ts
 gallery { layout: mixed | alternating | portraits | squares-2-columns | squares-3-columns |
-                  squares | landscapes | compact-landscapes,
+                  squares | landscapes | compact-landscapes | carousel-1-column,
           gallery_items: [gallery_item] }
 gallery_item { href, target, media: image | video }
 

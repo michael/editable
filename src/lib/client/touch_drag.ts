@@ -37,6 +37,11 @@ export function unlock_cursor() {
  *   .dragging     — while actively dragging (mouse or touch)
  *   .touch-locked — once the touch hold threshold passes
  *
+ * With `touch_through`, the element lets touches through to what lies beneath (with
+ * `pointer-events: none` on touch screens), so swipes scroll natively. Touches are then watched on
+ * the window, and a hold within the element's bounds starts the drag, unless it starts on a button,
+ * a link, or another touch_drag element, such as a resize handle, which keep their own touches.
+ *
  * Usage:
  *
  *   <div {@attach touch_drag({ on_move, on_down, on_up })}>
@@ -46,6 +51,7 @@ export function touch_drag(callbacks: {
 	on_down?: (client_x: number, client_y: number) => void;
 	on_move: (client_x: number, client_y: number) => void;
 	on_up?: () => void;
+	touch_through?: boolean;
 }): Attachment<HTMLElement> {
 	const HOLD_MS = 300;
 	const MOVE_TOL = 8;
@@ -112,6 +118,17 @@ export function touch_drag(callbacks: {
 		function on_touch_start(e: TouchEvent) {
 			if (e.touches.length !== 1 || !can_start()) return;
 			const t = e.touches[0];
+			if (callbacks.touch_through) {
+				if (e.target instanceof Element && e.target.closest('button, a[href], [data-touch-drag]'))
+					return;
+				const rect = node.getBoundingClientRect();
+				const inside =
+					t.clientX >= rect.left &&
+					t.clientX <= rect.right &&
+					t.clientY >= rect.top &&
+					t.clientY <= rect.bottom;
+				if (!inside) return;
+			}
 			start_x = t.clientX;
 			start_y = t.clientY;
 			clear_timer();
@@ -142,23 +159,32 @@ export function touch_drag(callbacks: {
 			callbacks.on_move(t.clientX, t.clientY);
 		}
 
+		// A long press on what lies beneath would open its context menu instead of dragging.
+		function on_context_menu(e: Event) {
+			if (timer || locked) e.preventDefault();
+		}
+
 		// --- Bind ---
 
+		const touch_target = callbacks.touch_through ? window : node;
+		node.dataset.touchDrag = '';
 		node.addEventListener('pointerdown', on_pointer_down);
-		node.addEventListener('touchstart', on_touch_start, { passive: true });
-		node.addEventListener('touchmove', on_touch_move, { passive: false });
-		node.addEventListener('touchend', end_drag);
-		node.addEventListener('touchcancel', end_drag);
+		touch_target.addEventListener('touchstart', on_touch_start, { passive: true });
+		touch_target.addEventListener('touchmove', on_touch_move, { passive: false });
+		touch_target.addEventListener('touchend', end_drag);
+		touch_target.addEventListener('touchcancel', end_drag);
+		if (callbacks.touch_through) window.addEventListener('contextmenu', on_context_menu);
 		window.addEventListener('pointermove', on_pointer_move);
 		window.addEventListener('pointerup', on_pointer_up);
 
 		return () => {
 			end_drag();
 			node.removeEventListener('pointerdown', on_pointer_down);
-			node.removeEventListener('touchstart', on_touch_start);
-			node.removeEventListener('touchmove', on_touch_move);
-			node.removeEventListener('touchend', end_drag);
-			node.removeEventListener('touchcancel', end_drag);
+			touch_target.removeEventListener('touchstart', on_touch_start);
+			touch_target.removeEventListener('touchmove', on_touch_move);
+			touch_target.removeEventListener('touchend', end_drag);
+			touch_target.removeEventListener('touchcancel', end_drag);
+			window.removeEventListener('contextmenu', on_context_menu);
 			window.removeEventListener('pointermove', on_pointer_move);
 			window.removeEventListener('pointerup', on_pointer_up);
 		};

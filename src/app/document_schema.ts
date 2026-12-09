@@ -593,7 +593,8 @@ export const document_schema = define_document_schema({
 					'squares-3-columns',
 					'squares',
 					'landscapes',
-					'compact-landscapes'
+					'compact-landscapes',
+					'carousel-1-column'
 				],
 				default: 'mixed'
 			},

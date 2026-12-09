@@ -251,6 +251,19 @@ html {
 	overflow-x: clip;
 }
 
+/* Mobile browsers still let touch pan past a clip on the root, so the editor clips its overlays
+too. Being positioned makes it their containing block, which a clip needs to reach them. */
+.svedit {
+	position: relative;
+	overflow-x: clip;
+}
+
+/* Touches go through the media controls, so holding still on media pans it instead of opening the
+iOS image menu. */
+.svedit.editable :is(img, video) {
+	-webkit-touch-callout: none;
+}
+
 /* Selection frames show the logo's corner marks instead of Svedit's outline, in the page's editing
 color over its light fill. The marks are a 4px border masked down to 8px corners. .editable outranks
 Svedit's own frame style. */
