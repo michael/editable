@@ -35,6 +35,7 @@ Editable is minimalistic by design: less, but better.
 ## Commits
 
 - The person who makes a commit is its author. Do not sign commits or pull requests with an agent name: no `Co-Authored-By` trailers, "Generated with" lines, or other agent attribution in commit messages or pull request descriptions.
+- Never push to `main` directly; changes go through pull requests. Create branches with `git switch --no-track -c <branch> origin/main` and push them with `git push -u origin <branch>`, so `main` never receives changes by accident.
 
 ## UI verification
 
