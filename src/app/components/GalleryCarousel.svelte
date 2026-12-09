@@ -138,8 +138,9 @@
 		</div>
 		<!-- Compact carousels overlay their arrows inside the page gutter, aligned with the content, and
 		single-slide ones centered on the stripes where neighbors peek in (2.25rem is the arrow
-		size), only toward more items, so they never take layout space. -->
-		{#if has_overlay_arrows}
+		size), only toward more items, so they never take layout space. Editing hides them, as they
+		would cover what is being edited. -->
+		{#if has_overlay_arrows && !svedit.editable}
 			<div contenteditable="false">
 				{#if can_go_previous}
 					{@render arrow(
