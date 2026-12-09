@@ -18,7 +18,7 @@
 			? 'mx-auto max-w-7xl [--ew-carousel-inset:var(--ew-carousel-gutter)] [--ew-carousel-arrow-inset:var(--ew-carousel-gutter)] [--ew-carousel-card-width:8rem] sm:[--ew-carousel-card-width:9rem]'
 			: is_single
 				? 'mx-auto max-w-7xl [--ew-carousel-inset:var(--ew-carousel-gutter)] [--ew-carousel-peek:3.5rem] sm:[--ew-carousel-peek:6.25rem] [--ew-carousel-gap:0.5rem] sm:[--ew-carousel-gap:0.75rem] [--ew-carousel-card-width:calc(min(100cqw,80rem)-2*var(--ew-carousel-gutter)-2*var(--ew-carousel-peek))] [--ew-carousel-arrow-inset:calc(var(--ew-carousel-gutter)+(var(--ew-carousel-peek)-var(--ew-carousel-gap)-2.25rem)/2)]'
-				: `[--ew-carousel-content:calc(min(100cqw,80rem)-2*var(--ew-carousel-gutter))] [--ew-carousel-inset:max(var(--ew-carousel-gutter),calc((100cqw-80rem)/2+var(--ew-carousel-gutter)))] [--ew-carousel-card-width:calc(var(--ew-carousel-content)*0.85)] md:[--ew-carousel-card-width:calc((var(--ew-carousel-content)-1.75rem)/2)] ${layout === 'carousel-3-columns' ? 'xl:[--ew-carousel-card-width:calc((var(--ew-carousel-content)-3.5rem)/3)]' : ''}`
+				: `[--ew-carousel-content:calc(min(100cqw,80rem)-2*var(--ew-carousel-gutter))] [--ew-carousel-inset:max(var(--ew-carousel-gutter),calc((100cqw-80rem)/2+var(--ew-carousel-gutter)))] [--ew-carousel-card-width:calc(var(--ew-carousel-content)*0.85)] md:[--ew-carousel-card-width:calc((var(--ew-carousel-content)-1.75rem)/2)] lg:[--ew-carousel-card-width:calc((var(--ew-carousel-content)-2.5rem)/2)] ${layout === 'carousel-3-columns' ? 'xl:[--ew-carousel-card-width:calc((var(--ew-carousel-content)-5rem)/3)]' : ''}`
 	);
 	const svedit = get_svedit_context();
 	const carousel_id = $props.id();
@@ -131,7 +131,7 @@
 				<NodeArrayProperty
 					class="grid auto-cols-(--ew-carousel-card-width) grid-flow-col [--row:1] {is_single
 						? 'gap-(--ew-carousel-gap) *:data-[type=node]:snap-center'
-						: 'gap-5 sm:gap-7'}"
+						: 'gap-grid'}"
 					{path}
 				/>
 			</div>

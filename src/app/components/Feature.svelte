@@ -53,12 +53,12 @@ side pads out the rest of the wider gap that text columns get. -->
 	<div class="mx-auto max-w-7xl">
 		<div
 			class={[
-				`grid grid-cols-1 gap-x-5 gap-y-10 px-5 sm:gap-x-7 sm:px-7 md:grid-cols-2`,
+				`grid grid-cols-1 gap-x-grid gap-y-10 px-5 sm:px-7 md:grid-cols-2`,
 				padding_top_generous ? 'pt-block-generous' : 'pt-block-compact',
 				padding_bottom_generous ? 'pb-block-generous' : 'pb-block-compact'
 			]}
 		>
-			<div class="flex flex-col justify-center pb-0 md:pe-3 lg:pe-7" use:reveal>
+			<div class="flex flex-col justify-center pb-0 md:pe-3 lg:pe-4" use:reveal>
 				<div class="max-w-2xl">{@render body()}</div>
 			</div>
 			<div use:reveal={{ delay: 200 }}>
@@ -72,7 +72,7 @@ side pads out the rest of the wider gap that text columns get. -->
 	<div class="mx-auto max-w-7xl">
 		<div
 			class={[
-				`grid grid-cols-1 gap-x-5 gap-y-10 px-5 sm:gap-x-7 sm:px-7 md:grid-cols-2`,
+				`grid grid-cols-1 gap-x-grid gap-y-10 px-5 sm:px-7 md:grid-cols-2`,
 				padding_top_generous ? 'pt-block-generous' : 'pt-block-compact',
 				padding_bottom_generous ? 'pb-block-generous' : 'pb-block-compact'
 			]}
@@ -80,7 +80,7 @@ side pads out the rest of the wider gap that text columns get. -->
 			<div class="max-md:order-2" use:reveal={{ delay: 200 }}>
 				{@render image('3 / 4', true)}
 			</div>
-			<div class="flex flex-col justify-center pb-0 max-md:order-1 md:ps-3 lg:ps-7" use:reveal>
+			<div class="flex flex-col justify-center pb-0 max-md:order-1 md:ps-3 lg:ps-4" use:reveal>
 				<div class="max-w-2xl">{@render body()}</div>
 			</div>
 		</div>

@@ -367,6 +367,16 @@ Svedit's own frame style. */
 	@apply pb-6 lg:pb-8;
 }
 
+/* Gaps between the items of a grid, such as cards, images, and features side by side. They match the
+page gutters on small screens and widen on large ones, where items have room to breathe. */
+@utility gap-grid {
+	@apply gap-5 sm:gap-7 lg:gap-10;
+}
+
+@utility gap-x-grid {
+	@apply gap-x-5 sm:gap-x-7 lg:gap-x-10;
+}
+
 /* EW-specific utilities */
 @utility ew-bg-checkerboard {
 	background:

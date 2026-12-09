@@ -382,6 +382,18 @@
 					Narrower reading columns can sit inside this shared page width. Apply the side padding
 					once so adjacent blocks line up.
 				</p>
+				<p class="max-w-prose body-sm text-(--muted-foreground)">
+					Space the items of a grid, such as cards, images, and features side by side, with
+					<code
+						class="rounded border border-(--stroke) bg-(--muted) box-decoration-clone px-1 font-mono text-[0.9em] leading-4 font-normal wrap-anywhere subpixel-antialiased"
+						>gap-grid</code
+					>, or
+					<code
+						class="rounded border border-(--stroke) bg-(--muted) box-decoration-clone px-1 font-mono text-[0.9em] leading-4 font-normal wrap-anywhere subpixel-antialiased"
+						>gap-x-grid</code
+					> for columns only. It matches the side padding up to the 64rem (1024px) breakpoint and widens
+					to 2.5rem (40px) from there.
+				</p>
 			</section>
 
 			<section id="content-tracks" aria-labelledby="content-tracks-heading" class="space-y-8">
@@ -1001,7 +1013,7 @@
 									<path d="M0 300V250L125 105L240 245L300 175L400 280V300Z" />
 								</svg>
 							</div>
-							<div class="p-5 sm:p-6">
+							<div class="p-6 sm:p-8">
 								<h4
 									class="display-5 underline decoration-[color-mix(in_oklab,currentColor_30%,transparent)] decoration-[0.0625em] underline-offset-[0.15em] transition-colors group-hover/card:decoration-current group-active/card:decoration-current"
 								>
@@ -1032,7 +1044,7 @@
 									<path d="M0 300V250L125 105L240 245L300 175L400 280V300Z" />
 								</svg>
 							</div>
-							<div class="p-5 sm:p-6">
+							<div class="p-6 sm:p-8">
 								<h4
 									class="display-5 underline decoration-[color-mix(in_oklab,currentColor_30%,transparent)] decoration-[0.0625em] underline-offset-[0.15em] transition-colors group-hover/card:decoration-current group-active/card:decoration-current"
 								>
@@ -1379,7 +1391,7 @@
 						a stroke border, so their children need no surface class.
 					</p>
 				</div>
-				<div class="grid items-start gap-5 sm:grid-cols-2 sm:gap-7 lg:max-w-5xl lg:grid-cols-3">
+				<div class="grid items-start gap-grid sm:grid-cols-2 lg:max-w-5xl lg:grid-cols-3">
 					<div class="ew-muted-surface rounded-(--image-border-radius) px-6 py-8 sm:px-8 sm:py-10">
 						<div class="flex flex-col items-center gap-5 text-center text-balance sm:gap-7">
 							<div class="inline-block bg-(--muted) px-2.5 py-1">

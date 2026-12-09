@@ -91,7 +91,7 @@
 					<GalleryCarousel path={[...path, 'gallery_items']} layout={node.layout} />
 				{:else}
 					<NodeArrayProperty
-						class="flex flex-col gap-5 sm:gap-7 {grid_layout}"
+						class="flex flex-col gap-grid {grid_layout}"
 						path={[...path, 'gallery_items']}
 					/>
 				{/if}

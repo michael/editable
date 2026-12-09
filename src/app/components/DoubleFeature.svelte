@@ -29,10 +29,10 @@
 				class={[
 					'grid grid-cols-1 md:grid-cols-2',
 					node.layout === 'outlined'
-						? 'border border-(--stroke) bg-(--background)'
+						? 'overflow-hidden rounded-(--image-border-radius) border border-(--stroke) bg-(--background)'
 						: node.layout === 'boxed'
-							? 'gap-5 sm:gap-7'
-							: 'gap-x-5 gap-y-16 sm:gap-x-7'
+							? 'gap-grid'
+							: 'gap-x-grid gap-y-16'
 				]}
 				use:reveal
 			>
