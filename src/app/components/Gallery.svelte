@@ -3,6 +3,7 @@
 	import { get_svedit_context } from '#app/svedit_context.js';
 	import { Node, NodeArrayProperty } from 'svedit';
 	import type { DocumentPath, NodeArrayAttachmentContext } from 'svedit';
+	import GalleryCarousel from './GalleryCarousel.svelte';
 	let {
 		path,
 		mark: section = null
@@ -10,6 +11,7 @@
 
 	const svedit = get_svedit_context();
 	let node: Nodes['gallery'] = $derived(svedit.session.get(path));
+	let is_carousel = $derived(node.layout === 'carousel-1-column');
 	let padding_top_generous = $derived(!section || section.is_start);
 	let padding_bottom_generous = $derived(!section || section.is_end);
 	let grid_layout = $derived.by(get_grid_layout);
@@ -73,18 +75,25 @@
 
 <Node {path}>
 	<div class="text-(--foreground)">
-		<div class="mx-auto w-full max-w-7xl">
+		<div class={is_carousel ? 'w-full' : 'mx-auto w-full max-w-7xl'}>
 			<div
 				class={[
-					'px-5 sm:px-7',
+					// Slides always fill their frame, whatever each image's fit, so the neighbors peek in.
+					is_carousel
+						? '**:[.image-wrapper]:aspect-video **:[img,video]:object-cover!'
+						: 'px-5 sm:px-7',
 					padding_top_generous ? 'pt-block-generous' : 'pt-block-compact',
 					padding_bottom_generous ? 'pb-block-generous' : 'pb-block-compact'
 				]}
 			>
-				<NodeArrayProperty
-					class="flex flex-col gap-5 sm:gap-7 {grid_layout}"
-					path={[...path, 'gallery_items']}
-				/>
+				{#if is_carousel}
+					<GalleryCarousel path={[...path, 'gallery_items']} layout={node.layout} />
+				{:else}
+					<NodeArrayProperty
+						class="flex flex-col gap-5 sm:gap-7 {grid_layout}"
+						path={[...path, 'gallery_items']}
+					/>
+				{/if}
 			</div>
 		</div>
 	</div>

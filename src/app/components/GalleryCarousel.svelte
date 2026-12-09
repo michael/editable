@@ -5,12 +5,20 @@
 
 	let { path, layout = 'carousel-3-columns' }: { path: DocumentPath; layout?: string } = $props();
 	let is_compact = $derived(layout === 'carousel-compact');
-	// Cards take most of the width on phones, two from md, and three on wide screens in
-	// the 3-column layout. Compact tiles keep a fixed width and scroll only when they overflow.
-	let card_width = $derived(
+	let is_single = $derived(layout === 'carousel-1-column');
+	// Compact and single-slide carousels float their arrows over the items instead of below them.
+	let has_overlay_arrows = $derived(is_compact || is_single);
+	// Card carousels scroll across the full width with page-aligned gutters. Their cards take most
+	// of the width on phones, two from md, and three on wide screens in the 3-column layout.
+	// Compact and single-slide carousels stay within the page width, so their gutter is the whole
+	// inset. Compact tiles keep a fixed width and scroll only when they overflow. Single slides
+	// fill the page content but for a stripe on each side, where their neighbors peek in.
+	let geometry = $derived(
 		is_compact
-			? '[--ew-carousel-card-width:8rem] sm:[--ew-carousel-card-width:9rem]'
-			: `[--ew-carousel-card-width:calc(var(--ew-carousel-content)*0.85)] md:[--ew-carousel-card-width:calc((var(--ew-carousel-content)-1.75rem)/2)] ${layout === 'carousel-3-columns' ? 'xl:[--ew-carousel-card-width:calc((var(--ew-carousel-content)-3.5rem)/3)]' : ''}`
+			? 'mx-auto max-w-7xl [--ew-carousel-inset:var(--ew-carousel-gutter)] [--ew-carousel-arrow-inset:var(--ew-carousel-gutter)] [--ew-carousel-card-width:8rem] sm:[--ew-carousel-card-width:9rem]'
+			: is_single
+				? 'mx-auto max-w-7xl [--ew-carousel-inset:var(--ew-carousel-gutter)] [--ew-carousel-peek:3.5rem] sm:[--ew-carousel-peek:6.25rem] [--ew-carousel-gap:0.5rem] sm:[--ew-carousel-gap:0.75rem] [--ew-carousel-card-width:calc(min(100cqw,80rem)-2*var(--ew-carousel-gutter)-2*var(--ew-carousel-peek))] [--ew-carousel-arrow-inset:calc(var(--ew-carousel-gutter)+(var(--ew-carousel-peek)-var(--ew-carousel-gap)-2.25rem)/2)]'
+				: `[--ew-carousel-content:calc(min(100cqw,80rem)-2*var(--ew-carousel-gutter))] [--ew-carousel-inset:max(var(--ew-carousel-gutter),calc((100cqw-80rem)/2+var(--ew-carousel-gutter)))] [--ew-carousel-card-width:calc(var(--ew-carousel-content)*0.85)] md:[--ew-carousel-card-width:calc((var(--ew-carousel-content)-1.75rem)/2)] ${layout === 'carousel-3-columns' ? 'xl:[--ew-carousel-card-width:calc((var(--ew-carousel-content)-3.5rem)/3)]' : ''}`
 	);
 	const svedit = get_svedit_context();
 	const carousel_id = $props.id();
@@ -94,18 +102,14 @@
 {/snippet}
 
 <div class="@container w-full">
-	<!-- The geometry lives on a wrapper inside the container, so cqw measures the container. Card
-	carousels scroll across the full width with page-aligned gutters; compact ones stay within the
-	page width, so their gutter is the whole inset. -->
-	<div
-		class="relative [--ew-carousel-gutter:1.25rem] sm:[--ew-carousel-gutter:1.75rem] {card_width} {is_compact
-			? 'mx-auto max-w-7xl [--ew-carousel-inset:var(--ew-carousel-gutter)]'
-			: '[--ew-carousel-content:calc(min(100cqw,80rem)-2*var(--ew-carousel-gutter))] [--ew-carousel-inset:max(var(--ew-carousel-gutter),calc((100cqw-80rem)/2+var(--ew-carousel-gutter)))]'}"
-	>
+	<!-- The geometry lives on a wrapper inside the container, so cqw measures the container. -->
+	<div class="relative [--ew-carousel-gutter:1.25rem] sm:[--ew-carousel-gutter:1.75rem] {geometry}">
 		<!-- Editing uses free scrolling so selection and node gap updates do not trigger snapping. -->
 		<!-- Full-width scrolling with page-aligned gutters inside leaves room for edge gaps. -->
 		<!-- Keep node gap positioning local to the scrolling container, as in Nav. -->
 		<!-- Keep editing focus on Svedit's canvas so it can process text selections. -->
+		<!-- Single slides are clipped at the page content, like a slide show. Editing keeps the
+		gutters visible for the edge gaps. -->
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex (Scrollable region needs keyboard access in viewing mode.) -->
 		<div
 			id={carousel_id}
@@ -115,39 +119,46 @@
 			tabindex={svedit.editable ? undefined : 0}
 			class="relative -my-1 scrollbar-none {svedit.editable
 				? 'snap-none'
-				: 'snap-x snap-mandatory'} scroll-px-(--ew-carousel-inset) overflow-x-auto overscroll-x-contain focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--editing) {edge_fade} [&::-webkit-scrollbar]:hidden"
+				: 'snap-x snap-mandatory'} scroll-px-(--ew-carousel-inset) overflow-x-auto overscroll-x-contain focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--editing) {edge_fade} {is_single &&
+			!svedit.editable
+				? '[clip-path:inset(0_var(--ew-carousel-gutter))]'
+				: ''} [&::-webkit-scrollbar]:hidden"
 			{@attach track_carousel}
 		>
 			<!-- Keep gutters outside the node array so its trailing anchor ends at the last card. -->
 			<div class="ew-carousel-track w-max min-w-full px-(--ew-carousel-inset) py-1">
+				<!-- Single slides snap to the center, so the first and last fill the content to its edge. -->
 				<NodeArrayProperty
-					class="grid auto-cols-(--ew-carousel-card-width) grid-flow-col gap-5 [--row:1] sm:gap-7"
+					class="grid auto-cols-(--ew-carousel-card-width) grid-flow-col [--row:1] {is_single
+						? 'gap-(--ew-carousel-gap) [&>[data-type=node]]:snap-center'
+						: 'gap-5 sm:gap-7'}"
 					{path}
 				/>
 			</div>
 		</div>
-		<!-- Compact carousels overlay their arrows inside the page gutter, aligned with the content,
-		only toward more items, so they never take layout space. -->
-		{#if is_compact}
+		<!-- Compact carousels overlay their arrows inside the page gutter, aligned with the content, and
+		single-slide ones centered on the stripes where neighbors peek in (2.25rem is the arrow
+		size), only toward more items, so they never take layout space. -->
+		{#if has_overlay_arrows}
 			<div contenteditable="false">
 				{#if can_go_previous}
 					{@render arrow(
 						-1,
 						true,
-						'absolute top-1/2 left-(--ew-carousel-gutter) size-9 -translate-y-1/2 shadow-sm'
+						'absolute top-1/2 left-(--ew-carousel-arrow-inset) size-9 -translate-y-1/2 shadow-sm'
 					)}
 				{/if}
 				{#if can_go_next}
 					{@render arrow(
 						1,
 						true,
-						'absolute top-1/2 right-(--ew-carousel-gutter) size-9 -translate-y-1/2 shadow-sm'
+						'absolute top-1/2 right-(--ew-carousel-arrow-inset) size-9 -translate-y-1/2 shadow-sm'
 					)}
 				{/if}
 			</div>
 		{/if}
 	</div>
-	{#if !is_compact && (can_go_previous || can_go_next)}
+	{#if !has_overlay_arrows && (can_go_previous || can_go_next)}
 		<div class="mx-auto flex max-w-7xl justify-end gap-3 px-5 pt-5 sm:px-7" contenteditable="false">
 			{@render arrow(-1, can_go_previous)}
 			{@render arrow(1, can_go_next)}
