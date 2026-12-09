@@ -20,6 +20,7 @@ import {
 import type {
 	DocumentNode,
 	DocumentPath,
+	NodeArray,
 	NodeSelection,
 	Text,
 	Transaction,
@@ -316,6 +317,18 @@ export const document_config = {
 	system_components: {
 		overlays: Overlays,
 		auth_dialog: AuthDialog
+	},
+	// Gaps where a section starts or ends get a class for each, so Section.svelte can mark the boundary
+	node_gap_class(path: DocumentPath, offset: number, session: Session) {
+		const sections = (session.get<NodeArray>(path).marks ?? []).filter(
+			(mark) => session.get(mark.node_id)?.type === 'section'
+		);
+		return [
+			sections.some((mark) => mark.start_offset === offset) && 'ew-section-start',
+			sections.some((mark) => mark.end_offset === offset) && 'ew-section-end'
+		]
+			.filter(Boolean)
+			.join(' ');
 	},
 	// Registry of components for each node type
 	node_components: {

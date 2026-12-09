@@ -301,3 +301,13 @@
 		{/if}
 	</div>
 </Node>
+
+<style>
+	/* The page body's gap lines and caret stop 0.5rem short of the screen edges, right where the 8px
+	corners of a selected block end, so the corners run on into the dashed line and leave the section
+	bracket ends uncovered. Gaps inside blocks keep Svedit's small inset, so they line up with the
+	content. */
+	:global(.body-node-array > .gap-marker) {
+		--node-caret-marker-inset: 0.5rem;
+	}
+</style>
