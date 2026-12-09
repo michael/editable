@@ -77,9 +77,33 @@
 		svedit.session.apply(tr, { batch: true });
 	}
 
-	function handle_wheel(e) {
+	// The controls are an overlay outside the media's own ancestors, so the page still scrolls
+	// vertically beneath them, but a horizontal scroll, such as through a carousel, would get stuck.
+	// Pass it on to the nearest horizontally scrolling element beneath the pointer.
+	function scroll_beneath(e: WheelEvent) {
+		// Trackpads drift sideways while scrolling vertically, so only a mostly horizontal scroll counts.
+		const delta_x = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.shiftKey ? e.deltaY : 0;
+		if (!delta_x || !controls_ref) return;
+		controls_ref.style.pointerEvents = 'none';
+		let element = document.elementFromPoint(e.clientX, e.clientY);
+		controls_ref.style.pointerEvents = '';
+		while (
+			element &&
+			!(
+				element.scrollWidth > element.clientWidth &&
+				/auto|scroll/.test(getComputedStyle(element).overflowX)
+			)
+		) {
+			element = element.parentElement;
+		}
+		if (!element) return;
+		e.preventDefault();
+		element.scrollBy({ left: delta_x, behavior: 'instant' });
+	}
+
+	function handle_wheel(e: WheelEvent) {
 		// Only zoom when meta (Cmd) or ctrl key is held, otherwise let the page scroll
-		if (!e.metaKey && !e.ctrlKey) return;
+		if (!e.metaKey && !e.ctrlKey) return scroll_beneath(e);
 		e.preventDefault();
 		const zoom_delta = e.deltaY < 0 ? ZOOM_STEP : -ZOOM_STEP;
 
