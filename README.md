@@ -538,8 +538,8 @@ accordion_item {
 	body: [rich content without headings or eyebrows]
 }
 
-feature { layout: image-right | image-left | outlined-image-right | outlined-image-left, href, target, media: image | video, body: [rich content] }
-double_feature { layout: plain | outlined, start: double_feature_item, end: double_feature_item }
+feature { layout: image-right | image-left | outlined-image-right | outlined-image-left | boxed-image-right | boxed-image-left, href, target, media: image | video, body: [rich content] }
+double_feature { layout: plain | outlined | boxed, start: double_feature_item, end: double_feature_item }
 double_feature_item { href, target, media: image | video, body: [rich content] }
 
 button_group { layout: tight | regular | loose, buttons: [button | media_button] }

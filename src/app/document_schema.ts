@@ -827,7 +827,14 @@ export const document_schema = define_document_schema({
 		properties: {
 			layout: {
 				type: 'string',
-				values: ['image-right', 'image-left', 'outlined-image-right', 'outlined-image-left'],
+				values: [
+					'image-right',
+					'image-left',
+					'outlined-image-right',
+					'outlined-image-left',
+					'boxed-image-right',
+					'boxed-image-left'
+				],
 				default: 'image-right'
 			},
 			href: { type: 'string' },
@@ -848,7 +855,7 @@ export const document_schema = define_document_schema({
 	double_feature: {
 		kind: 'block',
 		properties: {
-			layout: { type: 'string', values: ['plain', 'outlined'], default: 'plain' },
+			layout: { type: 'string', values: ['plain', 'outlined', 'boxed'], default: 'plain' },
 			start: {
 				type: 'node',
 				node_types: ['double_feature_item'],
