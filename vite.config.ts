@@ -16,9 +16,10 @@ export default defineConfig({
 			experimental: {
 				remoteFunctions: true
 			},
-			// alias: {
-			// 	svedit: '../svedit/src/lib/index.ts'
-			// },
+			// Use the local svedit-next checkout
+			alias: {
+				svedit: '../svedit/packages/svelte/src/lib/index.ts'
+			},
 			compilerOptions: {
 				experimental: {
 					async: true

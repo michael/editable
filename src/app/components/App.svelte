@@ -757,7 +757,7 @@
 
 	// Only blocks of the page's body, at any depth, can be linked to. The banner, nav, and footer
 	// are shared by every page, so a name there would have to be unique across all of them.
-	function get_selected_block(current_session: AppSession) {
+	function get_selected_block(current_session: Command['context']['session']) {
 		const selection = current_session.selection;
 		if (selection?.type !== 'node' || selection.anchor_offset === selection.focus_offset)
 			return null;
