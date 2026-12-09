@@ -79,8 +79,9 @@
 			<div
 				class={[
 					// Slides always fill their frame, whatever each image's fit, so the neighbors peek in.
+					// They are square on phones and widen to 16:9 from md.
 					is_carousel
-						? '**:[.image-wrapper]:aspect-video **:[img,video]:object-cover!'
+						? '**:[.image-wrapper]:aspect-square md:**:[.image-wrapper]:aspect-video **:[img,video]:object-cover!'
 						: 'px-5 sm:px-7',
 					padding_top_generous ? 'pt-block-generous' : 'pt-block-compact',
 					padding_bottom_generous ? 'pb-block-generous' : 'pb-block-compact'
