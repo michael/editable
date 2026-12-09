@@ -106,7 +106,7 @@ side pads out the rest of the wider gap that text columns get. -->
 				]}
 				use:reveal
 			>
-				<div class="flex flex-col justify-center p-6 sm:p-10 lg:p-14">{@render body()}</div>
+				<div class="flex flex-col justify-center p-6 sm:p-10 lg:p-15">{@render body()}</div>
 				<svelte:element
 					this={render_as_link ? 'a' : 'div'}
 					href={render_as_link ? node.href : undefined}

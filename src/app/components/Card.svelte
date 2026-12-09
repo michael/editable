@@ -47,7 +47,7 @@ so frames in a row share one height. -->
 	>
 		{@render media()}
 	</div>
-	<div class={outlined || boxed ? 'p-6 sm:p-8' : 'pt-4'}>
+	<div class={outlined || boxed ? 'p-6 sm:p-8' : 'pt-5 sm:pt-6'}>
 		<div
 			class={[
 				'display-5',

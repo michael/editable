@@ -556,17 +556,17 @@
 							<tbody
 								><tr class="border-t border-(--stroke)"
 									><th scope="row" class="py-3 pr-6 text-left font-normal">Below 640px</th><td
-										class="py-3 pr-6">4rem · 64px</td
+										class="py-3 pr-6">3.5rem · 56px</td
 									><td class="py-3">1.5rem · 24px</td></tr
 								>
 								<tr class="border-t border-(--stroke)"
 									><th scope="row" class="py-3 pr-6 text-left font-normal">640px to 1023px</th><td
-										class="py-3 pr-6">6rem · 96px</td
+										class="py-3 pr-6">5.25rem · 84px</td
 									><td class="py-3">1.5rem · 24px</td></tr
 								>
 								<tr class="border-t border-(--stroke)"
 									><th scope="row" class="py-3 pr-6 text-left font-normal">1024px and above</th><td
-										class="py-3 pr-6">8rem · 128px</td
+										class="py-3 pr-6">7rem · 112px</td
 									><td class="py-3">2rem · 32px</td></tr
 								></tbody
 							>
@@ -575,8 +575,8 @@
 					<p class="max-w-prose body-sm text-(--muted-foreground)">
 						Pixel equivalents assume the default 16px root font size. Adjacent padding adds up: two
 						compact edges create a 48px gap, 64px from 1024px, always wider than the gap between
-						elements inside a block. Two generous edges create a gap of 128px on phones, 192px from
-						640px, and 256px from 1024px. Only the rows of a plain prose grid sit further apart than
+						elements inside a block. Two generous edges create a gap of 112px on phones, 168px from
+						640px, and 224px from 1024px. Only the rows of a plain prose grid sit further apart than
 						two compact edges: with nothing but whitespace between their items, they are 96px apart,
 						128px from 1024px.
 					</p>
@@ -593,7 +593,7 @@
 						<div class="border border-(--stroke)">
 							<div>
 								<div
-									class="flex h-16 items-center justify-center bg-(--muted) text-xs leading-4 text-(--muted-foreground) sm:h-24 lg:h-32"
+									class="flex h-14 items-center justify-center bg-(--muted) text-xs leading-4 text-(--muted-foreground) sm:h-21 lg:h-28"
 								>
 									Generous
 								</div>
@@ -601,7 +601,7 @@
 									<p class="body-base">Independent content</p>
 								</div>
 								<div
-									class="flex h-16 items-center justify-center bg-(--muted) text-xs leading-4 text-(--muted-foreground) sm:h-24 lg:h-32"
+									class="flex h-14 items-center justify-center bg-(--muted) text-xs leading-4 text-(--muted-foreground) sm:h-21 lg:h-28"
 								>
 									Generous
 								</div>
@@ -613,7 +613,7 @@
 						<div class="divide-y divide-(--stroke) border border-(--stroke)">
 							<div>
 								<div
-									class="flex h-16 items-center justify-center bg-(--muted) text-xs leading-4 text-(--muted-foreground) sm:h-24 lg:h-32"
+									class="flex h-14 items-center justify-center bg-(--muted) text-xs leading-4 text-(--muted-foreground) sm:h-21 lg:h-28"
 								>
 									Generous
 								</div>
@@ -651,7 +651,7 @@
 									<p class="body-base">Last block</p>
 								</div>
 								<div
-									class="flex h-16 items-center justify-center bg-(--muted) text-xs leading-4 text-(--muted-foreground) sm:h-24 lg:h-32"
+									class="flex h-14 items-center justify-center bg-(--muted) text-xs leading-4 text-(--muted-foreground) sm:h-21 lg:h-28"
 								>
 									Generous
 								</div>
@@ -982,7 +982,7 @@
 									<path d="M0 300V250L125 105L240 245L300 175L400 280V300Z" />
 								</svg>
 							</div>
-							<div class="pt-4">
+							<div class="pt-5 sm:pt-6">
 								<h4
 									class="display-5 underline decoration-[color-mix(in_oklab,currentColor_30%,transparent)] decoration-[0.0625em] underline-offset-[0.15em] transition-colors group-hover/card:decoration-current group-active/card:decoration-current"
 								>

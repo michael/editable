@@ -19,8 +19,7 @@
 feature, or below it on phones. The media frame has a fixed aspect ratio, so both bodies start at
 the same height and the lines below the media meet. In the boxed layout, each feature is a separate
 box filled with the muted color, with its media running edge to edge at the top. Framed features pad
-their text a step more than framed cards, as they are wider, and reach the grid gap on large
-screens. -->
+their text generously, so they stay airy next to the smaller framed cards. -->
 <Node
 	class="ew-double-feature-item min-w-0 {outlined && is_end
 		? 'border-(--stroke) max-md:border-t md:border-s'
@@ -40,7 +39,7 @@ screens. -->
 	</svelte:element>
 	<NodeArrayProperty
 		class="ew-double-feature-body flex flex-col gap-5 sm:gap-7 {outlined || boxed
-			? 'p-6 sm:p-8 lg:p-10'
+			? 'p-6 sm:p-10 lg:p-15'
 			: 'pt-6 sm:pt-8'}"
 		path={[...path, 'body']}
 	/>
