@@ -78,12 +78,15 @@
 	}
 
 	// The controls are an overlay outside the media's own ancestors, so the page still scrolls
-	// vertically beneath them, but a horizontal scroll or swipe, such as through a carousel, would
-	// get stuck. Pass it on to the nearest horizontally scrolling element beneath the pointer.
-	function scroller_beneath(client_x: number, client_y: number) {
-		if (!controls_ref) return null;
+	// vertically beneath them, but a horizontal scroll, such as through a carousel, would get stuck.
+	// Pass it on to the nearest horizontally scrolling element beneath the pointer. Touch screens
+	// need none of this, as touches go through the controls.
+	function scroll_beneath(e: WheelEvent) {
+		// Trackpads drift sideways while scrolling vertically, so only a mostly horizontal scroll counts.
+		const delta_x = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.shiftKey ? e.deltaY : 0;
+		if (!delta_x || !controls_ref) return;
 		controls_ref.style.pointerEvents = 'none';
-		let element = document.elementFromPoint(client_x, client_y);
+		let element = document.elementFromPoint(e.clientX, e.clientY);
 		controls_ref.style.pointerEvents = '';
 		while (
 			element &&
@@ -94,38 +97,9 @@
 		) {
 			element = element.parentElement;
 		}
-		return element;
-	}
-
-	function scroll_beneath(e: WheelEvent) {
-		// Trackpads drift sideways while scrolling vertically, so only a mostly horizontal scroll counts.
-		const delta_x = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.shiftKey ? e.deltaY : 0;
-		const scroller = delta_x ? scroller_beneath(e.clientX, e.clientY) : null;
-		if (!scroller) return;
+		if (!element) return;
 		e.preventDefault();
-		scroller.scrollBy({ left: delta_x, behavior: 'instant' });
-	}
-
-	// Swipes that don't hold to pan scroll the element beneath along with the finger.
-	let swipe_scroller: Element | null = null;
-	let swipe_x = 0;
-	let swipe_y = 0;
-
-	function handle_touch_start(e: TouchEvent) {
-		const touch = e.touches[0];
-		swipe_scroller = e.touches.length === 1 ? scroller_beneath(touch.clientX, touch.clientY) : null;
-		swipe_x = touch.clientX;
-		swipe_y = touch.clientY;
-	}
-
-	function handle_touch_move(e: TouchEvent) {
-		const touch = e.touches[0];
-		const delta_x = touch.clientX - swipe_x;
-		const delta_y = touch.clientY - swipe_y;
-		swipe_x = touch.clientX;
-		swipe_y = touch.clientY;
-		if (!swipe_scroller || is_panning || Math.abs(delta_x) <= Math.abs(delta_y)) return;
-		swipe_scroller.scrollBy({ left: -delta_x, behavior: 'instant' });
+		element.scrollBy({ left: delta_x, behavior: 'instant' });
 	}
 
 	function handle_wheel(e: WheelEvent) {
@@ -154,11 +128,9 @@
 		if (!svedit.canvas_focused) svedit.focus_canvas();
 	}
 
-	let is_panning = false;
 	const pan_drag = touch_drag({
 		should_start: () => can_pan,
 		on_down(client_x, client_y) {
-			is_panning = true;
 			last_x = client_x;
 			last_y = client_y;
 		},
@@ -166,9 +138,7 @@
 			if (!can_pan) return;
 			apply_pan_delta(client_x, client_y);
 		},
-		on_up() {
-			is_panning = false;
-		}
+		touch_through: true
 	});
 </script>
 
@@ -182,8 +152,6 @@
 		onpointerdowncapture={handle_pointer_down}
 		ondblclick={handle_double_click}
 		onwheel={handle_wheel}
-		ontouchstart={handle_touch_start}
-		ontouchmove={handle_touch_move}
 		{@attach pan_drag}
 		role="button"
 		tabindex="0"
@@ -206,11 +174,16 @@
 		right: anchor(right);
 
 		pointer-events: auto;
-		/* Horizontal swipes are passed on to the scroller beneath, so the browser must not pan the
-		page sideways at the same time. */
-		touch-action: pan-y pinch-zoom;
 		cursor: grab;
 		z-index: 10;
+	}
+
+	/* Touches go through to the media beneath, so swipes scroll natively. Holding still on the
+	media pans it, which touch_drag detects on the window. */
+	@media (pointer: coarse) {
+		.media-controls {
+			pointer-events: none;
+		}
 	}
 
 	.media-controls:global(.dragging) {
