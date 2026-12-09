@@ -130,7 +130,7 @@
 				<!-- Single slides snap to the center, so the first and last fill the content to its edge. -->
 				<NodeArrayProperty
 					class="grid auto-cols-(--ew-carousel-card-width) grid-flow-col [--row:1] {is_single
-						? 'gap-(--ew-carousel-gap) [&>[data-type=node]]:snap-center'
+						? 'gap-(--ew-carousel-gap) *:data-[type=node]:snap-center'
 						: 'gap-5 sm:gap-7'}"
 					{path}
 				/>

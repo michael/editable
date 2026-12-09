@@ -102,6 +102,7 @@
 			target={node.target}
 			editable={svedit.editable}
 			outlined={layout.startsWith('outlined')}
+			boxed={layout.startsWith('boxed')}
 		>
 			{#snippet media()}
 				<MediaProperty path={[...path, 'media']} />

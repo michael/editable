@@ -949,7 +949,7 @@
 						underline the title and make the whole card clickable. Use a div and omit the underline
 						for an unlinked card. Keyboard focus uses a 2px editing-color outline with a 2px offset;
 						scroll containers use an inset outline to prevent clipping. The outlined variant frames
-						media and text in one border.
+						media and text in one border; the boxed variant fills them with the muted color.
 					</p>
 				</div>
 				<div class="grid max-w-3xl gap-10 sm:grid-cols-2 sm:gap-8">
@@ -991,6 +991,37 @@
 							class="ew-card group/card block min-w-0 overflow-hidden rounded-(--image-border-radius) border border-(--stroke) bg-(--background) outline-2 outline-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing)"
 						>
 							<div class="aspect-4/3 overflow-hidden border-b border-(--stroke) bg-(--muted)">
+								<svg
+									class="h-full w-full text-(--stroke)"
+									viewBox="0 0 400 300"
+									fill="currentColor"
+									aria-hidden="true"
+								>
+									<circle cx="285" cy="85" r="28" />
+									<path d="M0 300V250L125 105L240 245L300 175L400 280V300Z" />
+								</svg>
+							</div>
+							<div class="p-5 sm:p-6">
+								<h4
+									class="display-5 underline decoration-[color-mix(in_oklab,currentColor_30%,transparent)] decoration-[0.0625em] underline-offset-[0.15em] transition-colors group-hover/card:decoration-current group-active/card:decoration-current"
+								>
+									Card title
+								</h4>
+								<p class="pt-1 body-base text-(--muted-foreground)">
+									An optional description adds context below the title.
+								</p>
+							</div>
+						</a>
+					</div>
+
+					<div id="card-boxed" class="min-w-0 space-y-4">
+						<h3 class="text-sm text-(--muted-foreground)">Boxed</h3>
+						<!-- The muted color with the image radius frames media and text, without lines. ew-muted-surface swaps background and muted for its children. The media runs edge to edge at the top, and the text sits in padding. In a grid, add h-full so frames in a row share one height. -->
+						<a
+							href="#card"
+							class="ew-card group/card ew-muted-surface block min-w-0 overflow-hidden rounded-(--image-border-radius) outline-2 outline-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing)"
+						>
+							<div class="aspect-4/3 overflow-hidden bg-(--muted)">
 								<svg
 									class="h-full w-full text-(--stroke)"
 									viewBox="0 0 400 300"
