@@ -7,6 +7,7 @@ minimumReleaseAgeExclude:
   - svedit
   - svelte@5.58.0
   - esrap@2.4.2
+  - '@svedit/core@0.16.2'
 
 # Tailwind pins a parser that warns about the standard ::highlight() selector.
 overrides:
