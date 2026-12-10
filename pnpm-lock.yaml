@@ -275,8 +275,8 @@ importers:
         specifier: ^1.6.9
         version: 1.6.9
       svedit:
-        specifier: ^0.16.0
-        version: 0.16.0(svelte@5.58.0(@typescript-eslint/types@8.73.0))
+        specifier: ^0.16.1
+        version: 0.16.1(svelte@5.58.0(@typescript-eslint/types@8.73.0))
       valibot:
         specifier: ^1.5.0
         version: 1.5.0(typescript@6.0.3)
@@ -598,8 +598,8 @@ packages:
   '@standard-schema/spec@1.1.0':
     resolution: {integrity: sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==}
 
-  '@svedit/core@0.16.0':
-    resolution: {integrity: sha512-+eskADeBmu5guuMEP9YnMcmz+nNevSxvoZgYxboqz8FMXE6nJwgi5nDjrz2gqYrLT2mYcrziowE10AvwPlDGyA==}
+  '@svedit/core@0.16.1':
+    resolution: {integrity: sha512-gpslmQQ5Cn4W1HVo0rZLw9DgeitJowt8aXs3U2U7qwSkpgTxGNj66/2q233JrIhKKtR/JjYdMrq1jNfoinSPUA==}
 
   '@sveltejs/acorn-typescript@1.0.13':
     resolution: {integrity: sha512-wgKggnhZVL9Bfx1OaKKTrYY9BFRk6C8UAkQNUcIv1+llzYrIqy+RZm5HPKzn0NpEBvTVhTqB4kQyllZywsRBRQ==}
@@ -1762,8 +1762,8 @@ packages:
   std-env@4.3.0:
     resolution: {integrity: sha512-OtU/EgQ1kIm5KwqQpBC6ZEMXrZRui11w8zgfTWp8cdO9B8OaPsbA8bTHO2P+HNo1VlUTGMVBwPhydu6poeXiag==}
 
-  svedit@0.16.0:
-    resolution: {integrity: sha512-N8swBQGCeZfpvY4s4+tXqAtTn3Q4z2+XGEERbQJskrEDkiBRqkrkwe0sFYiEn2X7N0vez9xDJ1OCsJV8BEG8lA==}
+  svedit@0.16.1:
+    resolution: {integrity: sha512-aIGigGbC4jFmfDUL0DsVJf1Eg9I5OEvC8AZjdRhKf0+KfRsRoQmG6ZrAWen501/YikuK4U0Rg7m0Tig0/Kn7tg==}
     peerDependencies:
       svelte: ^5.58.0
 
@@ -2175,7 +2175,7 @@ snapshots:
 
   '@standard-schema/spec@1.1.0': {}
 
-  '@svedit/core@0.16.0': {}
+  '@svedit/core@0.16.1': {}
 
   '@sveltejs/acorn-typescript@1.0.13(acorn@8.19.0)':
     dependencies:
@@ -3221,9 +3221,9 @@ snapshots:
 
   std-env@4.3.0: {}
 
-  svedit@0.16.0(svelte@5.58.0(@typescript-eslint/types@8.73.0)):
+  svedit@0.16.1(svelte@5.58.0(@typescript-eslint/types@8.73.0)):
     dependencies:
-      '@svedit/core': 0.16.0
+      '@svedit/core': 0.16.1
       svelte: 5.58.0(@typescript-eslint/types@8.73.0)
 
   svelte-check@4.7.8(picomatch@4.0.7)(svelte@5.58.0(@typescript-eslint/types@8.73.0))(typescript@6.0.3):
