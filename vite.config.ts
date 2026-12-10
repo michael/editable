@@ -3,8 +3,20 @@ import adapter from '@sveltejs/adapter-node';
 import tailwindcss from '@tailwindcss/vite';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vite';
+import { resolve } from 'node:path';
+
+// `SVEDIT_ROOT=../svedit pnpm dev` uses the source of the Svedit checkout at that path, so changes
+// there show up live. Otherwise Svedit comes from npm.
+const svedit_root = process.env.SVEDIT_ROOT;
+const svedit_alias = svedit_root
+	? {
+			svedit: resolve(svedit_root, 'packages/svelte/src/lib/index.ts'),
+			'@svedit/core': resolve(svedit_root, 'packages/core/src/lib/index.ts')
+		}
+	: {};
 
 export default defineConfig({
+	resolve: { alias: svedit_alias },
 	plugins: [
 		tailwindcss(),
 		sveltekit({
@@ -16,9 +28,6 @@ export default defineConfig({
 			experimental: {
 				remoteFunctions: true
 			},
-			// alias: {
-			// 	svedit: '../svedit/src/lib/index.ts'
-			// },
 			compilerOptions: {
 				experimental: {
 					async: true
