@@ -1,26 +1,44 @@
 // Renders the site to static files with the server from `pnpm build:renderer`, and writes those that
-// changed since the last run to a folder. It needs no build tools, so it also runs in production.
+// changed since the last run. It needs no build tools, so it also runs in production.
 //
-// Usage: ORIGIN="https://example.com" node scripts/render-static.js [folder]
+//   node scripts/render-static.js [folder]   writes to a folder, build-static unless given
+//   node scripts/render-static.js --s3       publishes to the bucket named by PUBLISH_BUCKET_NAME
 
 import { createHash } from 'node:crypto';
-import { createReadStream, createWriteStream, rmSync } from 'node:fs';
-import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { createReadStream, existsSync, rmSync } from 'node:fs';
+import { copyFile, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, extname, join, resolve } from 'node:path';
 import { Readable } from 'node:stream';
-import { pipeline } from 'node:stream/promises';
 import { pathToFileURL } from 'node:url';
 
 // Editable's own routes that need a server.
 const SERVER_ROUTES = new Set(['api', 'design-system', 'login', 'mcp', 'new', 'oauth']);
+const MANIFEST = '.published.json';
+const HTML = 'text/html; charset=utf-8';
 
-const out = resolve(process.argv[2] ?? 'build-static');
-const manifest_file = join(out, '.published.json');
-const renderer = resolve('build-renderer');
+const to_s3 = process.argv[2] === '--s3';
+if (to_s3) {
+	const { env } = process;
+	if (env.PUBLISH_BUCKET_NAME === env.BUCKET_NAME)
+		throw new Error('PUBLISH_BUCKET_NAME must not be the backup bucket, whose files are private.');
+	// This process serves the published site and only knows its bucket, never the one for backups.
+	delete env.EDITABLE_DEPLOYED;
+	env.ORIGIN = env.PUBLISH_ORIGIN;
+	env.BUCKET_NAME = env.PUBLISH_BUCKET_NAME;
+	env.AWS_ENDPOINT_URL_S3 = env.PUBLISH_ENDPOINT_URL_S3 ?? '';
+	env.AWS_REGION = env.PUBLISH_REGION ?? '';
+	env.AWS_ACCESS_KEY_ID = env.PUBLISH_ACCESS_KEY_ID;
+	env.AWS_SECRET_ACCESS_KEY = env.PUBLISH_SECRET_ACCESS_KEY;
+}
+delete process.env.DEMO_MODE;
+
 const origin = new URL(process.env.ORIGIN ?? '').origin;
-
-const { server, app_path } = await import(pathToFileURL(join(renderer, 'adapter-node.js')).href);
+const renderer = resolve('build-renderer');
+if (!existsSync(renderer)) throw new Error('Run `pnpm build:renderer` first.');
+const { server, app_path, mime_types } = await import(
+	pathToFileURL(join(renderer, 'adapter-node.js')).href
+);
 await server.init({
 	env: process.env,
 	read: (file) => Readable.toWeb(createReadStream(join(renderer, 'server', file)))
@@ -29,45 +47,84 @@ await server.init({
 const fetch_path = (path) =>
 	server.respond(new Request(origin + path), { getClientAddress: () => '127.0.0.1' });
 
+function folder_target(folder) {
+	return {
+		read_manifest: async () =>
+			JSON.parse(await readFile(join(folder, MANIFEST), 'utf8').catch(() => '{}')),
+		async put(file, path) {
+			const target = join(folder, file);
+			await mkdir(dirname(target), { recursive: true });
+			await copyFile(path, target);
+		},
+		remove: (file) => rm(join(folder, file), { force: true })
+	};
+}
+
+async function s3_target() {
+	const { delete_object, get_object, list_keys, put_file } =
+		await import('../src/lib/server/s3.ts');
+	// S3 serves an object at its exact name, so the page at /about is named "about".
+	const key = (file) =>
+		file === 'index.html' || file === '404.html' ? file : file.replace(/\.html$/, '');
+	return {
+		read_manifest: async () =>
+			(await list_keys(MANIFEST)).length ? JSON.parse(String(await get_object(MANIFEST))) : {},
+		put(file, path, type, immutable) {
+			return put_file(key(file), path, {
+				'Content-Type': type,
+				// A CDN may keep pages for a minute, so publishing needs no cache to be cleared.
+				'Cache-Control': immutable
+					? 'public, max-age=31536000, immutable'
+					: 'public, max-age=0, s-maxage=60, must-revalidate'
+			});
+		},
+		remove: (file) => delete_object(key(file))
+	};
+}
+
+const target = to_s3
+	? await s3_target()
+	: folder_target(resolve(process.argv[2] ?? 'build-static'));
+
 /** The hash of every file published last time, by its path. */
-const previous = JSON.parse(await readFile(manifest_file, 'utf8').catch(() => '{}'));
+const previous = await target.read_manifest();
 const current = {};
-const written = [];
 
-async function write(file, body) {
-	const target = join(out, file);
-	await mkdir(dirname(target), { recursive: true });
-	await pipeline(body, createWriteStream(target));
-	written.push(file);
-}
-
-/** Files named by their content never change, so they are written once. */
-async function publish_immutable(file, open) {
+// Files named by their content never change, so they are written once. Each is opened, with its type,
+// only once it is written.
+const new_immutable = new Map();
+function publish_immutable(file, open) {
 	current[file] = 'immutable';
-	if (!previous[file]) await write(file, await open());
+	if (!previous[file]) new_immutable.set(file, open);
 }
 
-// Changed pages wait on disk until everything has rendered, since a large site would fill the memory.
+// Other files wait on disk until everything has rendered, since a large site would fill the memory.
 const staging = await mkdtemp(join(tmpdir(), 'editable-publish-'));
 process.on('exit', () => rmSync(staging, { recursive: true, force: true }));
-const changed = [];
+let staged_count = 0;
+async function stage(body) {
+	const path = join(staging, String(staged_count++));
+	await writeFile(path, body);
+	return path;
+}
 
-async function publish(file, body) {
+const changed = new Map();
+async function publish(file, body, type) {
 	current[file] = createHash('sha256').update(body).digest('hex');
-	if (current[file] === previous[file]) return;
-	await writeFile(join(staging, String(changed.length)), body);
-	changed.push(file);
+	if (current[file] !== previous[file]) changed.set(file, { path: await stage(body), type });
 }
 
 // The scripts, styles, and files in static/.
+const type_of = (response) => response.headers.get('content-type');
 const client = join(renderer, 'client');
 for (const entry of await readdir(client, { recursive: true, withFileTypes: true })) {
 	if (!entry.isFile() || entry.name === '.DS_Store') continue;
 	const path = join(entry.parentPath, entry.name);
 	const file = path.slice(client.length + 1);
+	const type = mime_types[extname(file)] ?? 'application/octet-stream';
 	if (file.startsWith(`${app_path}/immutable/`))
-		await publish_immutable(file, () => createReadStream(path));
-	else await publish(file, await readFile(path));
+		publish_immutable(file, () => ({ body: createReadStream(path), type }));
+	else await publish(file, await readFile(path), type);
 }
 
 // Every page, and what they link to.
@@ -82,17 +139,21 @@ function enqueue_links(html) {
 	for (const value of [...values, ...srcsets]) {
 		if (!value.startsWith('/') && !value.startsWith(`${origin}/`)) continue;
 		const { origin: link_origin, pathname } = new URL(value.replaceAll('&amp;', '&'), origin);
-		const root = pathname.split('/')[1];
 		if (link_origin !== origin || pathname.startsWith(`/${app_path}/`)) continue;
-		if (SERVER_ROUTES.has(root)) continue;
+		if (SERVER_ROUTES.has(pathname.split('/')[1])) continue;
 		if (!current[pathname.slice(1)]) queue.add(pathname);
 	}
 }
 
 for (const path of queue) {
 	const file = decodeURIComponent(path.slice(1));
-	if (path.startsWith('/assets/') && previous[file]) {
-		current[file] = previous[file];
+	if (path.startsWith('/assets/')) {
+		publish_immutable(file, async () => {
+			const response = await fetch_path(path);
+			return response.ok
+				? { body: Readable.fromWeb(response.body), type: type_of(response) }
+				: null;
+		});
 		continue;
 	}
 	const response = await fetch_path(path);
@@ -101,43 +162,56 @@ for (const path of queue) {
 
 	if (response.status >= 300 && response.status < 400) {
 		const { href } = new URL(response.headers.get('location'), origin + path);
-		const target = href.replace(origin, '').replaceAll('&', '&amp;').replaceAll('"', '&quot;');
-		await publish(html_file, `<meta http-equiv="refresh" content="0;url=${target}">`);
+		const location = href.replace(origin, '').replaceAll('&', '&amp;').replaceAll('"', '&quot;');
+		await publish(html_file, `<meta http-equiv="refresh" content="0;url=${location}">`, HTML);
 	} else if (!response.ok && !is_not_found_page) {
 		// Content may hold broken links. Anything else must not replace a working site.
 		if (response.status !== 404) throw new Error(`${path} failed with ${response.status}`);
 		console.warn(`Not found, but linked: ${path}`);
-	} else if (path.startsWith('/assets/')) {
-		await publish_immutable(file, () => Readable.fromWeb(response.body));
-	} else if (response.headers.get('content-type')?.startsWith('text/html')) {
+	} else if (type_of(response)?.startsWith('text/html')) {
 		const html = await response.text();
-		await publish(html_file, html);
+		await publish(html_file, html, HTML);
 		enqueue_links(html);
 		if (is_not_found_page) continue;
 		const data_path = `${path === '/' ? '' : path}/__data.json`;
 		const data = await fetch_path(data_path);
-		if (data.ok) await publish(data_path.slice(1), await data.text());
+		if (data.ok) await publish(data_path.slice(1), await data.text(), type_of(data));
 	} else {
-		await publish(file, Buffer.from(await response.arrayBuffer()));
+		await publish(file, Buffer.from(await response.arrayBuffer()), type_of(response));
 	}
 }
 
-// Everything pages use is in place by now, so the published site is never missing a file.
-for (const [index, file] of changed.entries())
-	await write(file, createReadStream(join(staging, String(index))));
+/** Do the work for every item, eight at a time. */
+async function each(items, work) {
+	const iterator = items[Symbol.iterator]();
+	const worker = async () => {
+		for (let next = iterator.next(); !next.done; next = iterator.next()) await work(next.value);
+	};
+	await Promise.all(Array.from({ length: 8 }, worker));
+}
+
+// What pages use goes first, so the published site is never missing a file.
+await each(new_immutable, async ([file, open]) => {
+	const source = await open();
+	if (!source) {
+		delete current[file];
+		return console.warn(`Not found, but linked: /${file}`);
+	}
+	const path = await stage(source.body);
+	await target.put(file, path, source.type, true);
+	await rm(path);
+});
+await each(changed, ([file, { path, type }]) => target.put(file, path, type, false));
 
 // Scripts and media stay, since open tabs may still load them.
-const removed = Object.keys(previous).filter((file) => !current[file]);
-for (const file of removed)
-	if (previous[file] === 'immutable') current[file] = 'immutable';
-	else await rm(join(out, file), { force: true });
+const gone = Object.keys(previous).filter((file) => !current[file]);
+const removed = gone.filter((file) => previous[file] !== 'immutable');
+for (const file of gone) if (previous[file] === 'immutable') current[file] = 'immutable';
+await each(removed, (file) => target.remove(file));
 
-await writeFile(manifest_file, JSON.stringify(current));
-const gone = removed.filter((file) => !current[file]);
+await target.put(MANIFEST, await stage(JSON.stringify(current)), 'application/json', false);
 console.log(
-	`${Object.keys(current).length} files, ${written.length} written, ${gone.length} removed, ` +
-		`${Math.round(process.resourceUsage().maxRSS / 1024)} MB`
+	`Published ${Object.keys(current).length} files: ` +
+		`${new_immutable.size + changed.size} written, ${removed.length} removed.`
 );
-for (const file of written.filter((file) => current[file] !== 'immutable'))
-	console.log(`  ${file}`);
 process.exit(0);

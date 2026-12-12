@@ -29,6 +29,7 @@
 	import { tooltip } from '#app/tooltip.js';
 	import { get_connected_app_count } from '#app/api.remote.js';
 	import DisconnectAppsDialog from './DisconnectAppsDialog.svelte';
+	import PublishDialog from './PublishDialog.svelte';
 
 	let { session, app_commands, editable, focus_canvas } = $props();
 
@@ -42,6 +43,7 @@
 	// How many apps are connected over MCP, fetched whenever the menu opens.
 	let connected_app_count = $state(0);
 	let disconnect_dialog_open = $state(false);
+	let publish_dialog_open = $state(false);
 	let is_mac = $state(true);
 
 	export function open_page_menu() {
@@ -511,6 +513,30 @@
 										>
 											<path
 												d="M4.5 19.5L5.25 15.25L15.75 4.75C16.7165 3.7835 18.2835 3.7835 19.25 4.75C20.2165 5.7165 20.2165 7.2835 19.25 8.25L8.75 18.75L4.5 19.5ZM14 6.5L17.5 10"
+												stroke="currentColor"
+												stroke-linecap="round"
+												stroke-linejoin="round"
+											/>
+										</svg>
+									</button>
+								{/if}
+
+								{#if page.data.publish_origin}
+									<button
+										class="{tw_toolbar_btn} {tw_toolbar_btn_hover}"
+										onclick={() => (publish_dialog_open = true)}
+										use:tooltip={{ label: 'Publish' }}
+										aria-label="Publish"
+									>
+										<svg
+											class="size-6"
+											xmlns="http://www.w3.org/2000/svg"
+											viewBox="0 0 24 24"
+											fill="none"
+											aria-hidden="true"
+										>
+											<path
+												d="M12 15.5V4.5M7.5 9L12 4.5L16.5 9M4.5 14.5V17.5C4.5 18.6046 5.39543 19.5 6.5 19.5H17.5C18.6046 19.5 19.5 18.6046 19.5 17.5V14.5"
 												stroke="currentColor"
 												stroke-linecap="round"
 												stroke-linejoin="round"
@@ -1040,6 +1066,14 @@
 			</div>
 		{/if}
 	</div>
+{/if}
+
+{#if page.data.publish_origin}
+	<PublishDialog
+		origin={page.data.publish_origin}
+		open={publish_dialog_open}
+		onclose={() => (publish_dialog_open = false)}
+	/>
 {/if}
 
 <DisconnectAppsDialog

@@ -919,6 +919,27 @@ RewriteCond %{REQUEST_FILENAME}.html -f
 RewriteRule ^(.+)$ $1.html [L]
 ```
 
+#### Publish from the toolbar
+
+With an S3 bucket set up, editors get a **Publish** button in the toolbar. It renders everything saved so far and uploads what changed since the last time. Until then, edits stay on the site you edit. Any S3-compatible storage works; add these next to `ORIGIN`, which stays the URL the site is edited at:
+
+```sh
+PUBLISH_ORIGIN="https://example.com"           # the public URL
+PUBLISH_BUCKET_NAME="example-com"
+PUBLISH_ENDPOINT_URL_S3="https://..."          # not needed on AWS
+PUBLISH_REGION="eu-central-1"                  # or "auto"
+PUBLISH_ACCESS_KEY_ID="..."
+PUBLISH_SECRET_ACCESS_KEY="..."
+```
+
+The button appears once they are set. Use a bucket of its own, never the one for [backups](#automated-backups-optional), because its files are public. The access key has to be allowed to list, read, write, and delete objects.
+
+Pages are stored under their URL, `about` for `/about`, so the storage or the CDN in front of it only has to serve `index.html` at `/` and `404.html` for unknown URLs. On AWS, those are the index and error documents of static website hosting, with CloudFront in front for HTTPS. A CDN that follows the files' cache headers shows changes within a minute.
+
+A server with 256 MB of memory publishes sites of up to a few hundred pages; give it 512 MB if publishing fails on a larger one.
+
+After you deploy changed code, publish once more to bring it to the public site. To try publishing locally, run `pnpm build:renderer` first.
+
 ### Deploy to a VPS (experimental)
 
 Editable runs on any amd64 host with Docker — a DigitalOcean droplet, a Hetzner or Nodion VPS. One command takes a fresh Ubuntu server to a running site with TLS.

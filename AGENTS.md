@@ -65,7 +65,7 @@ Svedit is a Svelte 5 rich content editor built around a graph-based document mod
 
 ## Static builds
 
-`pnpm build:renderer` builds a second server in `build-renderer` with the same routes, node components, and Svedit. `vite.config.ts` only swaps `App.svelte` for `StaticApp.svelte`, which shows the page without the editor around it. `scripts/render-static.js` requests every page from that server and writes the files that changed; it must run in production, so it uses no dev dependencies. `pnpm build:static` does both.
+`pnpm build:renderer` builds a second server in `build-renderer` with the same routes, node components, and Svedit. `vite.config.ts` only swaps `App.svelte` for `StaticApp.svelte`, which shows the page without the editor around it. `scripts/render-static.js` requests every page from that server and writes the files that changed; it must run in production, so it uses no dev dependencies. `pnpm build:static` does both. The Publish button runs the script with `--s3` in a process of its own (`src/app/server_publish.ts`), which knows only the public bucket, never the one for backups.
 
 - Node components support editing, viewing, and static builds at once. Branch on `svedit.editable` and never on the build.
 - `StaticApp.svelte` provides only the part of the app context that viewing needs, and its session has no commands. Use anything else only while editing.

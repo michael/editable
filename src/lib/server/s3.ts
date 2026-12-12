@@ -59,11 +59,15 @@ export async function put_object(key: string, body: Buffer | Uint8Array) {
 /**
  * Stream a file from disk to the bucket without buffering the whole file in memory.
  */
-export async function put_file(key: string, file_path: string) {
+export async function put_file(
+	key: string,
+	file_path: string,
+	headers: Record<string, string> = {}
+) {
 	const body = await openAsBlob(file_path);
 	const res = await aws().fetch(bucket_url(key), {
 		method: 'PUT',
-		headers: { 'Content-Length': String(body.size) },
+		headers: { 'Content-Length': String(body.size), ...headers },
 		body
 	});
 	if (!res.ok) throw new Error(`S3 PUT ${key}: ${res.status} ${await res.text()}`);

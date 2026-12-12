@@ -32,6 +32,7 @@ import type { DocumentNode } from 'svedit';
 import { require_editor } from '#lib/server/auth.js';
 import { get_auth } from './server_auth.js';
 import { count_connected_apps, revoke_all_grants } from '#app/server_oauth.js';
+import { publish_origin, publish_status, start_publishing } from '#app/server_publish.js';
 
 // Whatever the login dialog sends; Editable's own dialog sends the password.
 const log_in_input_schema = v.record(v.string(), v.string());
@@ -91,6 +92,20 @@ export const get_connected_app_count = query(async () => {
 export const disconnect_apps = command(v.void(), async () => {
 	require_editor(getRequestEvent().locals);
 	await revoke_all_grants();
+});
+
+/** Whether the site is being published, and when it last was. */
+export const get_publish_status = query(async () => {
+	require_editor(getRequestEvent().locals);
+	return publish_status();
+});
+
+/** Start publishing the site; get_publish_status tells when it is done. */
+export const publish_site = command(v.void(), async () => {
+	require_editor(getRequestEvent().locals);
+	if (!publish_origin()) error(400, 'Publishing is not set up.');
+	start_publishing();
+	await get_publish_status().refresh();
 });
 
 /**
