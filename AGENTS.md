@@ -63,6 +63,13 @@ Svedit is a Svelte 5 rich content editor built around a graph-based document mod
 - Selection supports text, node, and property selections and maps between the model and the DOM.
 - `Svedit.svelte` manages the editor and selection; `NodeArrayProperty.svelte` renders node sequences; `TextProperty.svelte` renders editable text with marks and annotations.
 
+## Static builds
+
+`pnpm build:static` prerenders the site with the same routes, node components, and Svedit. `vite.config.ts` only swaps `App.svelte` for `StaticApp.svelte`, which shows the page without the editor around it.
+
+- Node components support editing, viewing, and static builds at once. Branch on `svedit.editable` and never on the build.
+- `StaticApp.svelte` provides only the part of the app context that viewing needs, and its session has no commands. Use anything else only while editing.
+
 ## Scrollable editor layouts
 
 - Give wrappers that scroll editable node arrays `relative` positioning, as in `Nav.svelte`. Svedit's absolutely positioned node gaps and markers need a containing block that moves with the scrolling content. Keep the `Node` elements themselves static.

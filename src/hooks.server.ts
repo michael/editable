@@ -3,7 +3,7 @@ import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
 import { site, request_language, type Site } from '#app/server_site.js';
 import { normalize_href, resolve_href } from '#app/document_links.js';
 import { ORIGIN } from '$app/env/private';
-import { dev } from '$app/env';
+import { building, dev } from '$app/env';
 import { get_default_backend } from '#app/services.js';
 import { warn_about_shadowed_pages } from '#app/markdown/shadowed.js';
 import { warn_about_language_slug_collisions } from '#app/server_language_slugs.js';
@@ -11,6 +11,7 @@ import { sign_in_state } from '#app/server_auth.js';
 import { load_home, load_page } from '#app/page_loaders.js';
 import { page_markdown, prefers_markdown } from '#app/page_markdown.js';
 import { absolute_page_url } from '#app/seo.js';
+import { NOT_FOUND_PAGE_ID } from '#app/static_site.js';
 
 // Health checks and internal calls arrive without a forwarded host.
 const internal_hostnames = new Set(['localhost', '127.0.0.1', '::1', '[::1]']);
@@ -103,5 +104,8 @@ export const handle: Handle = async ({ event, resolve }) => {
 		response.headers.set('X-Frame-Options', 'DENY');
 	// Pages answer with Markdown for some Accept headers, so caches keep the two apart.
 	if (is_page) response.headers.append('Vary', 'Accept');
+	// Static builds save only successful responses, so the error page for unknown URLs has to be one.
+	if (building && response.status === 404 && event.params.page_id === NOT_FOUND_PAGE_ID)
+		return new Response(response.body, { headers: response.headers });
 	return response;
 };

@@ -4,6 +4,8 @@ import { EXT_TO_MIME } from '#app/config.js';
 import { asset_exists, backend } from '#app/services.js';
 import type { RequestHandler } from './$types';
 
+export { prerender } from '#app/static_site.js';
+
 // Served assets are user-uploaded content. `nosniff` prevents a payload from
 // being interpreted as a different, executable type. Directly-opened images
 // additionally get `sandbox` so active formats such as SVG cannot run code

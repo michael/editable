@@ -886,6 +886,39 @@ Editable's content-addressed assets send `Cache-Control: public, max-age=3153600
 
 Check response headers: the first asset request may show `CF-Cache-Status: MISS`; later requests should show `HIT`.
 
+### Build a static site (experimental)
+
+Keep editing on one URL and publish the result to another as plain files. The site you edit runs as usual, for example at `edit.example.com`; a command renders its current content into a folder that any static host can serve:
+
+```sh
+ORIGIN="https://example.com" pnpm build:static
+```
+
+The site is written to `build-static`, with `ORIGIN` as its public URL. It reads the content in `data`, so run it where that content is, or after `pnpm data:pull`. It includes every page in every language, redirects from earlier page URLs, the Markdown versions, `sitemap.xml`, `robots.txt`, `llms.txt`, and the media your pages use. The editor is left out, so pages are lighter to load.
+
+Your components need no changes. They render as they do for visitors of the site you edit, where `svedit.editable` is `false`, and stay interactive in the browser. Only what needs a server is missing, such as logging in. A route of your own is included once it exports `prerender` from `#app/static_site.js`.
+
+Page URLs stay the same as on the site you edit. The page at `/about` is the file `about.html`, so the host has to serve it at that URL, and `404.html` for unknown ones. Cloudflare Pages, Netlify, and GitHub Pages do so by themselves. The site has to be at the root of a domain.
+
+On your own nginx, add this to the `server` block:
+
+```nginx
+error_page 404 /404.html;
+location / {
+	try_files $uri $uri.html $uri/index.html =404;
+}
+```
+
+On Apache, put this in an `.htaccess` file next to `index.html`:
+
+```apache
+DirectorySlash Off
+ErrorDocument 404 /404.html
+RewriteEngine On
+RewriteCond %{REQUEST_FILENAME}.html -f
+RewriteRule ^(.+)$ $1.html [L]
+```
+
 ### Deploy to a VPS (experimental)
 
 Editable runs on any amd64 host with Docker — a DigitalOcean droplet, a Hetzner or Nodion VPS. One command takes a fresh Ubuntu server to a running site with TLS.
