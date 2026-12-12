@@ -3,6 +3,9 @@
  * No Node.js imports allowed in this file.
  */
 
+/** Whether this is a static build (`pnpm build:static`). */
+export const STATIC_BUILD = import.meta.env.MODE === 'static';
+
 /** Fixed set of variant widths for responsive images, sorted ascending. */
 export const VARIANT_WIDTHS = [320, 640, 1024, 1536, 2048, 3072, 4096];
 

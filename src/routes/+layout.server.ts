@@ -3,7 +3,11 @@ import { LICENSE_KEY } from '$app/env/private';
 import { get_shared_site_documents } from '#app/page_loaders.js';
 import { extract_site_metadata } from '#app/page_metadata.js';
 import { page_shell } from '#app/page_shell.js';
+import { STATIC_BUILD } from '#app/config.js';
 import type { LayoutServerLoad } from './$types';
+
+// Static builds serve pages at /about/ and their Markdown at /about.md, which are the same route.
+export const trailingSlash = STATIC_BUILD ? 'ignore' : 'never';
 
 export const load: LayoutServerLoad = async ({ locals, url }) => {
 	const language = request_language(url);

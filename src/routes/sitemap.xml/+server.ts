@@ -3,6 +3,8 @@ import { render_sitemap } from '#lib/server/sitemap.js';
 import { get_sitemap_entries } from '#app/page_browser_data.js';
 import type { RequestHandler } from './$types';
 
+export { prerender } from '#app/static_site.js';
+
 export const GET: RequestHandler = async () => {
 	const entries = await get_sitemap_entries();
 	const body = new TextEncoder().encode(render_sitemap(entries, site));

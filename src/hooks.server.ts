@@ -3,7 +3,7 @@ import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
 import { site, request_language, type Site } from '#app/server_site.js';
 import { normalize_href, resolve_href } from '#app/document_links.js';
 import { ORIGIN } from '$app/env/private';
-import { dev } from '$app/env';
+import { building, dev } from '$app/env';
 import { get_default_backend } from '#app/services.js';
 import { warn_about_shadowed_pages } from '#app/markdown/shadowed.js';
 import { warn_about_language_slug_collisions } from '#app/server_language_slugs.js';
@@ -11,6 +11,7 @@ import { sign_in_state } from '#app/server_auth.js';
 import { load_home, load_page } from '#app/page_loaders.js';
 import { page_markdown, prefers_markdown } from '#app/page_markdown.js';
 import { absolute_page_url } from '#app/seo.js';
+import { NOT_FOUND_PAGE_ID } from '#app/static_site.js';
 
 // Health checks and internal calls arrive without a forwarded host.
 const internal_hostnames = new Set(['localhost', '127.0.0.1', '::1', '[::1]']);
@@ -50,7 +51,7 @@ async function markdown_response(event: RequestEvent): Promise<Response | null> 
 		// A renamed page's .md URL redirects to the .md URL of its new slug.
 		if (is_md_url && isRedirect(err)) {
 			const target = new URL(err.location, event.url);
-			redirect(err.status, `${target.pathname}.md${target.search}`);
+			redirect(err.status, `${target.pathname.replace(/\/$/, '')}.md${target.search}`);
 		}
 		// Errors answer in Markdown too, titled as on the error page.
 		if (isHttpError(err)) {
@@ -86,6 +87,17 @@ export const handle: Handle = async ({ event, resolve }) => {
 		if (canonical_url) redirect(301, canonical_url, { external: [canonical_origin.origin] });
 	}
 
+	// Static builds write pages as folders, so /about is rendered at /about/. The header marks it as
+	// SvelteKit's own redirects for slashes, which are followed but not written to a file.
+	if (building && event.params.page_id !== NOT_FOUND_PAGE_ID) {
+		const location = resolve_href(event.url.pathname, site);
+		if (location !== event.url.pathname)
+			return new Response(null, {
+				status: 308,
+				headers: { location, 'x-sveltekit-normalize': '1' }
+			});
+	}
+
 	Object.assign(event.locals, await sign_in_state(event));
 
 	const is_page = page_routes.has(event.route.id ?? '');
@@ -103,5 +115,8 @@ export const handle: Handle = async ({ event, resolve }) => {
 		response.headers.set('X-Frame-Options', 'DENY');
 	// Pages answer with Markdown for some Accept headers, so caches keep the two apart.
 	if (is_page) response.headers.append('Vary', 'Accept');
+	// Static builds save only successful responses, so the error page for unknown URLs has to be one.
+	if (building && response.status === 404 && event.params.page_id === NOT_FOUND_PAGE_ID)
+		return new Response(response.body, { headers: response.headers });
 	return response;
 };
