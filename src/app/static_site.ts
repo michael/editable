@@ -1,10 +1,9 @@
-import { STATIC_BUILD } from '#app/config.js';
 import { backend } from '#app/services.js';
 import { site } from '#app/server_site.js';
 import { get_markdown_page_pathnames } from '#app/markdown/registry.js';
 
-/** Static builds render the routes exporting this. */
-export const prerender = STATIC_BUILD;
+/** Whether this is a static build (`pnpm build:static`), which renders the routes exporting this. */
+export const prerender = import.meta.env.MODE === 'static';
 
 /** The page to show for unknown URLs, written to 404.html in each language as static hosts expect. */
 export const NOT_FOUND_PAGE_ID = '404';

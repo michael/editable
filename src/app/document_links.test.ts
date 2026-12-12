@@ -1,4 +1,4 @@
-import { expect, it, vi } from 'vitest';
+import { expect, it } from 'vitest';
 import type { Document } from 'svedit';
 import { normalize_href, normalize_hrefs, resolve_href, resolve_hrefs } from './document_links.js';
 import { absolute_page_url } from './seo.js';
@@ -117,37 +117,4 @@ it('builds absolute URLs from the origin, the base, and the page path', () => {
 	expect(
 		absolute_page_url('/about', { origin: 'https://example.com/ignored', base: '/alice' })
 	).toBe('https://example.com/alice/about');
-});
-
-it('links to pages as folders in static builds', async () => {
-	vi.stubEnv('MODE', 'static');
-	vi.resetModules();
-	const { resolve_href } = await import('./document_links.js');
-	const { absolute_page_url } = await import('./seo.js');
-	vi.unstubAllEnvs();
-
-	const site = { origin: 'https://example.com', base: '', languages: ['en', 'de'] };
-	const cases: [string, string, string][] = [
-		['/', '', '/'],
-		['/', 'de', '/de/'],
-		['/about', '', '/about/'],
-		['/about?x=1#top', 'de', '/de/about/?x=1#top'],
-		['/de/about', '', '/de/about/'],
-		['https://example.com/about', 'de', 'https://example.com/de/about/'],
-		// Files and routes that are not pages keep their paths.
-		['/about.md', 'de', '/de/about.md'],
-		['/assets/a.webp', 'de', '/assets/a.webp'],
-		['/login', '', '/login'],
-		['https://elsewhere.com/about', '', 'https://elsewhere.com/about'],
-		['#top', '', '#top']
-	];
-	for (const [href, language, expected] of cases) {
-		expect(resolve_href(href, site, language)).toBe(expected);
-		expect(resolve_href(expected, site, language)).toBe(expected);
-	}
-	const page = { ...site, language: 'de' };
-	expect(resolve_href('/de/about/', page)).toBe('/de/about/');
-	expect(resolve_href('/de/about/', page, 'en')).toBe('/about/');
-	expect(absolute_page_url('/de/about', site)).toBe('https://example.com/de/about/');
-	expect(absolute_page_url('/sitemap.xml', site)).toBe('https://example.com/sitemap.xml');
 });

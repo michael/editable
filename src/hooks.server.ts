@@ -51,7 +51,7 @@ async function markdown_response(event: RequestEvent): Promise<Response | null> 
 		// A renamed page's .md URL redirects to the .md URL of its new slug.
 		if (is_md_url && isRedirect(err)) {
 			const target = new URL(err.location, event.url);
-			redirect(err.status, `${target.pathname.replace(/\/$/, '')}.md${target.search}`);
+			redirect(err.status, `${target.pathname}.md${target.search}`);
 		}
 		// Errors answer in Markdown too, titled as on the error page.
 		if (isHttpError(err)) {
@@ -85,17 +85,6 @@ export const handle: Handle = async ({ event, resolve }) => {
 	if (canonical_origin && (event.request.method === 'GET' || event.request.method === 'HEAD')) {
 		const canonical_url = get_canonical_redirect(event.url, canonical_origin, site);
 		if (canonical_url) redirect(301, canonical_url, { external: [canonical_origin.origin] });
-	}
-
-	// Static builds write pages as folders, so /about is rendered at /about/. The header marks it as
-	// SvelteKit's own redirects for slashes, which are followed but not written to a file.
-	if (building && event.params.page_id !== NOT_FOUND_PAGE_ID) {
-		const location = resolve_href(event.url.pathname, site);
-		if (location !== event.url.pathname)
-			return new Response(null, {
-				status: 308,
-				headers: { location, 'x-sveltekit-normalize': '1' }
-			});
 	}
 
 	Object.assign(event.locals, await sign_in_state(event));

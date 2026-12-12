@@ -67,7 +67,6 @@ Svedit is a Svelte 5 rich content editor built around a graph-based document mod
 
 `pnpm build:static` prerenders the site with the same routes, node components, and Svedit. `vite.config.ts` only swaps `App.svelte` for `StaticApp.svelte`, which shows the page without the editor around it.
 
-- Pages are written as folders, `about/index.html`, and their URLs end in a slash. `resolve_href` adds it, so every internal link has to go through it.
 - Node components support editing, viewing, and static builds at once. Branch on `svedit.editable` and never on the build.
 - `StaticApp.svelte` provides only the part of the app context that viewing needs, and its session has no commands. Use anything else only while editing.
 

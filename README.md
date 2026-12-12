@@ -898,7 +898,26 @@ The site is written to `build-static`, with `ORIGIN` as its public URL. It reads
 
 Your components need no changes. They render as they do for visitors of the site you edit, where `svedit.editable` is `false`, and stay interactive in the browser. Only what needs a server is missing, such as logging in. A route of your own is included once it exports `prerender` from `#app/static_site.js`.
 
-Each page is a folder with an `index.html`, such as `about/index.html`, so you can copy the files to any web server or static host, at the root of a domain. Page URLs end in a slash there: `/about` becomes `/about/`. For unknown URLs, have the host serve `404.html`; on S3, turn on website hosting with `index.html` as the index document and `404.html` as the error document.
+Page URLs stay the same as on the site you edit. The page at `/about` is the file `about.html`, so the host has to serve it at that URL, and `404.html` for unknown ones. Cloudflare Pages, Netlify, and GitHub Pages do so by themselves. The site has to be at the root of a domain.
+
+On your own nginx, add this to the `server` block:
+
+```nginx
+error_page 404 /404.html;
+location / {
+	try_files $uri $uri.html $uri/index.html =404;
+}
+```
+
+On Apache, put this in an `.htaccess` file next to `index.html`:
+
+```apache
+DirectorySlash Off
+ErrorDocument 404 /404.html
+RewriteEngine On
+RewriteCond %{REQUEST_FILENAME}.html -f
+RewriteRule ^(.+)$ $1.html [L]
+```
 
 ### Deploy to a VPS (experimental)
 

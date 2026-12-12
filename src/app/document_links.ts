@@ -1,4 +1,4 @@
-import { RESERVED_ROUTE_SLUGS, STATIC_BUILD } from './config.js';
+import { RESERVED_ROUTE_SLUGS } from './config.js';
 import { language_path } from './languages.js';
 import type { Document } from 'svedit';
 
@@ -53,12 +53,6 @@ const is_page = (pathname: string) =>
 	pathname === '/' ||
 	(/^\/[^/.]+(\.md)?$/.test(pathname) && !RESERVED_ROUTE_SLUGS.has(pathname.slice(1)));
 
-/** Static builds serve pages as folders, /about/, since any file server finds about/index.html there. */
-function add_static_slash(pathname: string) {
-	const is_file = pathname.includes('.') || RESERVED_ROUTE_SLUGS.has(pathname.split('/')[1]);
-	return !STATIC_BUILD || is_file || pathname.endsWith('/') ? pathname : `${pathname}/`;
-}
-
 /** A link as the browser needs it for this site and language. */
 export function resolve_href(
 	href: Href,
@@ -68,14 +62,13 @@ export function resolve_href(
 	if (site.language) href = normalize_href(href, site, site.language);
 	const link = own_link(href_of(href), site.origin);
 	if (!link) return href_of(href);
-	let path = strip_base(link.url.pathname, site.base);
-	if (STATIC_BUILD) path = path.replace(/\/$/, '') || '/';
+	const path = strip_base(link.url.pathname, site.base);
 	const page = language_path(path, site.languages).pathname;
 	const explicit = page !== path;
 	const translation = language !== site.languages[0] ? language : '';
 	const localized =
 		translation && !explicit && is_page(page) ? `/${translation}${page === '/' ? '' : page}` : path;
-	const resolved = add_base(add_static_slash(localized), site.base);
+	const resolved = add_base(localized, site.base);
 	return resolved === link.url.pathname ? href_of(href) : rebuild(link, resolved);
 }
 
