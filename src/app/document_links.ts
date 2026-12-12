@@ -48,8 +48,10 @@ function strip_base(pathname: string, base: string) {
 const add_base = (pathname: string, base: string) =>
 	base ? base + (pathname === '/' ? '' : pathname) : pathname;
 
+// Pages are also served as Markdown, at /about.md.
 const is_page = (pathname: string) =>
-	pathname === '/' || (/^\/[^/.]+$/.test(pathname) && !RESERVED_ROUTE_SLUGS.has(pathname.slice(1)));
+	pathname === '/' ||
+	(/^\/[^/.]+(\.md)?$/.test(pathname) && !RESERVED_ROUTE_SLUGS.has(pathname.slice(1)));
 
 /** A link as the browser needs it for this site and language. */
 export function resolve_href(

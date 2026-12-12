@@ -15,6 +15,7 @@ it("serves links under the site base and page links in the reader's language", (
 		['/', 'de', '/alice/de'],
 		// A link naming a language keeps it.
 		['/de/about', 'fr', '/alice/de/about'],
+		['/about.md', 'de', '/alice/de/about.md'],
 		// Not pages: the base only.
 		['/assets/a.webp', 'de', '/alice/assets/a.webp'],
 		['/new', 'de', '/alice/new'],
@@ -41,6 +42,8 @@ it("takes the page's language off first when the site carries one, as the browse
 	expect(resolve_href('/alice/de/about?x', page)).toBe('/alice/de/about?x');
 	expect(resolve_href('/alice/de/about', page, 'en')).toBe('/alice/about');
 	expect(resolve_href('/alice/de/about', page, 'fr')).toBe('/alice/fr/about');
+	expect(resolve_href('/de/about.md', page)).toBe('/alice/de/about.md');
+	expect(resolve_href('/de/index.md', page)).toBe('/alice/de/index.md');
 	expect(resolve_href('/assets/a.webp', page)).toBe('/alice/assets/a.webp');
 	expect(normalize_href('/alice/de/about', page)).toBe('/about');
 	expect(normalize_href('/alice/de/about', page, '')).toBe('/de/about');
