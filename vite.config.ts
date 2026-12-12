@@ -1,9 +1,8 @@
 /// <reference types="vitest/config" />
-import node_adapter from '@sveltejs/adapter-node';
-import static_adapter from '@sveltejs/adapter-static';
+import adapter from '@sveltejs/adapter-node';
 import tailwindcss from '@tailwindcss/vite';
 import { sveltekit } from '@sveltejs/kit/vite';
-import { defineConfig, loadEnv, type Plugin } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import { resolve } from 'node:path';
 
 // `SVEDIT_ROOT=../svedit pnpm dev` uses the source of the Svedit checkout at that path, so changes
@@ -16,8 +15,9 @@ const svedit_alias = svedit_root
 		}
 	: {};
 
-// `pnpm build:static` renders the site to plain files. Everything is the same but the app around the
-// page, which only shows it, so the toolbar, dialogs, and commands never reach the browser.
+// The static mode builds a second server, which scripts/render-static.js renders the published site
+// with. Everything is the same but the app around the page, which only shows it, so the toolbar,
+// dialogs, and commands never reach the browser.
 const static_alias = {
 	'#app/components/App.svelte': resolve('src/app/components/StaticApp.svelte')
 };
@@ -32,11 +32,6 @@ const static_pages: Plugin = {
 
 export default defineConfig(({ mode }) => {
 	const is_static = mode === 'static';
-	// SvelteKit reads this file again to prerender, in the mode named here.
-	if (is_static) process.env.MODE = mode;
-	const { ORIGIN, LANGUAGES } = loadEnv(mode, process.cwd(), '');
-	if (is_static && !(ORIGIN && LANGUAGES))
-		throw new Error('A static build needs ORIGIN and LANGUAGES, in .env or the environment.');
 
 	return {
 		resolve: { alias: { ...svedit_alias, ...(is_static && static_alias) } },
@@ -44,25 +39,9 @@ export default defineConfig(({ mode }) => {
 			is_static && static_pages,
 			tailwindcss(),
 			sveltekit({
-				// Not strict, since signing in, the API, and other routes needing a server are left out.
-				adapter: is_static
-					? static_adapter({ pages: 'build-static', strict: false })
-					: node_adapter(),
-				// In static builds, the origin tells absolute URLs of the site, such as social images, from
-				// others, and scripts load from absolute paths, since 404.html is served at any depth.
-				paths: is_static
-					? { origin: new URL(ORIGIN).origin as `https://${string}`, relative: false }
-					: {},
-				prerender: {
-					// Content may hold broken links, and a site may have no translations or media. Anything
-					// else that fails to render stops the build.
-					handleHttpError: ({ status, referrer, message }) => {
-						if (status !== 404 || !referrer) throw new Error(message);
-						console.warn(message);
-					},
-					handleMissingId: 'warn',
-					handleUnseenRoutes: 'ignore'
-				},
+				adapter: adapter(is_static ? { out: 'build-renderer', precompress: false } : {}),
+				// Published scripts load from absolute paths, since 404.html is served at any depth.
+				paths: { relative: !is_static },
 				// OAuth clients post token requests as forms without an Origin header,
 				// which SvelteKit's origin check would reject. The admin cookie is
 				// SameSite=Lax, so cross-site form posts cannot carry it anyway.

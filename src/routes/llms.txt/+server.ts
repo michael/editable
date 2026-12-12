@@ -6,8 +6,6 @@ import { extract_page_metadata } from '#app/page_metadata.js';
 import { absolute_page_url, markdown_path } from '#app/seo.js';
 import type { RequestHandler } from './$types';
 
-export { prerender } from '#app/static_site.js';
-
 /** An overview of the site for LLMs (llmstxt.org), linking each page's Markdown version. */
 export const GET: RequestHandler = async () => {
 	const home_page_id = await get_home_page_id_from_db();

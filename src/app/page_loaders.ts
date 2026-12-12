@@ -2,7 +2,7 @@ import { site, request_language } from '#app/server_site.js';
 import { language_href } from '#app/languages.js';
 import { resolve_href, resolve_hrefs } from '#app/document_links.js';
 import { error, redirect } from '@sveltejs/kit';
-import { building, dev } from '$app/env';
+import { dev } from '$app/env';
 import {
 	get_combined_document,
 	get_document_version,
@@ -77,9 +77,7 @@ export const load_page = async ({
 		const page = await get_document(params.page_id ?? '', language);
 
 		if (page.redirect_to_slug) {
-			// Static builds render a path, which has no query.
-			const search = building ? '' : url.search;
-			redirect(301, resolve_href(`/${page.redirect_to_slug}${search}`, site, language));
+			redirect(301, resolve_href(`/${page.redirect_to_slug}${url.search}`, site, language));
 		}
 
 		return {

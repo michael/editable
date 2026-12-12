@@ -30,8 +30,8 @@ export const default_site: Site = {
 	origin: ORIGIN,
 	base: '',
 	languages: parse_languages(LANGUAGES),
-	// Only static builds render pages; other builds may run without the environment, like env.ts.
-	main_language: building && !LANGUAGES ? 'en' : main_language(LANGUAGES)
+	// Builds run without the environment, like env.ts, and render nothing, so they skip LANGUAGES.
+	main_language: building ? 'en' : main_language(LANGUAGES)
 };
 
 /** The current request's site; outside a request, such as at startup, the deployment's own. */

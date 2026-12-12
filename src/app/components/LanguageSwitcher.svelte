@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { building } from '$app/env';
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
 	import { get_app_context } from '#app/app_context.js';
@@ -10,8 +9,6 @@
 	const app = get_app_context();
 	const svedit = get_svedit_context();
 	let disabled = $derived(svedit.editable || app.saving);
-	// Static builds render a path, which has no query.
-	let current_href = $derived(building ? page.url.pathname : page.url);
 	const menu_id = $props.id();
 	let menu_ref: HTMLElement | undefined = $state();
 	let menu_open = $state(false);
@@ -155,7 +152,7 @@
 					<a
 						href={disabled || app.language === language
 							? undefined
-							: resolve_href(current_href, site, language)}
+							: resolve_href(page.url, site, language)}
 						tabindex={disabled || app.language === language ? -1 : undefined}
 						hreflang={language}
 						lang={language}

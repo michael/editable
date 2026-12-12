@@ -2,8 +2,6 @@ import { site } from '#app/server_site.js';
 import { absolute_page_url } from '#app/seo.js';
 import type { RequestHandler } from './$types';
 
-export { prerender } from '#app/static_site.js';
-
 export const GET: RequestHandler = () => {
 	// robots.txt has no field for llms.txt, so a comment points agents to it.
 	const links = site.origin

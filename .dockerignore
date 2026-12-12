@@ -1,6 +1,7 @@
 /.git
 /.svelte-kit
 /build
+/build-renderer
 /build-static
 /node_modules
 /data

@@ -21,7 +21,8 @@
 	"scripts": {
 		"dev": "vite dev",
 		"build": "vite build",
-		"build:static": "vite build --mode static",
+		"build:renderer": "vite build --mode static",
+		"build:static": "pnpm build:renderer && node --env-file-if-exists=.env scripts/render-static.js",
 		"preview": "vite preview",
 		"prepare": "svelte-kit sync || echo ''",
 		"content": "node scripts/content.js",
@@ -54,7 +55,6 @@
 	"devDependencies": {
 		"@eslint/compat": "^2.1.1",
 		"@eslint/js": "^10.0.1",
-		"@sveltejs/adapter-static": "^4.0.1",
 		"@sveltejs/kit": "^3.2.0",
 		"@sveltejs/load-config": "^0.2.3",
 		"@sveltejs/vite-plugin-svelte": "^7.3.1",
