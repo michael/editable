@@ -24,7 +24,13 @@ pnpm runtime set node 26 -g
 
 ### Install
 
-The `stable` branch is the latest tested release. `main` may contain unfinished changes.
+Run this command to be guided through the setup:
+
+```sh
+pnpm create editable
+```
+
+Or set it up manually. The `stable` branch is the latest tested release. `main` may contain unfinished changes.
 
 ```sh
 git clone --branch stable https://github.com/michael/editable.git my-site

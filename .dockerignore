@@ -12,3 +12,4 @@ vite.config.ts.timestamp-*
 /data-backups
 /.pnpm-store
 /.vercel
+/create-editable
