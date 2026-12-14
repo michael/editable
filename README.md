@@ -932,9 +932,11 @@ PUBLISH_ACCESS_KEY_ID="..."
 PUBLISH_SECRET_ACCESS_KEY="..."
 ```
 
-The button appears once they are set. Use a bucket of its own, never the one for [backups](#automated-backups-optional), because its files are public. The access key has to be allowed to list, read, write, and delete objects.
+The button appears once they are set. Use one bucket per site, and never the one for [backups](#automated-backups-optional), because its files are public. The access key has to be allowed to list, read, write, and delete objects.
 
 Pages are stored under their URL, `about` for `/about`, so the storage or the CDN in front of it only has to serve `index.html` at `/` and `404.html` for unknown URLs. On AWS, those are the index and error documents of static website hosting, with CloudFront in front for HTTPS. A CDN that follows the files' cache headers shows changes within a minute.
+
+Deleted pages disappear the same way. Media no page uses anymore is deleted by the first publish after `ASSET_GRACE_PERIOD_DAYS` (default 7), and CDNs drop it within another day. To take a file down at once, delete it from the bucket and clear it from the CDN. If publishing is interrupted, publish again: it picks up whatever was left undone.
 
 A server with 256 MB of memory publishes sites of up to a few hundred pages; give it 512 MB if publishing fails on a larger one.
 

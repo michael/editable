@@ -148,10 +148,12 @@ export function sqlite_backend(storage: SqliteStorage): Backend {
 			const row = one('SELECT * FROM documents WHERE document_id = ?', document_id);
 			return row && document(row);
 		},
-		list_documents: async (type) =>
-			(type
-				? all('SELECT * FROM documents WHERE type = ? ORDER BY document_id', type)
-				: all('SELECT * FROM documents ORDER BY document_id')
+		list_documents: async (type, { after, limit } = { after: '', limit: -1 }) =>
+			all(
+				'SELECT * FROM documents WHERE type = coalesce(?, type) AND document_id > ? ORDER BY document_id LIMIT ?',
+				type ?? null,
+				after,
+				limit
 			).map(document),
 		save_documents: async (save) => {
 			const versions: { [document_id: string]: string } = {};

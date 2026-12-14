@@ -11,6 +11,7 @@ import { tmpdir } from 'node:os';
 import { dirname, extname, join, resolve } from 'node:path';
 import { Readable } from 'node:stream';
 import { pathToFileURL } from 'node:url';
+import { plan_publish } from './publish-plan.js';
 
 // Editable's own routes that need a server.
 const SERVER_ROUTES = new Set(['api', 'design-system', 'login', 'mcp', 'new', 'oauth']);
@@ -72,9 +73,10 @@ async function s3_target() {
 		put(file, path, type, immutable) {
 			return put_file(key(file), path, {
 				'Content-Type': type,
-				// A CDN may keep pages for a minute, so publishing needs no cache to be cleared.
+				// A CDN asks again for pages after a minute and for the rest after a day, so it drops what
+				// is deleted without its cache being cleared.
 				'Cache-Control': immutable
-					? 'public, max-age=31536000, immutable'
+					? 'public, max-age=31536000, s-maxage=86400, immutable'
 					: 'public, max-age=0, s-maxage=60, must-revalidate'
 			});
 		},
@@ -86,16 +88,15 @@ const target = to_s3
 	? await s3_target()
 	: folder_target(resolve(process.argv[2] ?? 'build-static'));
 
-/** The hash of every file published last time, by its path. */
+/** The files in place, as listed by the last publish (see publish-plan.js). */
 const previous = await target.read_manifest();
 const current = {};
 
-// Files named by their content never change, so they are written once. Each is opened, with its type,
-// only once it is written.
-const new_immutable = new Map();
+// Files named by their content are opened, with their type, only if they have to be written.
+const immutable = new Map();
 function publish_immutable(file, open) {
 	current[file] = 'immutable';
-	if (!previous[file]) new_immutable.set(file, open);
+	immutable.set(file, open);
 }
 
 // Other files wait on disk until everything has rendered, since a large site would fill the memory.
@@ -111,7 +112,8 @@ async function stage(body) {
 const changed = new Map();
 async function publish(file, body, type) {
 	current[file] = createHash('sha256').update(body).digest('hex');
-	if (current[file] !== previous[file]) changed.set(file, { path: await stage(body), type });
+	if (current[file] !== previous.files?.[file])
+		changed.set(file, { path: await stage(body), type });
 }
 
 // The scripts, styles, and files in static/.
@@ -190,28 +192,38 @@ async function each(items, work) {
 	await Promise.all(Array.from({ length: 8 }, worker));
 }
 
-// What pages use goes first, so the published site is never missing a file.
-await each(new_immutable, async ([file, open]) => {
-	const source = await open();
-	if (!source) {
-		delete current[file];
-		return console.warn(`Not found, but linked: /${file}`);
-	}
-	const path = await stage(source.body);
-	await target.put(file, path, source.type, true);
-	await rm(path);
+const plan = plan_publish(previous, current, {
+	now: new Date(),
+	grace_days: Number(process.env.ASSET_GRACE_PERIOD_DAYS || 7)
 });
-await each(changed, ([file, { path, type }]) => target.put(file, path, type, false));
+const save_manifest = async (manifest) =>
+	target.put(MANIFEST, await stage(JSON.stringify(manifest)), 'application/json', false);
 
-// Scripts and media stay, since open tabs may still load them.
-const gone = Object.keys(previous).filter((file) => !current[file]);
-const removed = gone.filter((file) => previous[file] !== 'immutable');
-for (const file of gone) if (previous[file] === 'immutable') current[file] = 'immutable';
-await each(removed, (file) => target.remove(file));
+if (!plan.is_unchanged) {
+	// Listed before they are touched, so the next publish knows about them if this one is interrupted.
+	await save_manifest(plan.started);
 
-await target.put(MANIFEST, await stage(JSON.stringify(current)), 'application/json', false);
+	// What pages use goes first, so the published site is never missing a file.
+	const is_immutable = (file) => immutable.has(file);
+	await each(plan.write.filter(is_immutable), async (file) => {
+		const source = await immutable.get(file)();
+		if (!source) {
+			delete current[file];
+			return console.warn(`Not found, but linked: /${file}`);
+		}
+		const path = await stage(source.body);
+		await target.put(file, path, source.type, true);
+		await rm(path);
+	});
+	await each(
+		plan.write.filter((file) => !is_immutable(file)),
+		(file) => target.put(file, changed.get(file).path, changed.get(file).type, false)
+	);
+	await each(plan.remove, (file) => target.remove(file));
+	await save_manifest(plan.finished);
+}
 console.log(
 	`Published ${Object.keys(current).length} files: ` +
-		`${new_immutable.size + changed.size} written, ${removed.length} removed.`
+		`${plan.write.length} written, ${plan.remove.length} removed.`
 );
 process.exit(0);
