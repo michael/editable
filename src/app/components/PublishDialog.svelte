@@ -1,5 +1,8 @@
 <script lang="ts">
 	import { get_publish_changes, get_publish_status, publish_site } from '#app/api.remote.js';
+	import { site } from '#app/client_site.js';
+	import { resolve_href } from '#app/document_links.js';
+	import type { ContentChange } from '#app/server_publish.js';
 
 	let {
 		origin,
@@ -25,8 +28,17 @@
 	let request_failed = $state(false);
 	let failed = $derived(request_failed || (status?.current?.failed ?? false));
 
-	const tw_button =
-		'inline-flex min-h-9 items-center justify-center rounded-[max(0px,calc(min(1rem,var(--button-border-radius))-0.25rem-1px))] border-0 bg-transparent px-3 py-2 text-sm leading-5 font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) enabled:cursor-pointer enabled:hover:bg-(--muted) enabled:active:bg-(--foreground)/10 disabled:cursor-default disabled:opacity-40';
+	let succeeded = $derived(started && !running && !failed);
+	let host = $derived(new URL(origin).host);
+	let published_label = $derived(
+		published_at &&
+			new Date(published_at).toLocaleString('en', { dateStyle: 'medium', timeStyle: 'short' })
+	);
+
+	const tw_secondary_button =
+		'inline-flex h-9 shrink-0 items-center justify-center rounded-(--button-border-radius) border border-(--stroke) bg-(--background) px-5 text-sm leading-5 whitespace-nowrap text-(--foreground) transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) enabled:cursor-pointer enabled:hover:bg-(--muted) enabled:active:bg-(--foreground)/10 disabled:cursor-default disabled:opacity-40 sm:h-11.5';
+	const tw_primary_button =
+		'inline-flex h-9 shrink-0 items-center justify-center rounded-(--button-border-radius) border border-transparent bg-(--editing) px-5 text-sm leading-5 whitespace-nowrap text-(--editing-foreground) transition-colors not-disabled:cursor-pointer not-disabled:hover:bg-[color-mix(in_srgb,var(--editing),var(--editing-foreground)_20%)] not-disabled:active:bg-[color-mix(in_srgb,var(--editing),var(--editing-foreground)_30%)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) disabled:cursor-default disabled:opacity-40 sm:h-11.5';
 
 	$effect(() => {
 		if (open && dialog_ref && !dialog_ref.open) {
@@ -63,9 +75,18 @@
 	}
 </script>
 
+{#snippet change_row({ title, path, is_new }: ContentChange)}
+	<span class="truncate">{title}</span>
+	{#if is_new || !path}
+		<span class="shrink-0 text-(--muted-foreground)">
+			{is_new ? 'New' : path === null ? 'Deleted' : 'On every page'}
+		</span>
+	{/if}
+{/snippet}
+
 <dialog
 	bind:this={dialog_ref}
-	class="m-0 h-screen max-h-none w-screen max-w-none overflow-visible border-0 bg-transparent p-0 backdrop:bg-(--foreground)/10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--editing)"
+	class="m-0 h-screen max-h-none w-screen max-w-none overflow-visible border-0 bg-transparent p-0 backdrop:bg-(--foreground)/10 focus-visible:outline-none"
 	aria-labelledby="ew-publish-title"
 	aria-describedby="ew-publish-message"
 	oncancel={(event) => {
@@ -78,62 +99,97 @@
 >
 	{#if open}
 		<form
-			class="fixed top-1/2 left-1/2 flex max-h-[calc(100dvh-2.5rem)] w-[min(28rem,calc(100vw-2.5rem))] -translate-x-1/2 -translate-y-1/2 flex-col gap-4 overflow-y-auto rounded-[min(1rem,var(--button-border-radius))] border border-(--stroke) bg-(--background) p-4 text-(--foreground)"
+			class="fixed top-1/2 left-1/2 flex max-h-[calc(100dvh-2.5rem)] w-[min(32rem,calc(100vw-2.5rem))] -translate-x-1/2 -translate-y-1/2 flex-col gap-6 overflow-y-auto rounded-[min(1.5rem,var(--button-border-radius))] border border-(--stroke) bg-(--background) p-6 text-(--foreground) sm:p-8"
 			onsubmit={(event) => {
 				event.preventDefault();
 				void publish();
 			}}
 		>
-			<h3 id="ew-publish-title" class="m-0 text-base font-medium">Publish site</h3>
-			<p id="ew-publish-message" class="m-0 text-sm leading-6 text-(--muted-foreground)">
-				Makes everything saved so far public at
-				<a class="text-(--foreground) underline" href={origin} target="_blank" rel="noopener"
-					>{new URL(origin).host}</a
-				>.
-			</p>
-			<p class="m-0 text-sm leading-6 text-(--muted-foreground)" role="status">
-				{#if running}
-					Publishing… You can close this and keep working.
-				{:else if failed}
-					<span class="text-[color-mix(in_oklch,red_65%,var(--foreground))]">
-						Publishing failed. Try again. If it keeps failing, the server’s log says why.
-					</span>
-				{:else if started}
-					Published. Changes can take a minute to show up.
-				{:else if published_at}
-					Last published {new Date(published_at).toLocaleString('en', {
-						dateStyle: 'medium',
-						timeStyle: 'short'
-					})}.
-				{:else if status?.ready}
-					Not published yet. The first time takes longer.
-				{/if}
-			</p>
-			{#if changes?.current?.length}
-				<div class="text-sm leading-6">
-					<h4 id="ew-publish-changes" class="m-0 font-medium">Changed since the last publish</h4>
-					<ul
-						class="m-0 max-h-48 list-none overflow-y-auto p-0"
-						aria-labelledby="ew-publish-changes"
-					>
-						{#each changes.current as { title, change }, index (index)}
-							<li class="flex justify-between gap-4">
-								<span class="truncate">{title}</span>
-								<span class="text-(--muted-foreground)">{change}</span>
-							</li>
-						{/each}
-					</ul>
-				</div>
-			{:else if changes?.current && !started}
-				<p class="m-0 text-sm leading-6 text-(--muted-foreground)">
-					No content changes since the last publish.
+			<div class="flex flex-col gap-2">
+				<h2 id="ew-publish-title" class="m-0 display-5">
+					{succeeded ? 'Your site is live' : 'Publish your changes'}
+				</h2>
+				<p
+					id="ew-publish-message"
+					class="m-0 text-sm leading-6 text-(--muted-foreground)"
+					role="status"
+				>
+					{#if running}
+						Publishing… You can close this and keep working.
+					{:else if failed}
+						<span class="text-[color-mix(in_oklch,red_65%,var(--foreground))]">
+							Publishing failed. Try again. If it keeps failing, the server’s log says why.
+						</span>
+					{:else if succeeded}
+						Changes can take a minute to show up.
+					{:else}
+						Everything saved so far goes live at
+						<a
+							class="rounded-sm text-(--foreground) underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing)"
+							href={origin}
+							target="_blank"
+							rel="noopener">{host}</a
+						>.
+					{/if}
 				</p>
+			</div>
+
+			{#if !running && !succeeded}
+				{@const count = changes?.current?.length}
+				<div class="flex flex-col gap-2 text-sm leading-6">
+					<h3 id="ew-publish-changes" class="m-0 text-sm leading-6 font-medium">
+						{#if count}
+							{count} {count === 1 ? 'change' : 'changes'} since {published_label}
+						{:else if changes?.current}
+							No content changes since {published_label}
+						{:else if published_label}
+							Last published {published_label}
+						{:else if status?.ready}
+							Not published yet. The first time takes longer.
+						{/if}
+					</h3>
+					{#if count}
+						<ul
+							class="m-0 max-h-60 list-none divide-y divide-(--stroke) overflow-y-auto rounded-[min(0.75rem,var(--button-border-radius))] border border-(--stroke) p-0"
+							aria-labelledby="ew-publish-changes"
+						>
+							{#each changes?.current as change, index (index)}
+								<li>
+									{#if change.path === null}
+										<div class="flex items-center justify-between gap-4 px-4 py-2">
+											{@render change_row(change)}
+										</div>
+									{:else}
+										<!-- A new tab, so the list stays open for checking the next one. -->
+										<a
+											class="flex items-center justify-between gap-4 px-4 py-2 text-(--foreground) no-underline transition-colors hover:bg-(--muted) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--editing)"
+											href={resolve_href(change.path || '/', site)}
+											target="_blank"
+										>
+											{@render change_row(change)}
+										</a>
+									{/if}
+								</li>
+							{/each}
+						</ul>
+					{/if}
+				</div>
 			{/if}
-			<div class="flex justify-end gap-3">
-				<button type="button" class={tw_button} onclick={close}>Close</button>
-				<button bind:this={publish_button_ref} type="submit" class={tw_button} disabled={running}>
-					{running ? 'Publishing…' : 'Publish'}
-				</button>
+
+			<div class="flex flex-wrap justify-end gap-3">
+				<button type="button" class={tw_secondary_button} onclick={close}>Close</button>
+				{#if succeeded}
+					<a class="{tw_primary_button} no-underline" href={origin} target="_blank" rel="noopener"
+						>View live site</a
+					>
+				{:else}
+					<button
+						bind:this={publish_button_ref}
+						type="submit"
+						class={tw_primary_button}
+						disabled={running}>{running ? 'Publishing…' : 'Publish'}</button
+					>
+				{/if}
 			</div>
 		</form>
 	{/if}

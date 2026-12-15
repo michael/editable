@@ -121,6 +121,11 @@
 	// Home is served from `/` and has no editable slug.
 	let is_home_page = $derived(normalize_href(page.url, site) === '/');
 
+	// This page on the published site, when there is one besides the site edited here.
+	let live_url = $derived(
+		page.data.publish_origin && new URL(page.url.pathname, page.data.publish_origin).href
+	);
+
 	// The nav isn't sticky while editing, so the toolbar shows the language being edited.
 	let editing_language_name = $derived(
 		app.languages.length > 1
@@ -442,6 +447,24 @@
 				</div>
 			{/if}
 
+			{#if live_url && !editable}
+				<div class="editor-toolbar flex shrink-0 items-center gap-1 {tw_toolbar_surface}">
+					<span class="inline-flex min-h-9 items-center px-3 text-sm leading-5 whitespace-nowrap">
+						<span class="sm:hidden">Editor</span>
+						<span class="hidden sm:inline">You’re in the editor</span>
+					</span>
+					<a
+						class="pointer-events-auto inline-flex min-h-9 items-center rounded-[max(0px,calc(var(--button-border-radius)-0.25rem-1px))] px-3 text-sm leading-5 font-medium whitespace-nowrap text-(--foreground) no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) {tw_toolbar_btn_hover}"
+						href={live_url}
+						target="_blank"
+						rel="noopener"
+						aria-label="View live page"
+						use:tooltip={{ label: live_url.replace(/^https?:\/\//, '') }}
+						>View live<span class="hidden sm:inline">&nbsp;page</span></a
+					>
+				</div>
+			{/if}
+
 			<div class="toolbar-spacer min-w-0 flex-1"></div>
 
 			<div class="editor-toolbar action-toolbar flex shrink items-center {tw_toolbar_surface}">
@@ -523,25 +546,27 @@
 
 								{#if page.data.publish_origin}
 									<button
-										class="{tw_toolbar_btn} {tw_toolbar_btn_hover}"
+										class="pointer-events-auto inline-flex min-h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[max(0px,calc(var(--button-border-radius)-0.25rem-1px))] border-0 bg-transparent p-0 text-sm leading-5 font-medium text-(--editing) transition-colors hover:bg-(--editing-muted) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) active:bg-(--editing)/15 sm:w-auto sm:px-3"
 										onclick={() => (publish_dialog_open = true)}
-										use:tooltip={{ label: 'Publish' }}
+										use:tooltip={{ label: 'Make saved changes live' }}
 										aria-label="Publish"
 									>
+										<!-- A paper plane. -->
 										<svg
-											class="size-6"
+											class="size-6 sm:hidden"
 											xmlns="http://www.w3.org/2000/svg"
 											viewBox="0 0 24 24"
 											fill="none"
 											aria-hidden="true"
 										>
 											<path
-												d="M12 15.5V4.5M7.5 9L12 4.5L16.5 9M4.5 14.5V17.5C4.5 18.6046 5.39543 19.5 6.5 19.5H17.5C18.6046 19.5 19.5 18.6046 19.5 17.5V14.5"
+												d="M19.5 4.5L4.5 10L10.5 13.5L14 19.5L19.5 4.5ZM19.5 4.5L10.5 13.5"
 												stroke="currentColor"
 												stroke-linecap="round"
 												stroke-linejoin="round"
 											/>
 										</svg>
+										<span class="hidden sm:inline">Publish</span>
 									</button>
 								{/if}
 

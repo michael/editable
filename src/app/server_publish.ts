@@ -47,7 +47,12 @@ export async function publish_status() {
 	return { running, failed, published_at: await backend.get_setting('published_at') };
 }
 
-export type ContentChange = { title: string; change: 'New' | 'Changed' | 'Deleted' };
+export type ContentChange = {
+	title: string;
+	/** The page's path, '' for what every page shows, such as the navigation, or null once deleted. */
+	path: string | null;
+	is_new: boolean;
+};
 
 /** What was edited since the last publish, or null when nothing was published yet. */
 export async function list_changes(): Promise<ContentChange[] | null> {
@@ -57,12 +62,11 @@ export async function list_changes(): Promise<ContentChange[] | null> {
 	const current = await get_site_content();
 	const changes: ContentChange[] = [];
 	for (const [id, content] of Object.entries(current)) {
-		if (!published[id]) changes.push({ title: content.title, change: 'New' });
-		else if (JSON.stringify(published[id]) !== JSON.stringify(content))
-			changes.push({ title: content.title, change: 'Changed' });
+		if (JSON.stringify(published[id]) === JSON.stringify(content)) continue;
+		changes.push({ title: content.title, path: content.path, is_new: !published[id] });
 	}
 	for (const [id, { title }] of Object.entries(published))
-		if (!current[id]) changes.push({ title, change: 'Deleted' });
+		if (!current[id]) changes.push({ title, path: null, is_new: false });
 	return changes;
 }
 

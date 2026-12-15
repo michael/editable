@@ -68,10 +68,10 @@ it('lists new, changed, and deleted content since the last publish', async () =>
 	expect(changes).toHaveLength(4);
 	expect(changes).toEqual(
 		expect.arrayContaining([
-			{ title: 'Home', change: 'Changed' },
-			{ title: 'Navigation', change: 'Changed' },
-			{ title: 'Untitled page', change: 'New' },
-			{ title: 'Untitled page', change: 'Deleted' }
+			{ title: 'Home', path: '/', is_new: false },
+			{ title: 'Navigation', path: '', is_new: false },
+			{ title: 'Untitled page', path: '/news', is_new: true },
+			{ title: 'Untitled page', path: null, is_new: false }
 		])
 	);
 });
@@ -83,7 +83,9 @@ it('counts a new URL and an edited translation as changes of the page', async ()
 	await backend.save_documents({
 		slugs: [{ slug: 'about-us', document_id: 'about', is_active: true, created_at: now }]
 	});
-	expect(await list_changes()).toEqual([{ title: 'Untitled page', change: 'Changed' }]);
+	expect(await list_changes()).toEqual([
+		{ title: 'Untitled page', path: '/about-us', is_new: false }
+	]);
 
 	await publish();
 	await backend.save_translations({
@@ -92,7 +94,9 @@ it('counts a new URL and an edited translation as changes of the page', async ()
 		delete: [],
 		asset_refs: []
 	});
-	expect(await list_changes()).toEqual([{ title: 'Untitled page', change: 'Changed' }]);
+	expect(await list_changes()).toEqual([
+		{ title: 'Untitled page', path: '/about-us', is_new: false }
+	]);
 });
 
 it('sends visitors to the live site once it is published', async () => {
