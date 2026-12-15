@@ -921,22 +921,32 @@ RewriteRule ^(.+)$ $1.html [L]
 
 #### Publish from the toolbar
 
-With an S3 bucket set up, editors get a **Publish** button in the toolbar. It renders everything saved so far and uploads what changed since the last time. Until then, edits stay on the site you edit. Any S3-compatible storage works; add these next to `ORIGIN`, which stays the URL the site is edited at:
+With an S3 bucket set up, editors get a **Publish** button in the toolbar. It renders everything saved so far and uploads what changed since the last time. Until then, edits stay on the site you edit.
+
+[Cloudflare R2](https://developers.cloudflare.com/r2/) brings the bucket, CDN, and domain in one place. Your domain has to be on Cloudflare, in the same account:
+
+1. **Create a bucket** under **R2 object storage**, without a jurisdiction.
+2. **Connect the public domain**, such as `www.example.com`, in the bucket under **Settings → Custom Domains → Add**, with TLS 1.2 as the minimum. Open it only once it is **Active**, or your network may remember for a while that it doesn't exist.
+3. **Show the home page** at `/`. Open the domain in Cloudflare, then **Rules → Overview → Create rule → URL Rewrite Rule**. Choose **Custom filter expression** and enter `http.host eq "www.example.com" and http.request.uri.path eq "/"`. Set **Path** to **Rewrite to → Static**, `/index.html`, and deploy the rule.
+4. **Create an access key** under **R2 object storage → Manage API Tokens**, with the permission **Object Read & Write** for this bucket only. Keep the page open, since the secret is shown once.
+
+Then set the secrets of the site you edit. `ORIGIN` stays the URL it is edited at, and the endpoint is listed as **S3 API** next to the API tokens. Without Fly.io, set the same variables in the environment:
 
 ```sh
-PUBLISH_ORIGIN="https://example.com"           # the public URL
-PUBLISH_BUCKET_NAME="example-com"
-PUBLISH_ENDPOINT_URL_S3="https://..."          # not needed on AWS
-PUBLISH_REGION="eu-central-1"                  # or "auto"
-PUBLISH_ACCESS_KEY_ID="..."
-PUBLISH_SECRET_ACCESS_KEY="..."
+fly secrets set \
+	PUBLISH_ORIGIN="https://www.example.com" \
+	PUBLISH_BUCKET_NAME="my-bucket" \
+	PUBLISH_ENDPOINT_URL_S3="https://<account-id>.r2.cloudflarestorage.com" \
+	PUBLISH_REGION="auto" \
+	PUBLISH_ACCESS_KEY_ID="..." \
+	PUBLISH_SECRET_ACCESS_KEY="..."
 ```
 
-The button appears once they are set. Use one bucket per site, and never the one for [backups](#automated-backups-optional), because its files are public. The access key has to be allowed to list, read, write, and delete objects.
+Sign in, click **Publish**, and open your domain. Changed and deleted pages show up there right after each publish, because Cloudflare doesn't cache pages by default. Unknown URLs show Cloudflare's own error page instead of yours.
 
-Pages are stored under their URL, `about` for `/about`, so the storage or the CDN in front of it only has to serve `index.html` at `/` and `404.html` for unknown URLs. On AWS, those are the index and error documents of static website hosting, with CloudFront in front for HTTPS. A CDN that follows the files' cache headers shows changes within a minute.
+Use one bucket per site, and never the one for [backups](#automated-backups-optional), because its files are public. Other S3-compatible storage works too, if it or the CDN in front of it serves `index.html` at `/`, and ideally `404.html` for unknown URLs. Pages are stored under their URL, `about` for `/about`. On AWS, leave out the endpoint and set the index and error documents of static website hosting, with CloudFront in front for HTTPS. The access key has to be allowed to list, read, write, and delete objects.
 
-Deleted pages disappear the same way. Media no page uses anymore is deleted by the first publish after `ASSET_GRACE_PERIOD_DAYS` (default 7), and CDNs drop it within another day. To take a file down at once, delete it from the bucket and clear it from the CDN. If publishing is interrupted, publish again: it picks up whatever was left undone.
+Media no page uses anymore is deleted by the first publish after `ASSET_GRACE_PERIOD_DAYS` (default 7), and CDNs drop it within another day. To take a file down at once, delete it from the bucket and clear it from the CDN. If publishing is interrupted, publish again: it picks up whatever was left undone.
 
 A server with 256 MB of memory publishes sites of up to a few hundred pages; give it 512 MB if publishing fails on a larger one.
 
