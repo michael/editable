@@ -29,7 +29,6 @@
 	import { tooltip } from '#app/tooltip.js';
 	import { get_connected_app_count } from '#app/api.remote.js';
 	import DisconnectAppsDialog from './DisconnectAppsDialog.svelte';
-	import PublishDialog from './PublishDialog.svelte';
 
 	let { session, app_commands, editable, focus_canvas } = $props();
 
@@ -1094,6 +1093,7 @@
 {/if}
 
 {#if page.data.publish_origin}
+	{@const PublishDialog = (await import('./PublishDialog.svelte')).default}
 	<PublishDialog
 		origin={page.data.publish_origin}
 		open={publish_dialog_open}

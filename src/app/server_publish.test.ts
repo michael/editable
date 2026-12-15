@@ -107,3 +107,17 @@ it('sends visitors to the live site once it is published', async () => {
 	expect(await visit('/about?ref=mail')).toBe('https://example.com/about?ref=mail');
 	expect(await visit('/')).toBe('https://edit.example.com/login');
 });
+
+it.each([50, 51, 100])('finds all %i pages, also when a backend ignores batches', async (count) => {
+	for (let i = 4; i <= count; i++) await save_page(`page_${i}`, `page-${i}`);
+	const batched = await get_site_content();
+	expect(Object.keys(batched)).toHaveLength(count + 1);
+
+	const { list_documents } = backend;
+	const spy = vi.spyOn(backend, 'list_documents').mockImplementation((type) => {
+		if (spy.mock.calls.length > 10) throw new Error('Endless loop');
+		return list_documents(type);
+	});
+	expect(await get_site_content()).toEqual(batched);
+	spy.mockRestore();
+});

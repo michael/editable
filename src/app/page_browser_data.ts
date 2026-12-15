@@ -39,15 +39,18 @@ async function summarize_pages(): Promise<PageSummary[]> {
 			.filter((record) => record.is_active)
 			.map((record) => [record.document_id, record.slug])
 	);
-	const summaries: PageSummary[] = [];
-	let batch: DocumentRecord[];
+	const summaries = new Map<string, PageSummary>();
+	let after = '';
+	let previous_size;
+	// Counts new pages, so a backend that returns every page each time ends the loop too.
 	do {
-		const after = summaries.at(-1)?.document_id ?? '';
-		batch = await backend.list_documents('page', { after, limit: BATCH_SIZE });
-		for (const page of batch)
-			summaries.push(summarize_page(page, active_slugs.get(page.document_id) ?? null));
-	} while (batch.length === BATCH_SIZE);
-	return summaries;
+		previous_size = summaries.size;
+		for (const page of await backend.list_documents('page', { after, limit: BATCH_SIZE })) {
+			after = page.document_id;
+			summaries.set(after, summarize_page(page, active_slugs.get(after) ?? null));
+		}
+	} while (summaries.size === previous_size + BATCH_SIZE);
+	return [...summaries.values()];
 }
 
 function summarize_page(page_doc: DocumentRecord, active_slug: string | null): PageSummary {
