@@ -33,6 +33,8 @@ if (to_s3) {
 	env.AWS_SECRET_ACCESS_KEY = env.PUBLISH_SECRET_ACCESS_KEY;
 }
 delete process.env.DEMO_MODE;
+// Otherwise visitors, which the renderer is one of, are sent to the live site.
+delete process.env.PUBLISH_ORIGIN;
 
 const origin = new URL(process.env.ORIGIN ?? '').origin;
 const renderer = resolve('build-renderer');

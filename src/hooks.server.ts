@@ -11,6 +11,7 @@ import { sign_in_state } from '#app/server_auth.js';
 import { load_home, load_page } from '#app/page_loaders.js';
 import { page_markdown, prefers_markdown } from '#app/page_markdown.js';
 import { absolute_page_url } from '#app/seo.js';
+import { live_site_redirect } from '#app/server_publish.js';
 
 // Health checks and internal calls arrive without a forwarded host.
 const internal_hostnames = new Set(['localhost', '127.0.0.1', '::1', '[::1]']);
@@ -90,6 +91,11 @@ export const handle: Handle = async ({ event, resolve }) => {
 
 	const is_page = page_routes.has(event.route.id ?? '');
 	if (is_page && (event.request.method === 'GET' || event.request.method === 'HEAD')) {
+		if (!dev && !event.locals.user) {
+			const live_url = await live_site_redirect(event.url);
+			// Temporary, since the same URL shows the page after signing in.
+			if (live_url) redirect(302, live_url, { external: [new URL(live_url).origin] });
+		}
 		const markdown = await markdown_response(event);
 		if (markdown) return markdown;
 	}

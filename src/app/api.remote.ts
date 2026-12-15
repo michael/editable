@@ -32,7 +32,12 @@ import type { DocumentNode } from 'svedit';
 import { require_editor } from '#lib/server/auth.js';
 import { get_auth } from './server_auth.js';
 import { count_connected_apps, revoke_all_grants } from '#app/server_oauth.js';
-import { publish_origin, publish_status, start_publishing } from '#app/server_publish.js';
+import {
+	list_changes,
+	publish_origin,
+	publish_status,
+	start_publishing
+} from '#app/server_publish.js';
 
 // Whatever the login dialog sends; Editable's own dialog sends the password.
 const log_in_input_schema = v.record(v.string(), v.string());
@@ -98,6 +103,12 @@ export const disconnect_apps = command(v.void(), async () => {
 export const get_publish_status = query(async () => {
 	require_editor(getRequestEvent().locals);
 	return publish_status();
+});
+
+/** What was edited since the site was last published. */
+export const get_publish_changes = query(async () => {
+	require_editor(getRequestEvent().locals);
+	return list_changes();
 });
 
 /** Start publishing the site; get_publish_status tells when it is done. */

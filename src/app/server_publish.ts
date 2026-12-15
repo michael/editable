@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { getRequestEvent } from '$app/server';
 import {
 	PUBLISH_ACCESS_KEY_ID,
@@ -8,6 +9,8 @@ import {
 	PUBLISH_REGION,
 	PUBLISH_SECRET_ACCESS_KEY
 } from '$app/env/private';
+import { get_site_content, type SiteContent } from '#app/page_browser_data.js';
+import { site_url } from '#app/server_site.js';
 import { backend } from '#app/services.js';
 
 // Publishing renders the site in a process of its own, with the server built for it, and uploads
@@ -26,6 +29,17 @@ export function publish_origin(): string | null {
 	return is_configured() && !getRequestEvent().locals.site ? PUBLISH_ORIGIN! : null;
 }
 
+/**
+ * Where visitors who are not signed in go instead of this page, once the site
+ * is published: to the same page there, or from the home page to the login,
+ * which is how editors start.
+ */
+export async function live_site_redirect({ pathname, search }: URL): Promise<string | null> {
+	const origin = publish_origin();
+	if (!origin || !(await backend.get_setting('published_at'))) return null;
+	return pathname === '/' ? `${site_url()}/login` : new URL(origin).origin + pathname + search;
+}
+
 let running = false;
 let failed = false;
 
@@ -33,12 +47,42 @@ export async function publish_status() {
 	return { running, failed, published_at: await backend.get_setting('published_at') };
 }
 
+export type ContentChange = { title: string; change: 'New' | 'Changed' | 'Deleted' };
+
+/** What was edited since the last publish, or null when nothing was published yet. */
+export async function list_changes(): Promise<ContentChange[] | null> {
+	const saved = await backend.get_setting('published_content');
+	if (!saved) return null;
+	const published: SiteContent = JSON.parse(saved);
+	const current = await get_site_content();
+	const changes: ContentChange[] = [];
+	for (const [id, content] of Object.entries(current)) {
+		if (!published[id]) changes.push({ title: content.title, change: 'New' });
+		else if (JSON.stringify(published[id]) !== JSON.stringify(content))
+			changes.push({ title: content.title, change: 'Changed' });
+	}
+	for (const [id, { title }] of Object.entries(published))
+		if (!current[id]) changes.push({ title, change: 'Deleted' });
+	return changes;
+}
+
 /** Start publishing, unless it is under way. It outlasts the request, since a first upload is long. */
 export function start_publishing() {
 	if (running) return;
 	running = true;
 	failed = false;
-	const started_at = new Date().toISOString();
+	void publish()
+		.catch((err) => {
+			console.error('Publishing failed:', err);
+			failed = true;
+		})
+		.finally(() => (running = false));
+}
+
+async function publish() {
+	// Taken before rendering: what is edited meanwhile counts as a change, published or not.
+	const published_at = new Date().toISOString();
+	const published_content = JSON.stringify(await get_site_content());
 
 	// In development the environment comes from .env; a deployment sets it.
 	const child = spawn(
@@ -52,20 +96,12 @@ export function start_publishing() {
 		],
 		{ stdio: 'inherit' }
 	);
-	const finish = async (succeeded: boolean) => {
-		try {
-			if (succeeded)
-				await backend.save_documents({ settings: [{ key: 'published_at', value: started_at }] });
-		} catch (err) {
-			console.error('Recording the publication failed:', err);
-			succeeded = false;
-		}
-		failed = !succeeded;
-		running = false;
-	};
-	child.once('error', (err) => {
-		console.error('Publishing failed to start:', err);
-		void finish(false);
+	const [code] = await once(child, 'exit');
+	if (code !== 0) throw new Error(`The renderer exited with ${code}.`);
+	await backend.save_documents({
+		settings: [
+			{ key: 'published_at', value: published_at },
+			{ key: 'published_content', value: published_content }
+		]
 	});
-	child.once('exit', (code) => void finish(code === 0));
 }

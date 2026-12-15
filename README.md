@@ -930,7 +930,7 @@ With an S3 bucket set up, editors get a **Publish** button in the toolbar. It re
 3. **Show the home page** at `/`. Open the domain in Cloudflare, then **Rules → Overview → Create rule → URL Rewrite Rule**. Choose **Custom filter expression** and enter `http.host eq "www.example.com" and http.request.uri.path eq "/"`. Set **Path** to **Rewrite to → Static**, `/index.html`, and deploy the rule.
 4. **Create an access key** under **R2 object storage → Manage API Tokens**, with the permission **Object Read & Write** for this bucket only. Keep the page open, since the secret is shown once.
 
-Then set the secrets of the site you edit. `ORIGIN` stays the URL it is edited at, and the endpoint is listed as **S3 API** next to the API tokens. Without Fly.io, set the same variables in the environment:
+Then set the secrets of the site you edit. `PUBLISH_ORIGIN` is the public URL, which the Publish dialog links to, `ORIGIN` stays the URL the site is edited at, and the endpoint is listed as **S3 API** next to the API tokens. Without Fly.io, set the same variables in the environment:
 
 ```sh
 fly secrets set \
@@ -943,6 +943,8 @@ fly secrets set \
 ```
 
 Sign in, click **Publish**, and open your domain. Changed and deleted pages show up there right after each publish, because Cloudflare doesn't cache pages by default. Unknown URLs show Cloudflare's own error page instead of yours.
+
+The Publish dialog lists the pages that changed since the last publish. Once the site is published, the URL you edit at is for editors only: its home page asks visitors to log in, and every other page sends them to the same page on the public domain. A link shared from the wrong address still works.
 
 Use one bucket per site, and never the one for [backups](#automated-backups-optional), because its files are public. Other S3-compatible storage works too, if it or the CDN in front of it serves `index.html` at `/`, and ideally `404.html` for unknown URLs. Pages are stored under their URL, `about` for `/about`. On AWS, leave out the endpoint and set the index and error documents of static website hosting, with CloudFront in front for HTTPS. The access key has to be allowed to list, read, write, and delete objects.
 

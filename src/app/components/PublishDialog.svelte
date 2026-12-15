@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { get_publish_status, publish_site } from '#app/api.remote.js';
+	import { get_publish_changes, get_publish_status, publish_site } from '#app/api.remote.js';
 
 	let {
 		origin,
@@ -18,6 +18,8 @@
 	let status = $derived(open ? get_publish_status() : null);
 	let running = $derived(status?.current?.running ?? false);
 	let published_at = $derived(status?.current?.published_at);
+	// Asked for again once publishing is done.
+	let changes = $derived(open && !running ? get_publish_changes() : null);
 	// Whether publishing was started here, to say that it succeeded.
 	let started = $state(false);
 	let request_failed = $state(false);
@@ -107,6 +109,26 @@
 					Not published yet. The first time takes longer.
 				{/if}
 			</p>
+			{#if changes?.current?.length}
+				<div class="text-sm leading-6">
+					<h4 id="ew-publish-changes" class="m-0 font-medium">Changed since the last publish</h4>
+					<ul
+						class="m-0 max-h-48 list-none overflow-y-auto p-0"
+						aria-labelledby="ew-publish-changes"
+					>
+						{#each changes.current as { title, change }, index (index)}
+							<li class="flex justify-between gap-4">
+								<span class="truncate">{title}</span>
+								<span class="text-(--muted-foreground)">{change}</span>
+							</li>
+						{/each}
+					</ul>
+				</div>
+			{:else if changes?.current && !started}
+				<p class="m-0 text-sm leading-6 text-(--muted-foreground)">
+					No content changes since the last publish.
+				</p>
+			{/if}
 			<div class="flex justify-end gap-3">
 				<button type="button" class={tw_button} onclick={close}>Close</button>
 				<button bind:this={publish_button_ref} type="submit" class={tw_button} disabled={running}>

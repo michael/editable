@@ -25,6 +25,7 @@ export type PageSummary = {
 	shadowed_by_language: boolean;
 	created_at: string | null;
 	updated_at: string | null;
+	version: string;
 };
 
 export type PageTreeNode = PageSummary & { children: PageTreeNode[] };
@@ -32,7 +33,12 @@ export type PageTreeNode = PageSummary & { children: PageTreeNode[] };
 // Content is read for this many pages at once, since all of a large site would fill the memory.
 const BATCH_SIZE = 50;
 
-async function summarize_pages(active_slugs: Map<string, string>): Promise<PageSummary[]> {
+async function summarize_pages(): Promise<PageSummary[]> {
+	const active_slugs = new Map(
+		(await backend.list_slugs())
+			.filter((record) => record.is_active)
+			.map((record) => [record.document_id, record.slug])
+	);
 	const summaries: PageSummary[] = [];
 	let batch: DocumentRecord[];
 	do {
@@ -58,8 +64,38 @@ function summarize_page(page_doc: DocumentRecord, active_slug: string | null): P
 			? is_reserved_language_slug(active_slug, site.languages)
 			: false,
 		created_at: page_doc.created_at ?? null,
-		updated_at: page_doc.updated_at ?? null
+		updated_at: page_doc.updated_at ?? null,
+		version: page_doc.version
 	};
+}
+
+/** Everything editors can change, by document id, with what tells one saved state from another. */
+export type SiteContent = Record<string, { title: string; path: string; versions: string[] }>;
+
+const shared_document_titles = { banner: 'Banner', nav: 'Navigation', footer: 'Footer' };
+
+/** Every page, and the shared documents, as saved now. */
+export async function get_site_content(): Promise<SiteContent> {
+	const home_page_id = await get_home_page_id_from_db();
+	const content: SiteContent = {};
+	for (const type of shared_document_types)
+		for (const { document_id, version } of await backend.list_documents(type))
+			content[document_id] = { title: shared_document_titles[type], path: '', versions: [version] };
+	for (const { document_id, title, page_href, version } of await summarize_pages())
+		content[document_id] = {
+			title: document_id === home_page_id ? 'Home' : title,
+			path: page_href,
+			versions: [version]
+		};
+	const ids = Object.keys(content);
+	for (let start = 0; start < ids.length; start += BATCH_SIZE) {
+		const document_ids = ids.slice(start, start + BATCH_SIZE);
+		for (const { document_id, version } of await backend.list_translations({ document_ids }))
+			content[document_id].versions.push(version);
+	}
+	// Backends list translations in any order.
+	for (const { versions } of Object.values(content)) versions.sort();
+	return content;
 }
 
 /** Build the same page tree used by the Pages drawer. */
@@ -76,12 +112,7 @@ export async function build_page_browser_data(
 		pathname === '/'
 			? home_page_id
 			: ((await backend.resolve_slug(pathname.slice(1)))?.document_id ?? null);
-	const active_slugs = new Map(
-		(await backend.list_slugs())
-			.filter((record) => record.is_active)
-			.map((record) => [record.document_id, record.slug])
-	);
-	const summaries = await summarize_pages(active_slugs);
+	const summaries = await summarize_pages();
 	const summaries_by_id = new Map(summaries.map((summary) => [summary.document_id, summary]));
 	// What every document links to, as recorded on its last save.
 	const refs_by_document_id = new Map(
