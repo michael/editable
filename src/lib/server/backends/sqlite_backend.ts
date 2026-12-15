@@ -155,6 +155,10 @@ export function sqlite_backend(storage: SqliteStorage): Backend {
 				after,
 				limit
 			).map(document),
+		list_versions: async () =>
+			all(
+				'SELECT document_id, version FROM documents UNION ALL SELECT document_id, version FROM translations'
+			),
 		save_documents: async (save) => {
 			const versions: { [document_id: string]: string } = {};
 			atomically(() => {

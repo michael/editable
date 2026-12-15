@@ -87,6 +87,11 @@ export function test_backend(name: string, create: () => Promise<Backend>) {
 			expect(await batch('n1')).toEqual(['p1']);
 			expect(await batch('p1')).toEqual([]);
 			expect(await batch('', 'page')).toEqual(['p1']);
+			const stored = [...(await backend.list_documents()), ...(await backend.list_translations())];
+			const versions = stored.map(({ document_id, version }) => ({ document_id, version }));
+			const listed = await backend.list_versions();
+			expect(listed).toHaveLength(3);
+			expect(listed).toEqual(expect.arrayContaining(versions));
 			expect(await backend.list_document_refs()).toEqual([
 				{ document_id: 'n1', target_ids: ['p2', 'p1'] }
 			]);

@@ -99,7 +99,7 @@ export const disconnect_apps = command(v.void(), async () => {
 	await revoke_all_grants();
 });
 
-/** Whether the site is being published, and when it last was. */
+/** Whether the site is being published, when it last was, and how much changed since. */
 export const get_publish_status = query(async () => {
 	require_editor(getRequestEvent().locals);
 	return publish_status();

@@ -942,9 +942,11 @@ fly secrets set \
 	PUBLISH_SECRET_ACCESS_KEY="..."
 ```
 
-Sign in, click **Publish**, and open your domain. Changed and deleted pages show up there right after each publish, because Cloudflare doesn't cache pages by default. Unknown URLs show Cloudflare's own error page instead of yours.
+Sign in, click **Publish**, and open your domain. Changed and deleted pages show up there right after each publish, because Cloudflare doesn't cache pages by default.
 
-The Publish dialog lists the pages that changed since the last publish, so you can check each before it goes live. The toolbar says that you are in the editor, and links to the live version of the page. Once the site is published, the URL you edit at is for editors only: its home page asks visitors to log in, and every other page sends them to the same page on the public domain. A link shared from the wrong address still works.
+Unknown URLs show Cloudflare's own error page. To show yours, which is published as `404.html`, you need a paid Cloudflare plan: under **Rules**, create a [custom error asset](https://developers.cloudflare.com/rules/custom-errors/) from `https://www.example.com/404.html`, then a custom error rule with the expression `http.host eq "www.example.com" and http.response.code eq 404` that responds with this asset and the code 404. The asset is a copy, so update it when your navigation or footer changes.
+
+The Publish dialog lists the pages that changed since the last publish, so you can check each before it goes live. The toolbar shows how many there are, and links to the live version of the page you are on. Once the site is published, the URL you edit at is for editors only: its home page asks visitors to log in, and every other page sends them to the same page on the public domain. A link shared from the wrong address still works.
 
 Use one bucket per site, and never the one for [backups](#automated-backups-optional), because its files are public. Other S3-compatible storage works too, if it or the CDN in front of it serves `index.html` at `/`, and ideally `404.html` for unknown URLs. Pages are stored under their URL, `about` for `/about`. On AWS, leave out the endpoint and set the index and error documents of static website hosting, with CloudFront in front for HTTPS. The access key has to be allowed to list, read, write, and delete objects.
 

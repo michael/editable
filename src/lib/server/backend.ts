@@ -20,6 +20,8 @@ export type Backend = {
 		type?: string,
 		batch?: { after: string; limit: number }
 	): Promise<DocumentRecord[]>;
+	/** The version of every document and of every translation, by document, without reading their content. */
+	list_versions(): Promise<{ document_id: string; version: string }[]>;
 	/** Store documents and what changes with them, all at once; returns the new version of each document written. */
 	save_documents(save: DocumentSave): Promise<{ [document_id: string]: string }>;
 	/** Delete a page with its slugs, translations, and references, and drop it from others' references. */

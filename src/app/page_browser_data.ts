@@ -25,7 +25,6 @@ export type PageSummary = {
 	shadowed_by_language: boolean;
 	created_at: string | null;
 	updated_at: string | null;
-	version: string;
 };
 
 export type PageTreeNode = PageSummary & { children: PageTreeNode[] };
@@ -67,37 +66,48 @@ function summarize_page(page_doc: DocumentRecord, active_slug: string | null): P
 			? is_reserved_language_slug(active_slug, site.languages)
 			: false,
 		created_at: page_doc.created_at ?? null,
-		updated_at: page_doc.updated_at ?? null,
-		version: page_doc.version
+		updated_at: page_doc.updated_at ?? null
 	};
 }
 
-/** Everything editors can change, by document id, with what tells one saved state from another. */
-export type SiteContent = Record<string, { title: string; path: string; versions: string[] }>;
+/** What tells one saved state of each document from another: its URL, and its and its translations' versions. */
+export async function get_saved_states(): Promise<Record<string, string>> {
+	const versions: Record<string, string[]> = {};
+	for (const { document_id, version } of await backend.list_versions())
+		(versions[document_id] ??= []).push(version);
+	const slugs = new Map(
+		(await backend.list_slugs())
+			.filter((record) => record.is_active)
+			.map((record) => [record.document_id, record.slug])
+	);
+	return Object.fromEntries(
+		// Backends list versions in any order.
+		Object.entries(versions).map(([id, list]) => [id, `${slugs.get(id) ?? ''} ${list.sort()}`])
+	);
+}
+
+/** Every page and shared document by id, with its saved state. */
+export type SiteContent = Record<string, { title: string; path: string; state: string }>;
 
 const shared_document_titles = { banner: 'Banner', nav: 'Navigation', footer: 'Footer' };
 
-/** Every page, and the shared documents, as saved now. */
 export async function get_site_content(): Promise<SiteContent> {
 	const home_page_id = await get_home_page_id_from_db();
+	const states = await get_saved_states();
 	const content: SiteContent = {};
 	for (const type of shared_document_types)
-		for (const { document_id, version } of await backend.list_documents(type))
-			content[document_id] = { title: shared_document_titles[type], path: '', versions: [version] };
-	for (const { document_id, title, page_href, version } of await summarize_pages())
+		for (const { document_id } of await backend.list_documents(type))
+			content[document_id] = {
+				title: shared_document_titles[type],
+				path: '',
+				state: states[document_id]
+			};
+	for (const { document_id, title, page_href } of await summarize_pages())
 		content[document_id] = {
 			title: document_id === home_page_id ? 'Home' : title,
 			path: page_href,
-			versions: [version]
+			state: states[document_id]
 		};
-	const ids = Object.keys(content);
-	for (let start = 0; start < ids.length; start += BATCH_SIZE) {
-		const document_ids = ids.slice(start, start + BATCH_SIZE);
-		for (const { document_id, version } of await backend.list_translations({ document_ids }))
-			content[document_id].versions.push(version);
-	}
-	// Backends list translations in any order.
-	for (const { versions } of Object.values(content)) versions.sort();
 	return content;
 }
 

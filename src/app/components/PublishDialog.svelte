@@ -17,16 +17,17 @@
 
 	let dialog_ref = $state<HTMLDialogElement>();
 	let publish_button_ref = $state<HTMLButtonElement>();
-	// Only asked for while the dialog is open.
-	let status = $derived(open ? get_publish_status() : null);
-	let running = $derived(status?.current?.running ?? false);
-	let published_at = $derived(status?.current?.published_at);
-	// Asked for again once publishing is done.
-	let changes = $derived(open && !running ? get_publish_changes() : null);
+	// The toolbar shows it too.
+	const status = get_publish_status();
+	let running = $derived(status.current?.running ?? false);
+	let published_at = $derived(status.current?.published_at);
+	// Only asked for while the dialog is open, and again once publishing is done.
+	let changes_query = $derived(open && !running ? get_publish_changes() : null);
+	let changes = $derived(changes_query?.loading ? null : changes_query?.current);
 	// Whether publishing was started here, to say that it succeeded.
 	let started = $state(false);
 	let request_failed = $state(false);
-	let failed = $derived(request_failed || (status?.current?.failed ?? false));
+	let failed = $derived(request_failed || (status.current?.failed ?? false));
 
 	let succeeded = $derived(started && !running && !failed);
 	let host = $derived(new URL(origin).host);
@@ -43,6 +44,7 @@
 	$effect(() => {
 		if (open && dialog_ref && !dialog_ref.open) {
 			dialog_ref.showModal();
+			void status.refresh();
 			// showModal() focuses Close first; Enter should publish.
 			requestAnimationFrame(() => publish_button_ref?.focus());
 		} else if (!open && dialog_ref?.open) {
@@ -50,10 +52,13 @@
 		}
 	});
 
-	// Publishing goes on without the dialog, which finds it under way when opened again.
+	// A query keeps its last result, which publishing made outdated.
+	$effect(() => void changes_query?.refresh());
+
+	// Publishing goes on while the dialog is closed.
 	$effect(() => {
 		if (!running) return;
-		const timer = setInterval(() => void status?.refresh().catch(() => {}), 1000);
+		const timer = setInterval(() => void status.refresh(), 1000);
 		return () => clearInterval(timer);
 	});
 
@@ -75,11 +80,16 @@
 	}
 </script>
 
-{#snippet change_row({ title, path, is_new }: ContentChange)}
-	<span class="truncate">{title}</span>
-	{#if is_new || !path}
+{#snippet change_row({ title, path, type }: ContentChange)}
+	<span class="flex min-w-0 items-baseline gap-2">
+		<span class="truncate">{title}</span>
+		{#if path}
+			<span class="truncate font-mono text-xs text-(--muted-foreground)">{path}</span>
+		{/if}
+	</span>
+	{#if type !== 'edited' || !path}
 		<span class="shrink-0 text-(--muted-foreground)">
-			{is_new ? 'New' : path === null ? 'Deleted' : 'On every page'}
+			{type === 'new' ? 'New' : type === 'deleted' ? 'Deleted' : 'On every page'}
 		</span>
 	{/if}
 {/snippet}
@@ -135,16 +145,16 @@
 			</div>
 
 			{#if !running && !succeeded}
-				{@const count = changes?.current?.length}
+				{@const count = changes?.length}
 				<div class="flex flex-col gap-2 text-sm leading-6">
 					<h3 id="ew-publish-changes" class="m-0 text-sm leading-6 font-medium">
 						{#if count}
 							{count} {count === 1 ? 'change' : 'changes'} since {published_label}
-						{:else if changes?.current}
+						{:else if changes}
 							No content changes since {published_label}
 						{:else if published_label}
 							Last published {published_label}
-						{:else if status?.ready}
+						{:else if status.ready}
 							Not published yet. The first time takes longer.
 						{/if}
 					</h3>
@@ -153,9 +163,9 @@
 							class="m-0 max-h-60 list-none divide-y divide-(--stroke) overflow-y-auto rounded-[min(0.75rem,var(--button-border-radius))] border border-(--stroke) p-0"
 							aria-labelledby="ew-publish-changes"
 						>
-							{#each changes?.current as change, index (index)}
+							{#each changes as change, index (index)}
 								<li>
-									{#if change.path === null}
+									{#if change.type === 'deleted'}
 										<div class="flex items-center justify-between gap-4 px-4 py-2">
 											{@render change_row(change)}
 										</div>

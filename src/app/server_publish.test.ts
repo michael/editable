@@ -23,7 +23,7 @@ vi.mock('#app/services.js', async () => {
 import { backend } from '#app/services.js';
 import { apply_migrations } from './migrations.js';
 import { get_site_content } from './page_browser_data.js';
-import { list_changes, live_site_redirect } from './server_publish.js';
+import { count_changes, list_changes, live_site_redirect } from './server_publish.js';
 
 await apply_migrations(backend as never);
 
@@ -56,9 +56,11 @@ beforeEach(async () => {
 
 it('lists new, changed, and deleted content since the last publish', async () => {
 	expect(await list_changes()).toBeNull();
+	expect(await count_changes()).toBeNull();
 
 	await save_setting('published_content', JSON.stringify(await get_site_content()));
 	expect(await list_changes()).toEqual([]);
+	expect(await count_changes()).toBe(0);
 
 	await save_page('home', '');
 	await save_page('nav_1', '', 'nav');
@@ -66,12 +68,13 @@ it('lists new, changed, and deleted content since the last publish', async () =>
 	await backend.delete_page('contact');
 	const changes = await list_changes();
 	expect(changes).toHaveLength(4);
+	expect(await count_changes()).toBe(4);
 	expect(changes).toEqual(
 		expect.arrayContaining([
-			{ title: 'Home', path: '/', is_new: false },
-			{ title: 'Navigation', path: '', is_new: false },
-			{ title: 'Untitled page', path: '/news', is_new: true },
-			{ title: 'Untitled page', path: null, is_new: false }
+			{ title: 'Home', path: '/', type: 'edited' },
+			{ title: 'Navigation', path: '', type: 'edited' },
+			{ title: 'Untitled page', path: '/news', type: 'new' },
+			{ title: 'Untitled page', path: '/contact', type: 'deleted' }
 		])
 	);
 });
@@ -84,8 +87,9 @@ it('counts a new URL and an edited translation as changes of the page', async ()
 		slugs: [{ slug: 'about-us', document_id: 'about', is_active: true, created_at: now }]
 	});
 	expect(await list_changes()).toEqual([
-		{ title: 'Untitled page', path: '/about-us', is_new: false }
+		{ title: 'Untitled page', path: '/about-us', type: 'edited' }
 	]);
+	expect(await count_changes()).toBe(1);
 
 	await publish();
 	await backend.save_translations({
@@ -95,8 +99,9 @@ it('counts a new URL and an edited translation as changes of the page', async ()
 		asset_refs: []
 	});
 	expect(await list_changes()).toEqual([
-		{ title: 'Untitled page', path: '/about-us', is_new: false }
+		{ title: 'Untitled page', path: '/about-us', type: 'edited' }
 	]);
+	expect(await count_changes()).toBe(1);
 });
 
 it('sends visitors to the live site once it is published', async () => {

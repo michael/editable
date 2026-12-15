@@ -9,7 +9,7 @@ import {
 	PUBLISH_REGION,
 	PUBLISH_SECRET_ACCESS_KEY
 } from '$app/env/private';
-import { get_site_content, type SiteContent } from '#app/page_browser_data.js';
+import { get_saved_states, get_site_content, type SiteContent } from '#app/page_browser_data.js';
 import { site_url } from '#app/server_site.js';
 import { backend } from '#app/services.js';
 
@@ -44,29 +44,49 @@ let running = false;
 let failed = false;
 
 export async function publish_status() {
-	return { running, failed, published_at: await backend.get_setting('published_at') };
+	return {
+		running,
+		failed,
+		published_at: await backend.get_setting('published_at'),
+		change_count: running ? null : await count_changes()
+	};
+}
+
+/** The site as last published, or null when it was not yet. */
+async function get_published_content(): Promise<SiteContent | null> {
+	const content = await backend.get_setting('published_content');
+	return content && JSON.parse(content);
+}
+
+/** How many entries list_changes has, without reading any content. */
+export async function count_changes(): Promise<number | null> {
+	const published = await get_published_content();
+	if (!published) return null;
+	const states = await get_saved_states();
+	const ids = new Set([...Object.keys(published), ...Object.keys(states)]);
+	return [...ids].filter((id) => published[id]?.state !== states[id]).length;
 }
 
 export type ContentChange = {
 	title: string;
-	/** The page's path, '' for what every page shows, such as the navigation, or null once deleted. */
-	path: string | null;
-	is_new: boolean;
+	/** The page's path, or '' for what every page shows, such as the navigation. */
+	path: string;
+	type: 'new' | 'edited' | 'deleted';
 };
 
 /** What was edited since the last publish, or null when nothing was published yet. */
 export async function list_changes(): Promise<ContentChange[] | null> {
-	const saved = await backend.get_setting('published_content');
-	if (!saved) return null;
-	const published: SiteContent = JSON.parse(saved);
+	const published = await get_published_content();
+	if (!published) return null;
 	const current = await get_site_content();
 	const changes: ContentChange[] = [];
 	for (const [id, content] of Object.entries(current)) {
-		if (JSON.stringify(published[id]) === JSON.stringify(content)) continue;
-		changes.push({ title: content.title, path: content.path, is_new: !published[id] });
+		if (published[id]?.state === content.state) continue;
+		const { title, path } = content;
+		changes.push({ title, path, type: published[id] ? 'edited' : 'new' });
 	}
-	for (const [id, { title }] of Object.entries(published))
-		if (!current[id]) changes.push({ title, path: null, is_new: false });
+	for (const [id, { title, path }] of Object.entries(published))
+		if (!current[id]) changes.push({ title, path, type: 'deleted' });
 	return changes;
 }
 

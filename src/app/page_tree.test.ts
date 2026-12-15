@@ -20,8 +20,7 @@ function build_tree(
 				shadowed_by_markdown: false,
 				shadowed_by_language: false,
 				created_at: null,
-				updated_at: null,
-				version: 'v0'
+				updated_at: null
 			}
 		])
 	);
