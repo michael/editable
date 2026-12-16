@@ -47,6 +47,9 @@ export async function live_site_redirect({ pathname, search }: URL): Promise<str
 	return pathname === '/' ? `${site_url()}/login` : origin + pathname + search;
 }
 
+/** Ends a publish that hangs, such as on a stalled connection, so that another one can start. */
+const TIME_LIMIT = 60 * 60 * 1000;
+
 let running = false;
 let failed = false;
 
@@ -130,9 +133,10 @@ async function publish() {
 			'scripts/render-static.js',
 			'--s3'
 		],
-		{ stdio: 'inherit' }
+		{ stdio: 'inherit', timeout: TIME_LIMIT }
 	);
 	const [code] = await once(child, 'exit');
+	if (child.killed) throw new Error('The renderer was stopped, since it took too long.');
 	if (code !== 0) throw new Error(`The renderer exited with ${code}.`);
 	await backend.save_documents({
 		settings: [

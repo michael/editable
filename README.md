@@ -989,7 +989,7 @@ After a one-time setup, publishing is a click on a button and needs no technical
 
 Saved changes stay on the site you edit until someone clicks **Publish** in the toolbar. The toolbar shows how many changes are waiting, and links to the live version of the page you are on.
 
-The Publish dialog lists the changed pages, so you can check each before it goes live. Publishing always covers the whole site: everything saved so far goes live, including unlisted pages, which anyone with the link can open. You can close the dialog and keep working meanwhile. If publishing is interrupted, publish again: it picks up whatever was left undone.
+The Publish dialog lists the changed pages, so you can check each before it goes live. Publishing always covers the whole site: everything saved so far goes live, including unlisted pages, which anyone with the link can open. You can close the dialog and keep working meanwhile. If publishing is interrupted, publish again: it picks up whatever was left undone. A publish that takes longer than an hour is stopped.
 
 Once the site is published, visitors who open the URL you edit at are sent to the same page on the public site. Only its home page asks them to log in, which is how editors start.
 

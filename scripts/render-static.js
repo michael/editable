@@ -108,6 +108,7 @@ function publish_immutable(file, open) {
 // Other files wait on disk until everything has rendered, since a large site would fill the memory.
 const staging = await mkdtemp(join(tmpdir(), 'editable-publish-'));
 process.on('exit', () => rmSync(staging, { recursive: true, force: true }));
+process.on('SIGTERM', () => process.exit(1));
 let staged_count = 0;
 async function stage(body) {
 	const path = join(staging, String(staged_count++));

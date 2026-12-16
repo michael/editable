@@ -40,6 +40,9 @@ function get_canonical_redirect(url: URL, canonical_origin: URL, site: Site): st
 // Routes that render a page, each also served as Markdown.
 const page_routes = new Set(['/', '/[page_id]', '/[language]/[page_id]']);
 
+// What tells search engines and agents about the pages.
+const index_routes = new Set(['/sitemap.xml', '/robots.txt', '/llms.txt']);
+
 /** A page as Markdown, at its .md URL or for a request preferring Markdown, as loaded for its HTML. */
 async function markdown_response(event: RequestEvent): Promise<Response | null> {
 	const { page_id } = event.params;
@@ -93,13 +96,15 @@ export const handle: Handle = async ({ event, resolve }) => {
 
 	Object.assign(event.locals, await sign_in_state(event));
 
-	const is_page = page_routes.has(event.route.id ?? '');
-	if (is_page && (event.request.method === 'GET' || event.request.method === 'HEAD')) {
-		if (!dev && !event.locals.user) {
-			const live_url = await live_site_redirect(event.url);
-			// Temporary, since the same URL shows the page after signing in.
-			if (live_url) redirect(302, live_url, { external: [new URL(live_url).origin] });
-		}
+	const route_id = event.route.id ?? '';
+	const is_page = page_routes.has(route_id);
+	const is_read = event.request.method === 'GET' || event.request.method === 'HEAD';
+	if (is_read && (is_page || index_routes.has(route_id)) && !dev && !event.locals.user) {
+		const live_url = await live_site_redirect(event.url);
+		// Temporary, since the same URL shows the page after signing in.
+		if (live_url) redirect(302, live_url, { external: [new URL(live_url).origin] });
+	}
+	if (is_read && is_page) {
 		const markdown = await markdown_response(event);
 		if (markdown) return markdown;
 	}
