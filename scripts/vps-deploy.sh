@@ -518,6 +518,10 @@ rssh_retry "$SUDO docker images editable --format '{{.Repository}}:{{.Tag}}' | t
 
 echo
 info "Deployed editable:$TAG to https://$DOMAIN"
+# Ubuntu installs security updates by itself, but a new kernel only runs after a reboot.
+if rssh_retry "test -f /var/run/reboot-required" 2>/dev/null; then
+	warn "the server needs a reboot to finish installing updates: ssh $TARGET ${SUDO:+$SUDO }reboot"
+fi
 if [ "$FIRST_RUN" = true ]; then
 	cat <<LOCAL_ENV
 
