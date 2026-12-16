@@ -24,7 +24,10 @@ let refused = null;
 const s3 = createServer(async (request, response) => {
 	const url = new URL(request.url, 'http://localhost');
 	const key = decodeURIComponent(url.pathname.split('/').slice(2).join('/'));
-	const body = Buffer.concat(await Array.fromAsync(request));
+	// A failing publish exits in the middle of other uploads, which are then not stored.
+	const chunks = await Array.fromAsync(request).catch(() => null);
+	if (!chunks) return;
+	const body = Buffer.concat(chunks);
 	if (request.method === 'PUT') {
 		if (key === refused) response.statusCode = 403;
 		else {
