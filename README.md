@@ -586,7 +586,9 @@ Annotation nodes must not have registered rendering components. For node arrays,
 
 ## Media uploads
 
-Pasted or dropped media appears immediately from a local preview while processing runs in the browser. Compression uses background workers, with no server-side encoding or external service. Files are uploaded only when you save; temporary references become content-addressed asset ids (`{sha256}.{ext}`), and identical stored files are deduplicated.
+Add images and videos by pasting or dropping them.
+
+They appear immediately from a local preview while processing runs in the browser. Compression uses background workers, with no server-side encoding or external service. Files are uploaded only when you save; temporary references become content-addressed asset ids (`{sha256}.{ext}`), and identical stored files are deduplicated.
 
 ### Images
 
@@ -771,7 +773,7 @@ Deploy your local site to a public URL in a few steps. Pick where it runs:
 
 Any other platform that supports Docker works with the included `Dockerfile`; without Docker, all you need is Node.js.
 
-Visitors see your changes as soon as you save them. To decide yourself when changes go live, [publish as a static site](#publish-as-a-static-site-experimental) afterwards.
+Visitors see your changes as soon as you save them. To decide yourself when changes go live, [publish as a static site](#publish-as-a-static-site-optional) afterwards.
 
 ### Deploy to Fly.io
 
@@ -972,12 +974,14 @@ Editable's content-addressed assets send `Cache-Control: public, max-age=3153600
 
 Check response headers: the first asset request may show `CF-Cache-Status: MISS`; later requests should show `HIT`.
 
-## Publish as a static site (experimental)
+## Publish as a static site (optional)
 
-By default, visitors see your changes as soon as you save them. If you want to decide when changes go live, publish your site as static files. It then has two URLs:
+Serve visitors a fast static copy of your site.
+
+Without publishing, visitors see your changes as soon as you save them. With it, you choose when they go live, and your site has two URLs:
 
 - **The site you edit**, such as `edit.example.com`, is the one you [deployed](#deploy). Only editors use it.
-- **The public site**, such as `www.example.com`, is a static copy for visitors. It loads faster because its pages are already rendered, need no database, and leave out the editor.
+- **The public site**, such as `www.example.com`, is a static copy for visitors. It loads even faster because its pages are already rendered, need no database, and leave out the editor.
 
 After a one-time setup, publishing is a click on a button and needs no technical knowledge, so you can hand the site over to a client.
 
@@ -1076,9 +1080,9 @@ RewriteRule ^(.+)$ $1.html [L]
 
 ## Backup, sync & recovery
 
-Your whole site lives in one folder — pull it, push it, snapshot it, roll it back.
+Copy your site between computer and server, and restore backups.
 
-That folder is `data/`: an SQLite database (`db.sqlite3`) and uploaded assets (`assets/`). Locally it defaults to `./data`; on Fly.io it's a persistent volume at `/data`; on a VPS it's `/data` on the host, bind-mounted into the container at the same path. The data commands move that folder between your machine, your deployment, and — optionally — a backup bucket. The complete toolbox:
+Your whole site is in one folder, `data/`: an SQLite database (`db.sqlite3`) and uploaded assets (`assets/`). Locally it defaults to `./data`; on Fly.io it's a persistent volume at `/data`; on a VPS it's `/data` on the host, bind-mounted into the container at the same path. The data commands move that folder between your machine, your deployment, and — optionally — a backup bucket. The complete toolbox:
 
 - **pnpm data:pull** — Copy the live site's data to your machine
 - **pnpm data:push [--yes]** — Replace the live site's data with your local state — guarded, undoable
@@ -1312,7 +1316,7 @@ A migration that must run before another is placed right after the one preceding
 
 Editable's own migrations use the `editable` namespace; `custom` migrations belong to your project. The timestamp-first filenames keep both namespaces in one chronological list without a central registry or sequence-number conflicts. Because order across versions follows timestamps rather than when a migration arrived, prefer tolerant migrations, "create if missing" rather than "create", which safely do nothing when their source shape is absent.
 
-## Translations (experimental)
+## Translations
 
 Publish your website in multiple languages.
 
@@ -1330,15 +1334,13 @@ On backend deployments, language versions are included automatically in the site
 
 Removing a language from the list hides its translations without deleting them. A list of one, such as `LANGUAGES="de"`, is a single-language site.
 
-This feature is experimental: its behavior and storage format may change. Back up your database before upgrading.
-
-## Edit with AI agents (experimental)
+## Edit with AI agents
 
 Let Claude and other AI agents write and update your pages for you.
 
 Editable is a remote [MCP](https://modelcontextprotocol.io) server at `https://your-site.example.com/mcp`. Agents can list, read, create, and edit pages and the shared banner, navigation, and footer.
 
-This feature is experimental, so back up your site before an agent edits it: `pnpm data:backup` for your local site, `pnpm data:backup --remote` for the live one (see [Backup, sync & recovery](#backup-sync--recovery)).
+Back up your site before an agent edits it: `pnpm data:backup` for your local site, `pnpm data:backup --remote` for the live one (see [Backup, sync & recovery](#backup-sync--recovery)).
 
 ### Connect a client
 
@@ -1407,11 +1409,11 @@ Image bytes do not travel through tool calls. `prepare_image_upload` returns a t
 
 ### Translations
 
-With [translations](#translations-experimental) enabled, a language-prefixed path such as `/de/about` or the `language` argument reads the translation, and `write_document` with `language` writes it. The banner, navigation, and footer are translated on their own, like every document. As in the editor, translations change text, inline formatting, and media only; structure and layout are edited in the main language.
+With [translations](#translations) enabled, a language-prefixed path such as `/de/about` or the `language` argument reads the translation, and `write_document` with `language` writes it. The banner, navigation, and footer are translated on their own, like every document. As in the editor, translations change text, inline formatting, and media only; structure and layout are edited in the main language.
 
 ## Markdown pages (experimental)
 
-Publish docs and long-form pages straight from markdown files in your repo.
+Publish markdown files from your repo as pages.
 
 A deployment can expose selected repository markdown files as read-only pages rendered through the regular page components. Markdown stays the source of truth — nothing is written to the database, and the pages cannot be edited through any UI path (not even as admin). This very README is served as `/manual` on the Editable website.
 

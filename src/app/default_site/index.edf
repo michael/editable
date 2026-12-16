@@ -179,7 +179,7 @@
 					<accordion_item>
 						<title>Can AI assistants edit my site?</title>
 						<body>
-							<paragraph>Yes, as an experimental feature: connect an AI assistant over MCP, and it can read and write your pages. The manual explains how to <link href="https://editable.website/manual#edit-with-ai-agents-experimental" target="_blank">connect one</link>.</paragraph>
+							<paragraph>Yes. Connect an AI assistant over MCP, and it can read and write your pages. The manual explains how to <link href="https://editable.website/manual#edit-with-ai-agents" target="_blank">connect one</link>.</paragraph>
 						</body>
 					</accordion_item>
 				</items>

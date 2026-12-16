@@ -179,7 +179,7 @@
 					<accordion_item>
 						<title>Can I publish pages in other languages?</title>
 						<body>
-							<paragraph>Yes, as an experimental feature. Turn on more languages, and translate each page right on the page. The manual explains how to <link href="https://editable.website/manual#translations-experimental" target="_blank">set up translations</link>.</paragraph>
+							<paragraph>Yes. Turn on more languages, and translate each page right on the page. The manual explains how to <link href="https://editable.website/manual#translations" target="_blank">set up translations</link>.</paragraph>
 						</body>
 					</accordion_item>
 				</items>
