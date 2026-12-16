@@ -764,9 +764,18 @@ From here it's just iteration: add calls to action, give editors control over th
 
 ## Deploy
 
-Deploy your local site to a public URL in a few steps.
+Deploy your local site to a public URL in a few steps. Pick where it runs:
 
-Editable runs on any VPS — all you need is Node.js, and the included `Dockerfile` works with any platform that supports Docker (see [Deploy to a VPS](#deploy-to-a-vps-experimental)). The repository ships ready-made for [Fly.io](https://fly.io), which remains the recommended default: a machine can suspend when idle (`auto_stop_machines = "suspend"` in `fly.toml`) and wakes in well under a second, so a personal site costs next to nothing to run. Install [flyctl](https://fly.io/docs/flyctl/install/), then sign in (opens your browser; creates a free account if you don't have one):
+- [Fly.io](#deploy-to-flyio) is the recommended default, and the repository ships ready-made for it. A machine can suspend when idle (`auto_stop_machines = "suspend"` in `fly.toml`) and wakes in well under a second, so a personal site costs next to nothing to run. TLS, anycast routing, and volume snapshots are included.
+- [A VPS](#deploy-to-a-vps-experimental) has a fixed monthly price and no platform dependency, but runs, and bills, around the clock. One command sets up the server, including TLS.
+
+Any other platform that supports Docker works with the included `Dockerfile`; without Docker, all you need is Node.js.
+
+Visitors see your changes as soon as you save them. To decide yourself when changes go live, [publish as a static site](#publish-as-a-static-site-experimental) afterwards.
+
+### Deploy to Fly.io
+
+For [Fly.io](https://fly.io), install [flyctl](https://fly.io/docs/flyctl/install/), then sign in (opens your browser; creates a free account if you don't have one):
 
 ```sh
 fly auth login
@@ -826,7 +835,7 @@ fly open
 
 Because each checkout manages exactly one app (see [Your site is your repo](#your-site-is-your-repo)), the target always comes from `fly.toml` — there's no app name to get wrong. If you ever do need to address a different app (say, a staging copy), every `fly` command and data script accepts `-a <app>` as an explicit override.
 
-### Add a custom domain
+#### Add a custom domain
 
 First find the app's IP addresses:
 
@@ -862,129 +871,6 @@ fly deploy
 ```
 
 Without this step, the site may redirect to its `fly.dev` address and generate the wrong canonical and social metadata.
-
-### Add your license key
-
-Editable is free for non-commercial websites. A commercial website needs a [license](https://editable.website/#pricing) for its domain. Until a license key is set, editors see a short hint about licensing in edit mode. Set the key as a secret, or in `.env` to hide the hint locally:
-
-```sh
-fly secrets set LICENSE_KEY="EDITABLE_V2_…"
-```
-
-Editable does not check the key itself. To see whether a key is valid, paste it into [editable.website/verify-license](https://editable.website/verify-license).
-
-### Cache assets with Cloudflare
-
-Cloudflare provides a free CDN and reduces bandwidth and file-serving work on your web server. Delegate your domain's nameservers to Cloudflare, and enable the proxy (orange cloud) for the DNS records that point to your site. Then add a **Cache Rule** for `/assets/`:
-
-- **Match:** `URI` starts with `/assets/`
-- **Action:** `Eligible for cache`
-- **Browser TTL:** `Respect origin TTL`
-- **Edge TTL:** `Use cache-control header if present, cache request with Cloudflare's default TTL for the response status if not`
-
-Editable's content-addressed assets send `Cache-Control: public, max-age=31536000, immutable`, so long-lived caching is safe. Do not cache pages or API routes. Turn off **Email Address Obfuscation** under **Security > Settings**, and be wary of any optimization that rewrites HTML or JavaScript, since changing SvelteKit's server-rendered output can break [hydration](https://svelte.dev/docs/kit/glossary#Hydration).
-
-Check response headers: the first asset request may show `CF-Cache-Status: MISS`; later requests should show `HIT`.
-
-### Publish as a static site (experimental)
-
-Edit your site at one URL and publish it to another as plain files. You and your editors work on the site as usual, for example at `edit.example.com`, and click **Publish** when the changes are ready. Visitors see a static copy at `www.example.com`, which loads faster because its pages are already rendered, need no database, and leave out the editor.
-
-Publishing needs no technical knowledge, so you can set it up once and hand the site over to a client.
-
-#### How publishing works
-
-Edits are saved to the site you edit and stay there until someone publishes. The toolbar shows how many changes are waiting, and links to the live version of the page you are on. The **Publish** button opens a dialog that lists the changed pages, so you can check each before it goes live. Publishing always covers the whole site: everything saved so far goes live, including unlisted pages, which anyone with the link can open. You can close the dialog and keep working meanwhile.
-
-Once the site is published, the URL you edit at is for editors only. Its home page asks visitors to log in, and every other page sends them to the same page on the public domain, so a link shared from the wrong address still works.
-
-The public site has every page in every language, redirects from earlier page URLs, the Markdown versions, `sitemap.xml`, `robots.txt`, `llms.txt`, and the media your pages use. Page URLs stay the same.
-
-Your components need no changes. They render as they do for visitors of the site you edit, where `svedit.editable` is `false`, and stay interactive in the browser. Only what needs a server is missing, such as logging in. Pages of your own routes are included when another page links to them.
-
-After you deploy changed code, publish once more to bring it to the public site. The toolbar counts only changed content, so it doesn't remind you.
-
-#### Set up publishing
-
-The public site is kept in an S3 bucket. Editors get the **Publish** button once the bucket is configured.
-
-[Cloudflare R2](https://developers.cloudflare.com/r2/) brings the bucket, CDN, and domain in one place. Your domain has to be on Cloudflare, in the same account:
-
-1. **Create a bucket** under **R2 object storage**, without a jurisdiction.
-2. **Connect the public domain**, such as `www.example.com`, in the bucket under **Settings → Custom Domains → Add**, with TLS 1.2 as the minimum. Open it only once it is **Active**, or your network may remember for a while that it doesn't exist.
-3. **Show the home page** at `/`. Open the domain in Cloudflare, then **Rules → Overview → Create rule → URL Rewrite Rule**. Choose **Custom filter expression** and enter `http.host eq "www.example.com" and http.request.uri.path eq "/"`. Set **Path** to **Rewrite to → Static**, `/index.html`, and deploy the rule.
-4. **Create an access key** under **R2 object storage → Manage API Tokens**, with the permission **Object Read & Write** for this bucket only. Keep the page open, since the secret is shown once.
-
-Then set the secrets of the site you edit. `PUBLISH_ORIGIN` is the public URL, which the Publish dialog links to, `ORIGIN` stays the URL the site is edited at, and the endpoint is listed as **S3 API** next to the API tokens. Without Fly.io, set the same variables in the environment:
-
-```sh
-fly secrets set \
-	PUBLISH_ORIGIN="https://www.example.com" \
-	PUBLISH_BUCKET_NAME="my-bucket" \
-	PUBLISH_ENDPOINT_URL_S3="https://<account-id>.r2.cloudflarestorage.com" \
-	PUBLISH_REGION="auto" \
-	PUBLISH_ACCESS_KEY_ID="..." \
-	PUBLISH_SECRET_ACCESS_KEY="..."
-```
-
-Sign in, click **Publish**, and open your domain. Changed and deleted pages show up there right after each publish, because Cloudflare doesn't cache pages by default.
-
-Use one bucket per site, and never the one for [backups](#automated-backups-optional), because its files are public. If publishing is interrupted, publish again: it picks up whatever was left undone. A server with 256 MB of memory publishes sites of up to a few hundred pages; give it 512 MB if publishing fails on a larger one.
-
-Media no page uses anymore is deleted by the first publish after `ASSET_GRACE_PERIOD_DAYS` (default 7), and CDNs drop it within another day. To take a file down at once, delete it from the bucket and clear it from the CDN.
-
-#### Cache the whole site on Cloudflare
-
-To serve everything from Cloudflare's cache, pages included, turn on **Smart Tiered Cache** under **Caching → Tiered Cache**, then add a rule under **Caching → Cache Rules**:
-
-- **Custom filter expression:** `http.host eq "www.example.com"`
-- **Cache eligibility:** `Eligible for cache`
-- **Edge TTL:** `Use cache-control header if present, bypass cache if not`
-- **Status code TTL:** `404` with `No cache`, so a new page isn't reported missing because someone opened it too early
-- **Browser TTL:** `Respect origin TTL`
-
-Cloudflare then checks the bucket for changed and deleted pages once a minute, so a publish takes about that long to show up. Scripts and media are checked once a day. To delete a page, delete it in Editable and publish: a file you remove from the bucket by hand is not uploaded again until it changes.
-
-#### Show your own 404 page
-
-Unknown URLs show Cloudflare's own error page. To show yours, which is published as `404.html`, you need a paid Cloudflare plan: under **Rules**, create a [custom error asset](https://developers.cloudflare.com/rules/custom-errors/) from `https://www.example.com/404.html`, then a custom error rule with the expression `http.host eq "www.example.com" and http.response.code eq 404` that responds with this asset and the code 404. The asset is a copy, so update it when your navigation or footer changes.
-
-#### Use other storage
-
-Other S3-compatible storage works too, if it or the CDN in front of it serves `index.html` at `/`, and ideally `404.html` for unknown URLs. Pages are stored under their URL, `about` for `/about`. On AWS, leave out the endpoint and set the index and error documents of static website hosting, with CloudFront in front for HTTPS. The access key has to be allowed to list, read, write, and delete objects.
-
-#### Build the files yourself
-
-Without a bucket, a command writes the same site to a folder, which you can upload to any static host:
-
-```sh
-ORIGIN="https://www.example.com" pnpm build:static
-```
-
-The site is written to `build-static`, with `ORIGIN` as its public URL. It reads the content in `data`, so run it where that content is, or after `pnpm data:pull`.
-
-The page at `/about` is the file `about.html`, so the host has to serve it at that URL, and `404.html` for unknown ones. Cloudflare Pages, Netlify, and GitHub Pages do so by themselves. The site has to be at the root of a domain.
-
-On your own nginx, add this to the `server` block:
-
-```nginx
-error_page 404 /404.html;
-location / {
-	try_files $uri $uri.html $uri/index.html =404;
-}
-```
-
-On Apache, put this in an `.htaccess` file next to `index.html`:
-
-```apache
-DirectorySlash Off
-ErrorDocument 404 /404.html
-RewriteEngine On
-RewriteCond %{REQUEST_FILENAME}.html -f
-RewriteRule ^(.+)$ $1.html [L]
-```
-
-To try the **Publish** button locally, run `pnpm build:renderer` first, and again after you change code.
 
 ### Deploy to a VPS (experimental)
 
@@ -1063,7 +949,130 @@ Caddy then terminates TLS for all of them and the app redirects each to `ORIGIN`
 
 **Doing it by hand instead:** the script is optional — `docker-compose.yml` runs on any docker host. Clone your site on the server, `cp .env.example .env` and set `ADMIN_PASSWORD`, `ORIGIN="https://my-site.example.com"`, and `LANGUAGES`, then `docker compose up -d --build`. The app listens on `127.0.0.1:3000`; put a reverse proxy with TLS in front (with Caddy that's the whole config: `my-site.example.com { reverse_proxy 127.0.0.1:3000 }`). Ship updates with `git pull && docker compose up -d --build`. For the data commands, a hand-managed setup has nothing to auto-discover, so set the explicit keys alongside `DEPLOY_HOST` in your local `.env`: `RESTART_CMD="docker restart editable"`, `REMOTE_EXEC="docker exec editable"`, and `HOST_DATA_DIR` pointing at the `./data` bind mount as an absolute path (without the script, the container keeps the default name `editable`).
 
-What Fly.io still does for you that a VPS doesn't: scale-to-zero with sub-second wake-ups (a VPS runs — and bills — around the clock), TLS and anycast routing without a reverse proxy, and volume snapshots. The VPS path trades that for a fixed monthly price and no platform dependency.
+### Add your license key
+
+Editable is free for non-commercial websites. A commercial website needs a [license](https://editable.website/#pricing) for its domain. Until a license key is set, editors see a short hint about licensing in edit mode. Set the key as a secret, on a VPS with `pnpm vps:env set`, or in `.env` to hide the hint locally:
+
+```sh
+fly secrets set LICENSE_KEY="EDITABLE_V2_…"
+```
+
+Editable does not check the key itself. To see whether a key is valid, paste it into [editable.website/verify-license](https://editable.website/verify-license).
+
+### Cache assets with Cloudflare
+
+Cloudflare provides a free CDN and reduces bandwidth and file-serving work on your web server. Delegate your domain's nameservers to Cloudflare, and enable the proxy (orange cloud) for the DNS records that point to your site. Then add a **Cache Rule** for `/assets/`:
+
+- **Match:** `URI` starts with `/assets/`
+- **Action:** `Eligible for cache`
+- **Browser TTL:** `Respect origin TTL`
+- **Edge TTL:** `Use cache-control header if present, cache request with Cloudflare's default TTL for the response status if not`
+
+Editable's content-addressed assets send `Cache-Control: public, max-age=31536000, immutable`, so long-lived caching is safe. Do not cache pages or API routes. Turn off **Email Address Obfuscation** under **Security > Settings**, and be wary of any optimization that rewrites HTML or JavaScript, since changing SvelteKit's server-rendered output can break [hydration](https://svelte.dev/docs/kit/glossary#Hydration).
+
+Check response headers: the first asset request may show `CF-Cache-Status: MISS`; later requests should show `HIT`.
+
+## Publish as a static site (experimental)
+
+By default, visitors see your changes as soon as you save them. If you want to decide when changes go live, publish your site as static files. It then has two URLs:
+
+- **The site you edit**, such as `edit.example.com`, is the one you [deployed](#deploy). Only editors use it.
+- **The public site**, such as `www.example.com`, is a static copy for visitors. It loads faster because its pages are already rendered, need no database, and leave out the editor.
+
+After a one-time setup, publishing is a click on a button and needs no technical knowledge, so you can hand the site over to a client.
+
+### How publishing works
+
+Saved changes stay on the site you edit until someone clicks **Publish** in the toolbar. The toolbar shows how many changes are waiting, and links to the live version of the page you are on.
+
+The Publish dialog lists the changed pages, so you can check each before it goes live. Publishing always covers the whole site: everything saved so far goes live, including unlisted pages, which anyone with the link can open. You can close the dialog and keep working meanwhile. If publishing is interrupted, publish again: it picks up whatever was left undone.
+
+Once the site is published, visitors who open the URL you edit at are sent to the same page on the public site. Only its home page asks them to log in, which is how editors start.
+
+### Set up publishing with Cloudflare
+
+[Deploy](#deploy) your site first, and give it a domain for editing, such as `edit.example.com`. If it already uses `www.example.com`, move it to the new domain first, since the public site takes over the old one: [on Fly.io](#add-a-custom-domain) with a certificate and a new `ORIGIN`, on a VPS with a new `ORIGIN`.
+
+The public site is kept in an S3 bucket. [Cloudflare R2](https://developers.cloudflare.com/r2/) brings the bucket, CDN, and domain in one place. Your domain has to be on Cloudflare, in the same account:
+
+1. **Create a bucket** under **R2 object storage**, without a jurisdiction.
+2. **Connect the public domain**, such as `www.example.com`, in the bucket under **Settings → Custom Domains → Add**, with TLS 1.2 as the minimum. Open it only once it is **Active**, or your network may remember for a while that it doesn't exist.
+3. **Show the home page** at `/`. Open the domain in Cloudflare, then **Rules → Overview → Create rule → URL Rewrite Rule**. Choose **Custom filter expression** and enter `http.host eq "www.example.com" and http.request.uri.path eq "/"`. Set **Path** to **Rewrite to → Static**, `/index.html`, and deploy the rule.
+4. **Create an access key** under **R2 object storage → Manage API Tokens**, with the permission **Object Read & Write** for this bucket only. Keep the page open, since the secret is shown once.
+
+Then add these secrets to the site you edit. `ORIGIN` stays the URL you edit at, and the endpoint is listed as **S3 API** next to the API tokens. On a VPS, set them with `pnpm vps:env set`:
+
+```sh
+fly secrets set \
+	PUBLISH_ORIGIN="https://www.example.com" \
+	PUBLISH_BUCKET_NAME="my-bucket" \
+	PUBLISH_ENDPOINT_URL_S3="https://<account-id>.r2.cloudflarestorage.com" \
+	PUBLISH_REGION="auto" \
+	PUBLISH_ACCESS_KEY_ID="..." \
+	PUBLISH_SECRET_ACCESS_KEY="..."
+```
+
+Sign in, click **Publish**, and open your public domain.
+
+Use one bucket per site, and never the one for [backups](#automated-backups-optional), because its files are public. A server with 256 MB of memory publishes sites of up to a few hundred pages; give it 512 MB if publishing fails on a larger one.
+
+### Cache pages and show your own 404 page
+
+Both are optional. By default, Cloudflare caches scripts and media but not pages, so a publish shows up right away.
+
+**To cache everything, pages included,** turn on **Smart Tiered Cache** under **Caching → Tiered Cache**, then add a rule under **Caching → Cache Rules**:
+
+- **Custom filter expression:** `http.host eq "www.example.com"`
+- **Cache eligibility:** `Eligible for cache`
+- **Edge TTL:** `Use cache-control header if present, bypass cache if not`
+- **Status code TTL:** `404` with `No cache`, so a new page isn't reported missing because someone opened it too early
+- **Browser TTL:** `Respect origin TTL`
+
+Cloudflare then checks for changed and deleted pages once a minute, so a publish takes about that long to show up.
+
+**To show your own page for unknown URLs** instead of Cloudflare's, you need a paid Cloudflare plan. Yours is published as `404.html`. Under **Rules**, create a [custom error asset](https://developers.cloudflare.com/rules/custom-errors/) from `https://www.example.com/404.html`, then a custom error rule with the expression `http.host eq "www.example.com" and http.response.code eq 404` that responds with this asset and the code 404. The asset is a copy, so update it when your navigation or footer changes.
+
+### What to know as a developer
+
+- **Components need no changes.** They render as they do for visitors of the site you edit, where `svedit.editable` is `false`, and stay interactive in the browser. Only what needs a server is missing, such as logging in.
+- **What is published:** every page in every language, redirects from earlier page URLs, the Markdown versions, `sitemap.xml`, `robots.txt`, `llms.txt`, and the media your pages use. Pages of your own routes are included when another page links to them.
+- **After you deploy changed code, publish once more** to bring it to the public site. The toolbar counts only changed content, so it doesn't remind you.
+- **Delete pages in Editable, then publish.** A file you remove from the bucket by hand is not uploaded again until it changes.
+- **Unused media** is deleted by the first publish after `ASSET_GRACE_PERIOD_DAYS` (default 7), and CDNs drop it within another day. To take a file down at once, delete it from the bucket and clear it from the CDN.
+- **To try publishing locally,** run `pnpm build:renderer` first, and again after you change code.
+
+### Use another host
+
+Other S3-compatible storage works too, if it or the CDN in front of it serves `index.html` at `/`, and ideally `404.html` for unknown URLs. Pages are stored under their URL, `about` for `/about`. On AWS, leave out the endpoint and set the index and error documents of static website hosting, with CloudFront in front for HTTPS. The access key has to be allowed to list, read, write, and delete objects.
+
+Without a bucket, a command writes the same site to a folder, which you can upload to any static host:
+
+```sh
+ORIGIN="https://www.example.com" pnpm build:static
+```
+
+The site is written to `build-static`, with `ORIGIN` as its public URL. It reads the content in `data`, so run it where that content is, or after `pnpm data:pull`.
+
+The page at `/about` is the file `about.html`, so the host has to serve it at that URL, and `404.html` for unknown ones. Cloudflare Pages, Netlify, and GitHub Pages do so by themselves. The site has to be at the root of a domain.
+
+On your own nginx, add this to the `server` block:
+
+```nginx
+error_page 404 /404.html;
+location / {
+	try_files $uri $uri.html $uri/index.html =404;
+}
+```
+
+On Apache, put this in an `.htaccess` file next to `index.html`:
+
+```apache
+DirectorySlash Off
+ErrorDocument 404 /404.html
+RewriteEngine On
+RewriteCond %{REQUEST_FILENAME}.html -f
+RewriteRule ^(.+)$ $1.html [L]
+```
 
 ## Backup, sync & recovery
 
