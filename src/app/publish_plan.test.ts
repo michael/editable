@@ -16,6 +16,11 @@ it('writes everything first, and then only what changed', () => {
 	expect(edited).toMatchObject({ write: ['index.html'], remove: [], is_unchanged: false });
 });
 
+it('writes a page named like a property every object has', () => {
+	expect(plan_publish({}, { constructor: 'a' }, day(1)).write).toEqual(['constructor']);
+	expect(plan_publish({ files: { constructor: 'a' } }, {}, day(1)).remove).toEqual(['constructor']);
+});
+
 it('deletes a page at once and media once it was unused for the grace period', () => {
 	const { finished } = plan_publish({}, site, day(1));
 	const home = { 'index.html': 'a' };

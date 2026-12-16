@@ -168,27 +168,30 @@ beforeEach(() => {
 		sqlite.exec(`DELETE FROM ${table}`);
 });
 
-it('rejects a language homepage slug without changing the page or its links', async () => {
-	const page = structuredClone(default_page_document);
-	sqlite
-		.prepare('INSERT INTO documents (document_id, type, data) VALUES (?, ?, ?)')
-		.run(page.document_id, 'page', JSON.stringify(page));
-	sqlite
-		.prepare('INSERT INTO document_slugs VALUES (?, ?, ?, ?)')
-		.run('about', page.document_id, 1, 'now');
-	expect(await update_page_slug({ document_id: page.document_id, slug: ' DE ' })).toMatchObject({
-		ok: false,
-		code: 'page_url_reserved'
-	});
-	expect(sqlite.prepare('SELECT slug FROM document_slugs WHERE is_active = 1').get()).toMatchObject(
-		{
+it.each([' DE ', 'index', '404'])(
+	'rejects the reserved slug "%s" without changing the page or its links',
+	async (slug) => {
+		const page = structuredClone(default_page_document);
+		sqlite
+			.prepare('INSERT INTO documents (document_id, type, data) VALUES (?, ?, ?)')
+			.run(page.document_id, 'page', JSON.stringify(page));
+		sqlite
+			.prepare('INSERT INTO document_slugs VALUES (?, ?, ?, ?)')
+			.run('about', page.document_id, 1, 'now');
+		expect(await update_page_slug({ document_id: page.document_id, slug })).toMatchObject({
+			ok: false,
+			code: 'page_url_reserved'
+		});
+		expect(
+			sqlite.prepare('SELECT slug FROM document_slugs WHERE is_active = 1').get()
+		).toMatchObject({
 			slug: 'about'
-		}
-	);
-	expect(sqlite.prepare('SELECT data FROM documents').get()).toMatchObject({
-		data: JSON.stringify(page)
-	});
-});
+		});
+		expect(sqlite.prepare('SELECT data FROM documents').get()).toMatchObject({
+			data: JSON.stringify(page)
+		});
+	}
+);
 
 it('renames a page without marking any document as modified', async () => {
 	const insert_doc = sqlite.prepare(

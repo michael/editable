@@ -33,6 +33,7 @@ import { require_editor } from '#lib/server/auth.js';
 import { get_auth } from './server_auth.js';
 import { count_connected_apps, revoke_all_grants } from '#app/server_oauth.js';
 import {
+	get_published_path,
 	list_changes,
 	publish_origin,
 	publish_status,
@@ -109,6 +110,12 @@ export const get_publish_status = query(async () => {
 export const get_publish_changes = query(async () => {
 	require_editor(getRequestEvent().locals);
 	return list_changes();
+});
+
+/** Where a page is on the live site, or null when it was not published yet. */
+export const get_live_path = query(v.string(), async (document_id) => {
+	require_editor(getRequestEvent().locals);
+	return get_published_path(document_id);
 });
 
 /** Start publishing the site; get_publish_status tells when it is done. */

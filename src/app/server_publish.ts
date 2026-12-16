@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { getRequestEvent } from '$app/server';
 import {
+	ORIGIN,
 	PUBLISH_ACCESS_KEY_ID,
 	PUBLISH_BUCKET_NAME,
 	PUBLISH_ENDPOINT_URL_S3,
@@ -16,8 +17,14 @@ import { backend } from '#app/services.js';
 // Publishing renders the site in a process of its own, with the server built for it, and uploads
 // what changed since the last time to the bucket (see scripts/render-static.js).
 
+/** The origin of PUBLISH_ORIGIN, or null when it is no URL or names the site you edit, which would redirect to itself. */
+export function parse_publish_origin(): string | null {
+	const url = URL.parse(PUBLISH_ORIGIN ?? '');
+	if (!url || !/^https?:$/.test(url.protocol)) return null;
+	return url.host === URL.parse(ORIGIN)?.host ? null : url.origin;
+}
+
 const is_configured = () =>
-	PUBLISH_ORIGIN &&
 	PUBLISH_BUCKET_NAME &&
 	(PUBLISH_ENDPOINT_URL_S3 || PUBLISH_REGION) &&
 	PUBLISH_ACCESS_KEY_ID &&
@@ -26,7 +33,7 @@ const is_configured = () =>
 /** Where the Publish button publishes to, or null when the deployment has no bucket for it. */
 export function publish_origin(): string | null {
 	// A host serving several sites has no bucket for each.
-	return is_configured() && !getRequestEvent().locals.site ? PUBLISH_ORIGIN! : null;
+	return is_configured() && !getRequestEvent().locals.site ? parse_publish_origin() : null;
 }
 
 /**
@@ -37,7 +44,7 @@ export function publish_origin(): string | null {
 export async function live_site_redirect({ pathname, search }: URL): Promise<string | null> {
 	const origin = publish_origin();
 	if (!origin || !(await backend.get_setting('published_at'))) return null;
-	return pathname === '/' ? `${site_url()}/login` : new URL(origin).origin + pathname + search;
+	return pathname === '/' ? `${site_url()}/login` : origin + pathname + search;
 }
 
 let running = false;
@@ -56,6 +63,11 @@ export async function publish_status() {
 async function get_published_content(): Promise<SiteContent | null> {
 	const content = await backend.get_setting('published_content');
 	return content && JSON.parse(content);
+}
+
+/** The path a page was last published at, or null when it is not on the live site. */
+export async function get_published_path(document_id: string): Promise<string | null> {
+	return (await get_published_content())?.[document_id]?.path ?? null;
 }
 
 /** How many entries list_changes has, without reading any content. */

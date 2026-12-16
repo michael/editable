@@ -28,7 +28,7 @@
 	import { get_selection_node_ancestors } from '#app/app_utils.js';
 	import NodeNavigator from './NodeNavigator.svelte';
 	import { tooltip } from '#app/tooltip.js';
-	import { get_connected_app_count, get_publish_status } from '#app/api.remote.js';
+	import { get_connected_app_count, get_live_path, get_publish_status } from '#app/api.remote.js';
 	import DisconnectAppsDialog from './DisconnectAppsDialog.svelte';
 
 	let { session, app_commands, editable, focus_canvas } = $props();
@@ -138,11 +138,21 @@
 			return `${change_count} unpublished ${change_count === 1 ? 'change' : 'changes'}`;
 		return 'Make saved changes live';
 	});
-	// This page on the live site.
-	let live_url = $derived(
-		publish_status?.current?.published_at &&
-			new URL(page.url.pathname, page.data.publish_origin).href
+	let published_at = $derived(publish_status?.current?.published_at);
+	let live_path_query = $derived(
+		published_at && app.can_edit ? get_live_path(session.doc.document_id) : null
 	);
+	// A query keeps its last result, which publishing made outdated.
+	$effect(() => {
+		if (published_at) void live_path_query?.refresh();
+	});
+	// This page on the live site, at the URL it was published with. Pages that are not documents, such
+	// as Markdown pages, are not recorded, so they link to their own URL.
+	let live_url = $derived.by(() => {
+		if (!published_at || page.error) return null;
+		const path = app.can_edit ? live_path_query?.current : page.url.pathname;
+		return path ? new URL(resolve_href(path, site), page.data.publish_origin).href : null;
+	});
 
 	// The nav isn't sticky while editing, so the toolbar shows the language being edited.
 	let editing_language_name = $derived(

@@ -14,11 +14,11 @@ const DAY = 24 * 60 * 60 * 1000;
  * @param {{ now: Date, grace_days: number }} options
  */
 export function plan_publish({ files = {}, unused = {} }, current, { now, grace_days }) {
-	const is_gone = (file) => !(file in current);
+	const is_gone = (file) => !Object.hasOwn(current, file);
 	const is_expired = (file) => now.getTime() - Date.parse(unused[file]) >= grace_days * DAY;
 
 	const write = Object.keys(current).filter(
-		(file) => files[file] !== current[file] && !(file in unused)
+		(file) => files[file] !== current[file] && !Object.hasOwn(unused, file)
 	);
 	// Open tabs and cached pages may still load scripts and media, so those stay for a while.
 	const newly_unused = Object.keys(files).filter(

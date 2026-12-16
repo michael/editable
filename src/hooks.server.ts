@@ -2,7 +2,7 @@ import { isHttpError, isRedirect, redirect, type RequestEvent } from '@sveltejs/
 import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
 import { site, request_language, type Site } from '#app/server_site.js';
 import { normalize_href, resolve_href } from '#app/document_links.js';
-import { ORIGIN } from '$app/env/private';
+import { ORIGIN, PUBLISH_ORIGIN } from '$app/env/private';
 import { dev } from '$app/env';
 import { get_default_backend } from '#app/services.js';
 import { warn_about_shadowed_pages } from '#app/markdown/shadowed.js';
@@ -11,7 +11,7 @@ import { sign_in_state } from '#app/server_auth.js';
 import { load_home, load_page } from '#app/page_loaders.js';
 import { page_markdown, prefers_markdown } from '#app/page_markdown.js';
 import { absolute_page_url } from '#app/seo.js';
-import { live_site_redirect } from '#app/server_publish.js';
+import { live_site_redirect, parse_publish_origin } from '#app/server_publish.js';
 
 // Health checks and internal calls arrive without a forwarded host.
 const internal_hostnames = new Set(['localhost', '127.0.0.1', '::1', '[::1]']);
@@ -19,6 +19,10 @@ const internal_hostnames = new Set(['localhost', '127.0.0.1', '::1', '[::1]']);
 // A malformed origin disables the redirect.
 if (ORIGIN && !URL.parse(ORIGIN))
 	console.error(`Invalid ORIGIN, canonical host redirect disabled: ${ORIGIN}`);
+if (PUBLISH_ORIGIN && !parse_publish_origin())
+	console.error(
+		`Publishing disabled: PUBLISH_ORIGIN must be a URL on another host than ORIGIN, such as https://example.com, not ${PUBLISH_ORIGIN}`
+	);
 
 /** Redirect target when the request host is not the site's origin. */
 function get_canonical_redirect(url: URL, canonical_origin: URL, site: Site): string | null {

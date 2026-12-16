@@ -944,6 +944,16 @@ fly secrets set \
 
 Sign in, click **Publish**, and open your domain. Changed and deleted pages show up there right after each publish, because Cloudflare doesn't cache pages by default.
 
+To serve everything from Cloudflare's cache, pages included, turn on **Smart Tiered Cache** under **Caching → Tiered Cache**, then add a rule under **Caching → Cache Rules**:
+
+- **Custom filter expression:** `http.host eq "www.example.com"`
+- **Cache eligibility:** `Eligible for cache`
+- **Edge TTL:** `Use cache-control header if present, bypass cache if not`
+- **Status code TTL:** `404` with `No cache`, so a new page isn't reported missing because someone opened it too early
+- **Browser TTL:** `Respect origin TTL`
+
+Cloudflare then checks the bucket for changed and deleted pages once a minute, so a publish takes about that long to show up. Scripts and media are checked once a day. To delete a page, delete it in Editable and publish: a file you remove from the bucket by hand is not uploaded again until it changes.
+
 Unknown URLs show Cloudflare's own error page. To show yours, which is published as `404.html`, you need a paid Cloudflare plan: under **Rules**, create a [custom error asset](https://developers.cloudflare.com/rules/custom-errors/) from `https://www.example.com/404.html`, then a custom error rule with the expression `http.host eq "www.example.com" and http.response.code eq 404` that responds with this asset and the code 404. The asset is a copy, so update it when your navigation or footer changes.
 
 The Publish dialog lists the pages that changed since the last publish, so you can check each before it goes live. The toolbar shows how many there are, and links to the live version of the page you are on. Once the site is published, the URL you edit at is for editors only: its home page asks visitors to log in, and every other page sends them to the same page on the public domain. A link shared from the wrong address still works.

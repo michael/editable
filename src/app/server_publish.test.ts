@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 
-vi.mock('$app/env/private', () => ({
+const env = vi.hoisted(() => ({
 	LANGUAGES: 'en,de',
 	ORIGIN: 'https://edit.example.com',
 	PUBLISH_ORIGIN: 'https://example.com',
@@ -10,6 +10,7 @@ vi.mock('$app/env/private', () => ({
 	PUBLISH_ACCESS_KEY_ID: 'id',
 	PUBLISH_SECRET_ACCESS_KEY: 'secret'
 }));
+vi.mock('$app/env/private', () => env);
 vi.mock('$app/server', () => ({ getRequestEvent: () => ({ locals: {} }) }));
 vi.mock('#app/services.js', async () => {
 	const { DatabaseSync } = await import('node:sqlite');
@@ -23,7 +24,13 @@ vi.mock('#app/services.js', async () => {
 import { backend } from '#app/services.js';
 import { apply_migrations } from './migrations.js';
 import { get_site_content } from './page_browser_data.js';
-import { count_changes, list_changes, live_site_redirect } from './server_publish.js';
+import {
+	count_changes,
+	get_published_path,
+	list_changes,
+	live_site_redirect,
+	parse_publish_origin
+} from './server_publish.js';
 
 await apply_migrations(backend as never);
 
@@ -111,6 +118,29 @@ it('sends visitors to the live site once it is published', async () => {
 	await save_setting('published_at', now);
 	expect(await visit('/about?ref=mail')).toBe('https://example.com/about?ref=mail');
 	expect(await visit('/')).toBe('https://edit.example.com/login');
+});
+
+it('finds a page where it was last published', async () => {
+	await save_setting('published_content', JSON.stringify(await get_site_content()));
+	await save_page('news', 'news');
+	await backend.save_documents({
+		slugs: [{ slug: 'about-us', document_id: 'about', is_active: true, created_at: now }]
+	});
+	expect(await get_published_path('home')).toBe('/');
+	expect(await get_published_path('about')).toBe('/about');
+	expect(await get_published_path('news')).toBeNull();
+});
+
+it('publishes only to a URL on another host than the site you edit', () => {
+	const original = env.PUBLISH_ORIGIN;
+	const parse = (value: string) => {
+		env.PUBLISH_ORIGIN = value;
+		return parse_publish_origin();
+	};
+	expect(parse('https://example.com/')).toBe('https://example.com');
+	for (const invalid of ['', 'example.com', 'example.com:8080', 'http://edit.example.com/'])
+		expect(parse(invalid)).toBeNull();
+	env.PUBLISH_ORIGIN = original;
 });
 
 it.each([50, 51, 100])('finds all %i pages, also when a backend ignores batches', async (count) => {

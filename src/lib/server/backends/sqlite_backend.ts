@@ -30,7 +30,8 @@ export type SqliteStorage = {
 /** Open a SQLite file, creating its folder if needed. */
 export function open_sqlite(path: string): DatabaseSync {
 	mkdirSync(dirname(path), { recursive: true });
-	const db = new DatabaseSync(path);
+	// Publishing reads the site from a process of its own, so each waits for the other's writes.
+	const db = new DatabaseSync(path, { timeout: 5000 });
 	db.exec('PRAGMA journal_mode=WAL');
 	return db;
 }
