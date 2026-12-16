@@ -886,42 +886,27 @@ Editable's content-addressed assets send `Cache-Control: public, max-age=3153600
 
 Check response headers: the first asset request may show `CF-Cache-Status: MISS`; later requests should show `HIT`.
 
-### Build a static site (experimental)
+### Publish as a static site (experimental)
 
-Keep editing on one URL and publish the result to another as plain files. The site you edit runs as usual, for example at `edit.example.com`; a command renders its current content into a folder that any static host can serve:
+Edit your site at one URL and publish it to another as plain files. You and your editors work on the site as usual, for example at `edit.example.com`, and click **Publish** when the changes are ready. Visitors see a static copy at `www.example.com`, which loads faster because its pages are already rendered, need no database, and leave out the editor.
 
-```sh
-ORIGIN="https://example.com" pnpm build:static
-```
+Publishing needs no technical knowledge, so you can set it up once and hand the site over to a client.
 
-The site is written to `build-static`, with `ORIGIN` as its public URL. It reads the content in `data`, so run it where that content is, or after `pnpm data:pull`. It includes every page in every language, redirects from earlier page URLs, the Markdown versions, `sitemap.xml`, `robots.txt`, `llms.txt`, and the media your pages use. The editor is left out, so pages are lighter to load.
+#### How publishing works
+
+Edits are saved to the site you edit and stay there until someone publishes. The toolbar shows how many changes are waiting, and links to the live version of the page you are on. The **Publish** button opens a dialog that lists the changed pages, so you can check each before it goes live. Publishing always covers the whole site: everything saved so far goes live, including unlisted pages, which anyone with the link can open. You can close the dialog and keep working meanwhile.
+
+Once the site is published, the URL you edit at is for editors only. Its home page asks visitors to log in, and every other page sends them to the same page on the public domain, so a link shared from the wrong address still works.
+
+The public site has every page in every language, redirects from earlier page URLs, the Markdown versions, `sitemap.xml`, `robots.txt`, `llms.txt`, and the media your pages use. Page URLs stay the same.
 
 Your components need no changes. They render as they do for visitors of the site you edit, where `svedit.editable` is `false`, and stay interactive in the browser. Only what needs a server is missing, such as logging in. Pages of your own routes are included when another page links to them.
 
-Page URLs stay the same as on the site you edit. The page at `/about` is the file `about.html`, so the host has to serve it at that URL, and `404.html` for unknown ones. Cloudflare Pages, Netlify, and GitHub Pages do so by themselves. The site has to be at the root of a domain.
+After you deploy changed code, publish once more to bring it to the public site. The toolbar counts only changed content, so it doesn't remind you.
 
-On your own nginx, add this to the `server` block:
+#### Set up publishing
 
-```nginx
-error_page 404 /404.html;
-location / {
-	try_files $uri $uri.html $uri/index.html =404;
-}
-```
-
-On Apache, put this in an `.htaccess` file next to `index.html`:
-
-```apache
-DirectorySlash Off
-ErrorDocument 404 /404.html
-RewriteEngine On
-RewriteCond %{REQUEST_FILENAME}.html -f
-RewriteRule ^(.+)$ $1.html [L]
-```
-
-#### Publish from the toolbar
-
-With an S3 bucket set up, editors get a **Publish** button in the toolbar. It renders everything saved so far and uploads what changed since the last time. Until then, edits stay on the site you edit.
+The public site is kept in an S3 bucket. Editors get the **Publish** button once the bucket is configured.
 
 [Cloudflare R2](https://developers.cloudflare.com/r2/) brings the bucket, CDN, and domain in one place. Your domain has to be on Cloudflare, in the same account:
 
@@ -944,6 +929,12 @@ fly secrets set \
 
 Sign in, click **Publish**, and open your domain. Changed and deleted pages show up there right after each publish, because Cloudflare doesn't cache pages by default.
 
+Use one bucket per site, and never the one for [backups](#automated-backups-optional), because its files are public. If publishing is interrupted, publish again: it picks up whatever was left undone. A server with 256 MB of memory publishes sites of up to a few hundred pages; give it 512 MB if publishing fails on a larger one.
+
+Media no page uses anymore is deleted by the first publish after `ASSET_GRACE_PERIOD_DAYS` (default 7), and CDNs drop it within another day. To take a file down at once, delete it from the bucket and clear it from the CDN.
+
+#### Cache the whole site on Cloudflare
+
 To serve everything from Cloudflare's cache, pages included, turn on **Smart Tiered Cache** under **Caching → Tiered Cache**, then add a rule under **Caching → Cache Rules**:
 
 - **Custom filter expression:** `http.host eq "www.example.com"`
@@ -954,17 +945,46 @@ To serve everything from Cloudflare's cache, pages included, turn on **Smart Tie
 
 Cloudflare then checks the bucket for changed and deleted pages once a minute, so a publish takes about that long to show up. Scripts and media are checked once a day. To delete a page, delete it in Editable and publish: a file you remove from the bucket by hand is not uploaded again until it changes.
 
+#### Show your own 404 page
+
 Unknown URLs show Cloudflare's own error page. To show yours, which is published as `404.html`, you need a paid Cloudflare plan: under **Rules**, create a [custom error asset](https://developers.cloudflare.com/rules/custom-errors/) from `https://www.example.com/404.html`, then a custom error rule with the expression `http.host eq "www.example.com" and http.response.code eq 404` that responds with this asset and the code 404. The asset is a copy, so update it when your navigation or footer changes.
 
-The Publish dialog lists the pages that changed since the last publish, so you can check each before it goes live. The toolbar shows how many there are, and links to the live version of the page you are on. Once the site is published, the URL you edit at is for editors only: its home page asks visitors to log in, and every other page sends them to the same page on the public domain. A link shared from the wrong address still works.
+#### Use other storage
 
-Use one bucket per site, and never the one for [backups](#automated-backups-optional), because its files are public. Other S3-compatible storage works too, if it or the CDN in front of it serves `index.html` at `/`, and ideally `404.html` for unknown URLs. Pages are stored under their URL, `about` for `/about`. On AWS, leave out the endpoint and set the index and error documents of static website hosting, with CloudFront in front for HTTPS. The access key has to be allowed to list, read, write, and delete objects.
+Other S3-compatible storage works too, if it or the CDN in front of it serves `index.html` at `/`, and ideally `404.html` for unknown URLs. Pages are stored under their URL, `about` for `/about`. On AWS, leave out the endpoint and set the index and error documents of static website hosting, with CloudFront in front for HTTPS. The access key has to be allowed to list, read, write, and delete objects.
 
-Media no page uses anymore is deleted by the first publish after `ASSET_GRACE_PERIOD_DAYS` (default 7), and CDNs drop it within another day. To take a file down at once, delete it from the bucket and clear it from the CDN. If publishing is interrupted, publish again: it picks up whatever was left undone.
+#### Build the files yourself
 
-A server with 256 MB of memory publishes sites of up to a few hundred pages; give it 512 MB if publishing fails on a larger one.
+Without a bucket, a command writes the same site to a folder, which you can upload to any static host:
 
-After you deploy changed code, publish once more to bring it to the public site. To try publishing locally, run `pnpm build:renderer` first.
+```sh
+ORIGIN="https://www.example.com" pnpm build:static
+```
+
+The site is written to `build-static`, with `ORIGIN` as its public URL. It reads the content in `data`, so run it where that content is, or after `pnpm data:pull`.
+
+The page at `/about` is the file `about.html`, so the host has to serve it at that URL, and `404.html` for unknown ones. Cloudflare Pages, Netlify, and GitHub Pages do so by themselves. The site has to be at the root of a domain.
+
+On your own nginx, add this to the `server` block:
+
+```nginx
+error_page 404 /404.html;
+location / {
+	try_files $uri $uri.html $uri/index.html =404;
+}
+```
+
+On Apache, put this in an `.htaccess` file next to `index.html`:
+
+```apache
+DirectorySlash Off
+ErrorDocument 404 /404.html
+RewriteEngine On
+RewriteCond %{REQUEST_FILENAME}.html -f
+RewriteRule ^(.+)$ $1.html [L]
+```
+
+To try the **Publish** button locally, run `pnpm build:renderer` first, and again after you change code.
 
 ### Deploy to a VPS (experimental)
 

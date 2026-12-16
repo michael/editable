@@ -30,6 +30,7 @@
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
 		"test": "vitest run",
 		"test:unit": "vitest",
+		"test:publish": "pnpm build:renderer && node --test scripts/render-static.test.js",
 		"migration:create": "node scripts/create-migration.js",
 		"format": "prettier --write .",
 		"lint": "prettier --check . && eslint .",
