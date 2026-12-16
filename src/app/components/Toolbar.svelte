@@ -19,6 +19,7 @@
 	import { get_app_context } from '#app/app_context.js';
 	import { site } from '#app/client_site.js';
 	import { resolve_href, normalize_href } from '#app/document_links.js';
+	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import { get_page_browser } from '#app/page_browser_context.svelte.js';
 	import { get_page_delete_dialog } from '#app/page_delete_dialog_context.svelte.js';
@@ -27,7 +28,7 @@
 	import { get_selection_node_ancestors } from '#app/app_utils.js';
 	import NodeNavigator from './NodeNavigator.svelte';
 	import { tooltip } from '#app/tooltip.js';
-	import { get_connected_app_count } from '#app/api.remote.js';
+	import { get_connected_app_count, get_live_path, get_publish_status } from '#app/api.remote.js';
 	import DisconnectAppsDialog from './DisconnectAppsDialog.svelte';
 
 	let { session, app_commands, editable, focus_canvas } = $props();
@@ -42,6 +43,7 @@
 	// How many apps are connected over MCP, fetched whenever the menu opens.
 	let connected_app_count = $state(0);
 	let disconnect_dialog_open = $state(false);
+	let publish_dialog_open = $state(false);
 	let is_mac = $state(true);
 
 	export function open_page_menu() {
@@ -118,6 +120,39 @@
 
 	// Home is served from `/` and has no editable slug.
 	let is_home_page = $derived(normalize_href(page.url, site) === '/');
+
+	// Only when the site is edited here and published elsewhere. Saving refreshes every query.
+	let publish_status = $derived(page.data.publish_origin ? get_publish_status() : null);
+	afterNavigate(({ type }) => {
+		if (type !== 'enter') void publish_status?.refresh();
+	});
+	let change_count = $derived(publish_status?.current?.change_count);
+	let publish_label = $derived.by(() => {
+		if (publish_status?.current?.running) return 'Publishing…';
+		if (publish_status?.current?.failed) return 'Publishing failed';
+		return 'Publish';
+	});
+	let publish_hint = $derived.by(() => {
+		if (change_count === 0) return 'Everything is live';
+		if (change_count)
+			return `${change_count} unpublished ${change_count === 1 ? 'change' : 'changes'}`;
+		return 'Make saved changes live';
+	});
+	let published_at = $derived(publish_status?.current?.published_at);
+	let live_path_query = $derived(
+		published_at && app.can_edit ? get_live_path(session.doc.document_id) : null
+	);
+	// A query keeps its last result, which publishing made outdated.
+	$effect(() => {
+		if (published_at) void live_path_query?.refresh();
+	});
+	// This page on the live site, at the URL it was published with. Pages that are not documents, such
+	// as Markdown pages, are not recorded, so they link to their own URL.
+	let live_url = $derived.by(() => {
+		if (!published_at || page.error) return null;
+		const path = app.can_edit ? live_path_query?.current : page.url.pathname;
+		return path ? new URL(resolve_href(path, site), page.data.publish_origin).href : null;
+	});
 
 	// The nav isn't sticky while editing, so the toolbar shows the language being edited.
 	let editing_language_name = $derived(
@@ -437,6 +472,70 @@
 							<NodeNavigator {session} {focus_canvas} />
 						</div>
 					{/if}
+				</div>
+			{/if}
+
+			{#if publish_status && !editable}
+				<!-- The whole site on this side, the page on the other. -->
+				<div class="editor-toolbar flex shrink-0 items-center gap-1 {tw_toolbar_surface}">
+					{#if live_url}
+						<a
+							class="{tw_toolbar_btn} {tw_toolbar_btn_hover}"
+							href={live_url}
+							target="_blank"
+							rel="noopener"
+							use:tooltip={{ label: `View live: ${live_url.replace(/^https?:\/\//, '')}` }}
+							aria-label="View live page"
+						>
+							<svg
+								class="size-6"
+								xmlns="http://www.w3.org/2000/svg"
+								viewBox="0 0 24 24"
+								fill="none"
+								aria-hidden="true"
+							>
+								<circle cx="12" cy="12" r="8" stroke="currentColor" />
+								<ellipse cx="12" cy="12" rx="3.5" ry="8" stroke="currentColor" />
+								<path d="M4 12H20" stroke="currentColor" />
+							</svg>
+						</a>
+						<span class="mx-1 h-5 w-px shrink-0 bg-(--stroke) max-sm:hidden" aria-hidden="true"
+						></span>
+					{/if}
+					<button
+						class="pointer-events-auto relative inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center rounded-[max(0px,calc(var(--button-border-radius)-0.25rem-1px))] border-0 bg-transparent p-0 text-sm leading-5 font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) sm:px-3 {change_count ===
+						0
+							? 'text-(--foreground)'
+							: 'text-(--editing)'} {tw_toolbar_btn_hover}"
+						onclick={() => (publish_dialog_open = true)}
+						use:tooltip={{ label: publish_hint }}
+					>
+						<span class="max-sm:sr-only"
+							>{publish_label}{#if change_count}<span
+									class="ml-1 font-mono text-xs font-normal text-(--muted-foreground)"
+									>({change_count})</span
+								>{/if}</span
+						>
+						<!-- A paper plane, with a dot when there is something to publish. -->
+						<svg
+							class="size-6 text-(--foreground) sm:hidden"
+							xmlns="http://www.w3.org/2000/svg"
+							viewBox="0 0 24 24"
+							fill="none"
+							aria-hidden="true"
+						>
+							<path
+								d="M19.5 4.5L4.5 10L10.5 13.5L14 19.5L19.5 4.5ZM19.5 4.5L10.5 13.5"
+								stroke="currentColor"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+							/>
+						</svg>
+						{#if change_count}
+							<span class="absolute top-1 right-1 size-2 rounded-full bg-(--editing) sm:hidden"
+							></span>
+						{/if}
+					</button>
 				</div>
 			{/if}
 
@@ -1040,6 +1139,15 @@
 			</div>
 		{/if}
 	</div>
+{/if}
+
+{#if page.data.publish_origin}
+	{@const PublishDialog = (await import('./PublishDialog.svelte')).default}
+	<PublishDialog
+		origin={page.data.publish_origin}
+		open={publish_dialog_open}
+		onclose={() => (publish_dialog_open = false)}
+	/>
 {/if}
 
 <DisconnectAppsDialog

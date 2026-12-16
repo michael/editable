@@ -63,6 +63,13 @@ Svedit is a Svelte 5 rich content editor built around a graph-based document mod
 - Selection supports text, node, and property selections and maps between the model and the DOM.
 - `Svedit.svelte` manages the editor and selection; `NodeArrayProperty.svelte` renders node sequences; `TextProperty.svelte` renders editable text with marks and annotations.
 
+## Static builds
+
+`pnpm build:renderer` builds a second server in `build-renderer` with the same routes, node components, and Svedit. `vite.config.ts` only swaps `App.svelte` for `StaticApp.svelte`, which shows the page without the editor around it. `scripts/render-static.js` requests every page from that server and writes the files that changed; it must run in production, so it uses no dev dependencies. `pnpm build:static` does both. The Publish button runs the script with `--s3` in a process of its own (`src/app/server_publish.ts`), which knows only the public bucket, never the one for backups. What it writes and deletes is decided in `scripts/publish-plan.js`, from a list kept in the bucket; the list names every file before it is touched, so an interrupted publish is repaired by the next. After changing any of this, run `pnpm test:publish`, which builds the renderer and publishes a new site to a bucket in memory; `pnpm test` covers only the plan.
+
+- Node components support editing, viewing, and static builds at once. Branch on `svedit.editable` and never on the build.
+- `StaticApp.svelte` provides only the part of the app context that viewing needs, and its session has no commands. Use anything else only while editing.
+
 ## Scrollable editor layouts
 
 - Give wrappers that scroll editable node arrays `relative` positioning, as in `Nav.svelte`. Svedit's absolutely positioned node gaps and markers need a containing block that moves with the scrolling content. Keep the `Node` elements themselves static.

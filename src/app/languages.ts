@@ -13,7 +13,7 @@ function language_tags(value: string | undefined): string[] {
 	];
 }
 
-/** Experimental language configuration: translations need two languages or more. */
+/** The languages a site is translated into: translations need two languages or more. */
 export function parse_languages(value: string | undefined): string[] {
 	const languages = language_tags(value);
 	return languages.length > 1 ? languages : [];

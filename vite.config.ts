@@ -2,7 +2,7 @@
 import adapter from '@sveltejs/adapter-node';
 import tailwindcss from '@tailwindcss/vite';
 import { sveltekit } from '@sveltejs/kit/vite';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import { resolve } from 'node:path';
 
 // `SVEDIT_ROOT=../svedit pnpm dev` uses the source of the Svedit checkout at that path, so changes
@@ -15,33 +15,55 @@ const svedit_alias = svedit_root
 		}
 	: {};
 
-export default defineConfig({
-	resolve: { alias: svedit_alias },
-	plugins: [
-		tailwindcss(),
-		sveltekit({
-			adapter: adapter(),
-			// OAuth clients post token requests as forms without an Origin header,
-			// which SvelteKit's origin check would reject. The admin cookie is
-			// SameSite=Lax, so cross-site form posts cannot carry it anyway.
-			csrf: { trustedOrigins: ['*'] },
-			experimental: {
-				remoteFunctions: true
-			},
-			compilerOptions: {
+// The static mode builds a second server, which scripts/render-static.js renders the published site
+// with. Everything is the same but the app around the page, which only shows it, so the toolbar,
+// dialogs, and commands never reach the browser.
+const static_alias = {
+	'#app/components/App.svelte': resolve('src/app/components/StaticApp.svelte')
+};
+
+// Pages that only make sense with a server stay empty there, so the editor's code is not deployed.
+const static_pages: Plugin = {
+	name: 'static-pages',
+	enforce: 'pre',
+	load: (id) =>
+		/\/src\/routes\/(login|new|oauth|design-system)\/.*\+page\.svelte$/.test(id) ? '' : undefined
+};
+
+export default defineConfig(({ mode }) => {
+	const is_static = mode === 'static';
+
+	return {
+		resolve: { alias: { ...svedit_alias, ...(is_static && static_alias) } },
+		plugins: [
+			is_static && static_pages,
+			tailwindcss(),
+			sveltekit({
+				adapter: adapter(is_static ? { out: 'build-renderer', precompress: false } : {}),
+				// Published scripts load from absolute paths, since 404.html is served at any depth.
+				paths: { relative: !is_static },
+				// OAuth clients post token requests as forms without an Origin header,
+				// which SvelteKit's origin check would reject. The admin cookie is
+				// SameSite=Lax, so cross-site form posts cannot carry it anyway.
+				csrf: { trustedOrigins: ['*'] },
 				experimental: {
-					async: true
+					remoteFunctions: true
+				},
+				compilerOptions: {
+					experimental: {
+						async: true
+					}
 				}
-			}
-		})
-	],
-	optimizeDeps: {
-		exclude: ['@jsquash/webp']
-	},
-	worker: {
-		format: 'es'
-	},
-	test: {
-		include: ['src/**/*.test.ts']
-	}
+			})
+		],
+		optimizeDeps: {
+			exclude: ['@jsquash/webp']
+		},
+		worker: {
+			format: 'es'
+		},
+		test: {
+			include: ['src/**/*.test.ts']
+		}
+	};
 });

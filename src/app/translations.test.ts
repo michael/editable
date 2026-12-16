@@ -34,7 +34,7 @@ function fixture(): Document {
 	};
 }
 
-describe('experimental translation boundaries', () => {
+describe('translation boundaries', () => {
 	it('parses opt-in languages and preserves query/hash when switching', () => {
 		expect(parse_languages(undefined)).toEqual([]);
 		expect(parse_languages('  ')).toEqual([]);

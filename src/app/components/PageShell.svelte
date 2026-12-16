@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import type { Snippet } from 'svelte';
-	import App from './App.svelte';
+	import App from '#app/components/App.svelte';
 
 	/**
 	 * A page whose body is a route's own content, such as a shop's checkout: the

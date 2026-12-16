@@ -30,7 +30,8 @@ export type SqliteStorage = {
 /** Open a SQLite file, creating its folder if needed. */
 export function open_sqlite(path: string): DatabaseSync {
 	mkdirSync(dirname(path), { recursive: true });
-	const db = new DatabaseSync(path);
+	// Publishing reads the site from a process of its own, so each waits for the other's writes.
+	const db = new DatabaseSync(path, { timeout: 5000 });
 	db.exec('PRAGMA journal_mode=WAL');
 	return db;
 }
@@ -148,11 +149,17 @@ export function sqlite_backend(storage: SqliteStorage): Backend {
 			const row = one('SELECT * FROM documents WHERE document_id = ?', document_id);
 			return row && document(row);
 		},
-		list_documents: async (type) =>
-			(type
-				? all('SELECT * FROM documents WHERE type = ? ORDER BY document_id', type)
-				: all('SELECT * FROM documents ORDER BY document_id')
+		list_documents: async (type, { after, limit } = { after: '', limit: -1 }) =>
+			all(
+				'SELECT * FROM documents WHERE type = coalesce(?, type) AND document_id > ? ORDER BY document_id LIMIT ?',
+				type ?? null,
+				after,
+				limit
 			).map(document),
+		list_versions: async () =>
+			all(
+				'SELECT document_id, version FROM documents UNION ALL SELECT document_id, version FROM translations'
+			),
 		save_documents: async (save) => {
 			const versions: { [document_id: string]: string } = {};
 			atomically(() => {

@@ -35,7 +35,7 @@ Editable comes with one backend, `sqlite_backend`: records in `data/db.sqlite3` 
 
 | Records                   | Functions                                                                                                                                                                                                |
 | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Documents                 | `get_document`, `list_documents`, `save_documents` (documents and everything that changes with them), `delete_page`                                                                                      |
+| Documents                 | `get_document`, `list_documents`, `list_versions`, `save_documents` (documents and everything that changes with them), `delete_page`                                                                     |
 | Page URLs                 | `resolve_slug`, `get_active_slug`, `list_slugs`                                                                                                                                                          |
 | References                | `list_document_refs`, `list_asset_refs`                                                                                                                                                                  |
 | Translations and settings | `list_translations`, `save_translations`, `get_setting`, `list_settings`                                                                                                                                 |

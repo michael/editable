@@ -1,6 +1,7 @@
 # Keeps upstream Prettier-clean and lint-free, so forks that format their
 # code never see formatting conflicts when merging a release, and runs the
-# tests, which also check that every route's path is reserved.
+# tests, which also check that every route's path is reserved, and publishes
+# a new site to a bucket in memory.
 name: Lint and test
 
 on:
@@ -21,3 +22,4 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm test
+      - run: pnpm test:publish

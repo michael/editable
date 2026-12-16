@@ -43,7 +43,7 @@ const where =
 export const variables = defineEnvVars({
 	LANGUAGES: {
 		description:
-			"The site's language (de), or for experimental translations comma-separated language tags, original first (en,de).",
+			"The site's language (de), or for translations comma-separated language tags, original first (en,de).",
 		schema: required(
 			'Set the site\'s language, such as LANGUAGES="en", or several for translations, original first: in .env locally, under [env] in fly.toml on Fly, or in the server .env on a VPS.'
 		)
@@ -64,6 +64,31 @@ export const variables = defineEnvVars({
 	LICENSE_KEY: {
 		description:
 			'License key for a commercial website, from editable.website. Without one, editors see a hint about licensing in edit mode.',
+		schema: optional((value) => value)
+	},
+	PUBLISH_ORIGIN: {
+		description:
+			'Public URL of the static site the Publish button writes, e.g. https://example.com. ORIGIN stays the URL the site is edited at.',
+		schema: optional((value) => value)
+	},
+	PUBLISH_BUCKET_NAME: {
+		description: 'S3 bucket the static site is published to; never the one for backups.',
+		schema: optional((value) => value)
+	},
+	PUBLISH_ENDPOINT_URL_S3: {
+		description: 'S3 endpoint of the bucket; not needed on AWS.',
+		schema: optional((value) => value)
+	},
+	PUBLISH_REGION: {
+		description: 'Region of the bucket, such as eu-central-1, or auto.',
+		schema: optional((value) => value)
+	},
+	PUBLISH_ACCESS_KEY_ID: {
+		description: 'Access key that may list, read, write, and delete objects in the bucket.',
+		schema: optional((value) => value)
+	},
+	PUBLISH_SECRET_ACCESS_KEY: {
+		description: 'Secret of the access key.',
 		schema: optional((value) => value)
 	},
 	DEMO_MODE: {

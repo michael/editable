@@ -121,8 +121,9 @@ export async function is_home_page_document_id(document_id: string): Promise<boo
 	return (await get_home_page_id_from_db()) === document_id;
 }
 
+/** Besides the routes, static builds need index.html for the home page and 404.html for unknown URLs. */
 export function is_reserved_route_slug(slug: string) {
-	return RESERVED_ROUTE_SLUGS.has(slug);
+	return RESERVED_ROUTE_SLUGS.has(slug) || slug === 'index' || slug === '404';
 }
 
 /**

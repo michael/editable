@@ -81,6 +81,17 @@ export function test_backend(name: string, create: () => Promise<Backend>) {
 			});
 			expect((await backend.list_documents()).map((r) => r.document_id)).toEqual(['n1', 'p1']);
 			expect((await backend.list_documents('page')).map((r) => r.document_id)).toEqual(['p1']);
+			const batch = async (after: string, type?: string) =>
+				(await backend.list_documents(type, { after, limit: 1 })).map((r) => r.document_id);
+			expect(await batch('')).toEqual(['n1']);
+			expect(await batch('n1')).toEqual(['p1']);
+			expect(await batch('p1')).toEqual([]);
+			expect(await batch('', 'page')).toEqual(['p1']);
+			const stored = [...(await backend.list_documents()), ...(await backend.list_translations())];
+			const versions = stored.map(({ document_id, version }) => ({ document_id, version }));
+			const listed = await backend.list_versions();
+			expect(listed).toHaveLength(3);
+			expect(listed).toEqual(expect.arrayContaining(versions));
 			expect(await backend.list_document_refs()).toEqual([
 				{ document_id: 'n1', target_ids: ['p2', 'p1'] }
 			]);

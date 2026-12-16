@@ -101,7 +101,7 @@ function text_payload(doc: Document, node_id: string, property_id: string): Text
 				['text', 'node', 'node_array'].includes(property.type)
 			)
 		) {
-			throw new Error('Nested text attachments are not supported by experimental translations.');
+			throw new Error('Nested text attachments are not supported by translations.');
 		}
 		nodes[node.id] = structuredClone(node);
 	}

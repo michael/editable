@@ -1,15 +1,10 @@
 import type { TranslationMap } from './translations.js';
 import { translation_payloads } from '#lib/asset_references.js';
 import { site } from './server_site.js';
-import {
-	normalize_href,
-	normalize_hrefs,
-	parse_internal_page_href,
-	resolve_hrefs
-} from './document_links.js';
+import { normalize_href, normalize_hrefs, parse_internal_page_href } from './document_links.js';
 import { language_path, is_reserved_language_slug } from './languages.js';
 import { getRequestEvent, query, command } from '$app/server';
-import { save_translated_document, translated_document } from './server_translations.js';
+import { save_translated_document } from './server_translations.js';
 import { error } from '@sveltejs/kit';
 import * as v from 'valibot';
 import slugify from 'slugify';
@@ -19,14 +14,11 @@ import {
 	InvalidDocumentError,
 	VersionConflictError,
 	combine_page_document,
-	get_combined_document,
 	get_home_page_id_from_db,
 	get_optional_doc_from_db,
-	get_document_version,
 	is_home_page_document_id,
 	is_reserved_route_slug,
 	persist_document,
-	resolve_page,
 	document_refs_of,
 	with_asset_cleanup
 } from '#app/server_documents.js';
@@ -40,6 +32,13 @@ import type { DocumentNode } from 'svedit';
 import { require_editor } from '#lib/server/auth.js';
 import { get_auth } from './server_auth.js';
 import { count_connected_apps, revoke_all_grants } from '#app/server_oauth.js';
+import {
+	get_published_path,
+	list_changes,
+	publish_origin,
+	publish_status,
+	start_publishing
+} from '#app/server_publish.js';
 
 // Whatever the login dialog sends; Editable's own dialog sends the password.
 const log_in_input_schema = v.record(v.string(), v.string());
@@ -80,29 +79,6 @@ const delete_page_input_schema = v.object({
 	document_id: v.string()
 });
 
-/**
- * A page by slug, `/` for the home page, with the shared banner, nav and footer stitched in.
- * On a multilingual site it comes in the requested language, or else the main one.
- */
-export const get_document = query(
-	v.object({ slug: v.string(), language: v.optional(v.string()) }),
-	async ({ slug, language }) => {
-		const page = await resolve_page(slug);
-		if (!page) error(404, `Page not found for slug: ${slug}`);
-		const { document_id, ...slugs } = page;
-		const translation = site.languages.length
-			? await translated_document(document_id, language)
-			: null;
-		const document = translation?.document ?? (await get_combined_document(document_id));
-		return {
-			...translation,
-			document: resolve_hrefs(document, site, translation?.language),
-			...slugs,
-			version: await get_document_version(document_id)
-		};
-	}
-);
-
 export const log_in = command(log_in_input_schema, async (credentials) => {
 	return get_auth().log_in(getRequestEvent(), credentials);
 });
@@ -122,6 +98,32 @@ export const get_connected_app_count = query(async () => {
 export const disconnect_apps = command(v.void(), async () => {
 	require_editor(getRequestEvent().locals);
 	await revoke_all_grants();
+});
+
+/** Whether the site is being published, when it last was, and how much changed since. */
+export const get_publish_status = query(async () => {
+	require_editor(getRequestEvent().locals);
+	return publish_status();
+});
+
+/** What was edited since the site was last published. */
+export const get_publish_changes = query(async () => {
+	require_editor(getRequestEvent().locals);
+	return list_changes();
+});
+
+/** Where a page is on the live site, or null when it was not published yet. */
+export const get_live_path = query(v.string(), async (document_id) => {
+	require_editor(getRequestEvent().locals);
+	return get_published_path(document_id);
+});
+
+/** Start publishing the site; get_publish_status tells when it is done. */
+export const publish_site = command(v.void(), async () => {
+	require_editor(getRequestEvent().locals);
+	if (!publish_origin()) error(400, 'Publishing is not set up.');
+	start_publishing();
+	await get_publish_status().refresh();
 });
 
 /**
