@@ -6,8 +6,8 @@
 	import type { AppContext } from '#app/app_context.js';
 	import { site } from '#app/client_site.js';
 	import { resolve_href } from '#app/document_links.js';
+	import { node_components } from '#app/document_config.js';
 	import { document_schema } from '#app/document_schema.js';
-	import { node_components } from '#app/node_components.js';
 
 	/**
 	 * Takes the place of App in static builds (see vite.config.ts): shows the page with the same
