@@ -20,6 +20,7 @@ export type AppContext = {
 	readonly is_new: boolean;
 	/** True while editing a page someone else saved meanwhile: it can no longer be saved. */
 	readonly outdated?: boolean;
+	readonly editing_elsewhere?: boolean;
 	/** The title of the page an unsaved copy was made from, if it has one. */
 	readonly copy_of?: string | null;
 	auth_dialog_open: boolean;
