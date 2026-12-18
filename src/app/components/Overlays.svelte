@@ -11,9 +11,6 @@
 	import LinkPreview from './LinkPreview.svelte';
 	import CodeBlockControls from './CodeBlockControls.svelte';
 	import Drawer from './Drawer.svelte';
-	import PageUrlDialog from './PageUrlDialog.svelte';
-	import PageDeleteDialog from './PageDeleteDialog.svelte';
-	import BlockLinkDialog from './BlockLinkDialog.svelte';
 
 	const svedit = get_svedit_context();
 	const app = get_app_context();
@@ -247,8 +244,16 @@
 		</Drawer>
 	{/if}
 
+	<!-- Editor-only parts load on demand, so visitors never download them. -->
 	{#if app.is_editor}
-		{@const PagesDrawer = (await import('./PagesDrawer.svelte')).default}
+		{@const [PagesDrawer, PageUrlDialog, PageDeleteDialog, BlockLinkDialog] = (
+			await Promise.all([
+				import('./PagesDrawer.svelte'),
+				import('./PageUrlDialog.svelte'),
+				import('./PageDeleteDialog.svelte'),
+				import('./BlockLinkDialog.svelte')
+			])
+		).map((module) => module.default)}
 		<Drawer bind:open={page_browser.state.open} label="Pages">
 			<PagesDrawer />
 		</Drawer>
