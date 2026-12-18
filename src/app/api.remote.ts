@@ -1,37 +1,34 @@
-import type { TranslationMap } from './translations.js';
-import { translation_payloads } from '#lib/asset_references.js';
 import { site } from './server_site.js';
 import { normalize_href, normalize_hrefs, parse_internal_page_href } from './document_links.js';
-import { language_path, is_reserved_language_slug } from './languages.js';
+import { language_path } from './languages.js';
 import { getRequestEvent, query, command } from '$app/server';
 import { get_translation_revision, save_translated_document } from './server_translations.js';
 import { check_in_editing } from './server_editing.js';
 import { error } from '@sveltejs/kit';
 import * as v from 'valibot';
-import slugify from 'slugify';
 import { backend } from '#app/services.js';
-import { ConflictError } from '#lib/server/backend.js';
 import {
 	InvalidDocumentError,
 	VersionConflictError,
 	combine_page_document,
-	get_home_page_id_from_db,
 	get_optional_doc_from_db,
 	is_home_page_document_id,
-	is_reserved_route_slug,
 	persist_document,
-	document_refs_of,
 	free_slug,
 	get_document_versions,
 	with_asset_cleanup
 } from '#app/server_documents.js';
 
 import { build_page_browser_data } from '#app/page_browser_data.js';
+import {
+	check_new_page_slug,
+	check_page_slug,
+	delete_page_document,
+	set_page_slug
+} from '#app/server_pages.js';
 import { snapshot_if_stale } from '#lib/server/db_snapshot.js';
-import { is_reserved_markdown_slug } from '#app/markdown/registry.js';
 import { extract_page_metadata } from '#app/page_metadata.js';
 import type { PreviewMediaNode } from '#app/page_metadata.js';
-import type { DocumentNode } from 'svedit';
 import { require_editor } from '#lib/server/auth.js';
 import { get_auth } from './server_auth.js';
 import { count_connected_apps, revoke_all_grants } from '#app/server_oauth.js';
@@ -45,14 +42,6 @@ import {
 
 // Whatever the login dialog sends; Editable's own dialog sends the password.
 const log_in_input_schema = v.record(v.string(), v.string());
-
-function create_page_url_error_result(code: string, message: string) {
-	return {
-		ok: false as const,
-		code,
-		message
-	};
-}
 
 export type InternalLinkPreview = {
 	document_id: string;
@@ -146,31 +135,7 @@ export const get_page_browser_data = query(v.string(), async (href) => {
  */
 export const delete_page = command(delete_page_input_schema, async ({ document_id }) => {
 	require_editor(getRequestEvent().locals);
-
-	const home_page_id = await get_home_page_id_from_db();
-
-	if (!document_id) {
-		error(400, 'Document id is required');
-	}
-
-	if (document_id === home_page_id) {
-		error(400, 'The home page cannot be deleted');
-	}
-
-	const existing = await backend.get_document(document_id);
-	if (!existing) {
-		error(404, `Document not found: ${document_id}`);
-	}
-	if (existing.type !== 'page') {
-		error(400, 'Only pages can be deleted; the banner, navigation, and footer are shared.');
-	}
-
-	await with_asset_cleanup(() => backend.delete_page(document_id));
-
-	return {
-		ok: true,
-		document_id
-	};
+	return { ok: true, ...(await delete_page_document(document_id)) };
 });
 
 /**
@@ -202,31 +167,6 @@ export const get_internal_link_preview = query(v.string(), async (href) => {
 	};
 	return preview;
 });
-
-/** Point a link at new_slug when it leads to the page through one of its slugs. */
-function rewrite_internal_page_href(
-	href: string,
-	target_slugs: Set<string>,
-	new_slug: string,
-	link_languages: string[]
-) {
-	const parsed = parse_internal_page_href(href, link_languages);
-	if (!parsed || !target_slugs.has(parsed.slug)) return href;
-	return `${parsed.prefix}/${new_slug}${parsed.suffix}`;
-}
-
-function rewrite_internal_page_hrefs(
-	nodes: Record<string, DocumentNode>,
-	target_slugs: Set<string>,
-	new_slug: string,
-	link_languages: string[]
-) {
-	for (const node of Object.values(nodes)) {
-		if (typeof node?.href === 'string') {
-			node.href = rewrite_internal_page_href(node.href, target_slugs, new_slug, link_languages);
-		}
-	}
-}
 
 export const save_page_translation = command(
 	v.object({
@@ -343,160 +283,6 @@ export const suggest_page_slug = command(
 		return free_slug(document_id, slug);
 	}
 );
-
-/** The slug a new page can have, or why it cannot. */
-async function check_new_page_slug(document_id: string, slug: string) {
-	const normalized_slug = slugify(slug, { lower: true, strict: true, trim: true });
-	if (!normalized_slug) {
-		return create_page_url_error_result('page_url_empty', 'Page URL cannot be empty');
-	}
-	if ((await free_slug(document_id, normalized_slug)) !== normalized_slug) {
-		return create_page_url_error_result(
-			'page_url_taken',
-			'That Page URL is already in use or reserved. Try another one.'
-		);
-	}
-	return { ok: true as const, slug: normalized_slug };
-}
-
-/** The slug a page can move to, or why it cannot. */
-async function check_page_slug(document_id: string, slug: string) {
-	const normalized_slug = slugify(slug, { lower: true, strict: true, trim: true });
-
-	if (!normalized_slug) {
-		return create_page_url_error_result('page_url_empty', 'Page URL cannot be empty');
-	}
-
-	if (is_reserved_route_slug(normalized_slug)) {
-		return create_page_url_error_result(
-			'page_url_reserved',
-			'That Page URL is reserved by Editable and cannot be used.'
-		);
-	}
-
-	if (is_reserved_language_slug(normalized_slug, site.languages)) {
-		return create_page_url_error_result(
-			'page_url_reserved',
-			'That Page URL is reserved by a language homepage and cannot be used.'
-		);
-	}
-
-	if (is_reserved_markdown_slug(normalized_slug)) {
-		return create_page_url_error_result(
-			'page_url_reserved',
-			'That Page URL is reserved by a markdown page and cannot be used.'
-		);
-	}
-
-	const existing_doc = await get_optional_doc_from_db(document_id);
-	if (!existing_doc) {
-		return create_page_url_error_result('page_not_found', `Document not found: ${document_id}`);
-	}
-
-	const home_page_id = await get_home_page_id_from_db();
-	if (home_page_id === document_id) {
-		return create_page_url_error_result(
-			'home_page_url_locked',
-			'The home page URL cannot be changed'
-		);
-	}
-
-	const current_active_slug = await backend.get_active_slug(document_id);
-	if (!current_active_slug) {
-		return create_page_url_error_result(
-			'active_slug_missing',
-			`Active slug not found for document: ${document_id}`
-		);
-	}
-
-	const existing_slug = await backend.resolve_slug(normalized_slug);
-	if (existing_slug && existing_slug.document_id !== document_id && existing_slug.is_active) {
-		return create_page_url_error_result(
-			'page_url_used_by_other_page',
-			'URL is already in use by another page. Rename that page first.'
-		);
-	}
-	return { ok: true as const, slug: normalized_slug, current_slug: current_active_slug };
-}
-
-/** Move a page to a slug check_page_slug allowed, keeping its earlier slugs as redirects. */
-async function set_page_slug(
-	document_id: string,
-	{ slug: normalized_slug, current_slug }: { slug: string; current_slug: string }
-) {
-	if (normalized_slug === current_slug) return { ok: true as const };
-
-	const now = new Date().toISOString();
-	const [all_slugs, documents, translations] = await Promise.all([
-		backend.list_slugs(),
-		backend.list_documents(),
-		backend.list_translations()
-	]);
-	const own_slugs = all_slugs.filter((record) => record.document_id === document_id);
-	const slugs = [
-		...own_slugs
-			.filter((record) => record.is_active)
-			.map((record) => ({ ...record, is_active: false })),
-		{ slug: normalized_slug, document_id, is_active: true, created_at: now }
-	];
-	const targets = new Map(all_slugs.map((record) => [record.slug, record.document_id]));
-	for (const record of slugs) targets.set(record.slug, record.document_id);
-
-	// Links through any of the page's slugs now use the new one. They still point
-	// at the same page, so this is not a content change and leaves updated_at alone.
-	const target_slugs = new Set(own_slugs.map((record) => record.slug));
-	const link_languages = [
-		...new Set([...site.languages, ...translations.map((row) => row.language)])
-	];
-	const rewritten = documents.flatMap((record) => {
-		const data = structuredClone(record.data);
-		rewrite_internal_page_hrefs(data.nodes, target_slugs, normalized_slug, link_languages);
-		return JSON.stringify(data) === JSON.stringify(record.data) ? [] : [{ ...record, data }];
-	});
-	const rewritten_translations = translations.flatMap(({ version, ...row }) => {
-		let map: TranslationMap;
-		try {
-			map = JSON.parse(row.value);
-		} catch {
-			return []; // A malformed translation is replaced on its document's next save.
-		}
-		for (const payload of translation_payloads(map))
-			rewrite_internal_page_hrefs(
-				payload.nodes ?? {},
-				target_slugs,
-				normalized_slug,
-				link_languages
-			);
-		const value = JSON.stringify(map);
-		return value === row.value ? [] : [{ row: { ...row, value }, version }];
-	});
-
-	try {
-		await backend.save_documents({
-			expect: {
-				documents: Object.fromEntries(
-					rewritten.map((record) => [record.document_id, record.version])
-				),
-				translations: rewritten_translations.map(({ row, version }) => ({
-					document_id: row.document_id,
-					language: row.language,
-					version
-				}))
-			},
-			documents: rewritten.map(({ version: _, ...record }) => record),
-			document_refs: rewritten.map((record) => document_refs_of(record.data, targets)),
-			translations: { put: rewritten_translations.map(({ row }) => row) },
-			slugs
-		});
-	} catch (err) {
-		if (!(err instanceof ConflictError)) throw err;
-		return create_page_url_error_result(
-			'page_changed',
-			'A page changed while its links were being updated. Try again.'
-		);
-	}
-	return { ok: true as const };
-}
 
 export const update_page_slug = command(update_page_slug_input_schema, async (input) => {
 	require_editor(getRequestEvent().locals);

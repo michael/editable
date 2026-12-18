@@ -14,6 +14,8 @@ const usage = `Usage: pnpm content <command>
   read <document> [file]                 a document as EDF, to file or stdout; prints its version
   write <file> --version <version>       write a document read with read
   create <file> [--slug <slug>]          create a page from EDF
+  url <page> <slug>                      change a page's URL; the old one redirects
+  delete <page>                          delete a page; prints what still links to it
   image <original.webp> <variant.webp>... [--alt <text>]
                                          add an image and print its <image/> element
   image <file.svg> --width <w> --height <h> [--alt <text>]
@@ -40,7 +42,17 @@ const { values: options, positionals } = parseArgs({
 	}
 });
 const [command, ...args] = positionals;
-const commands = { schema, pages, read, write, create, image, 'export-default': export_default };
+const commands = {
+	schema,
+	pages,
+	read,
+	write,
+	create,
+	url,
+	delete: delete_page,
+	image,
+	'export-default': export_default
+};
 if (options.help || !Object.hasOwn(commands, command)) {
 	console.error(usage);
 	process.exit(options.help ? 0 : 2);
@@ -104,6 +116,18 @@ async function create(file) {
 	const { create_mcp_page } = await load('/src/app/server_mcp_documents.ts');
 	const edf = await readFile(file, 'utf8');
 	print_result(await create_mcp_page({ edf, slug: options.slug }));
+}
+
+async function url(page, slug) {
+	if (!page || !slug) throw new Error('url takes a page path or id and a slug.');
+	const { set_mcp_page_url } = await load('/src/app/server_mcp_documents.ts');
+	print_json(await set_mcp_page_url({ document: page, slug }));
+}
+
+async function delete_page(page) {
+	if (!page) throw new Error('delete takes a page path or id.');
+	const { delete_mcp_page } = await load('/src/app/server_mcp_documents.ts');
+	print_json(await delete_mcp_page({ document: page }));
 }
 
 /**

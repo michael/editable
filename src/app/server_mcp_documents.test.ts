@@ -42,7 +42,13 @@ import {
 	default_footer_document
 } from './default_site.js';
 import { combine_page_document, get_doc_from_db } from './server_documents.js';
-import { create_mcp_page, read_mcp_document, write_mcp_document } from './server_mcp_documents.js';
+import {
+	create_mcp_page,
+	delete_mcp_page,
+	read_mcp_document,
+	set_mcp_page_url,
+	write_mcp_document
+} from './server_mcp_documents.js';
 
 const page_id = default_page_document.document_id;
 const banner_id = default_banner_document.document_id;
@@ -297,6 +303,47 @@ it('resolves documents by path, URL, language prefix, old slug, and id', async (
 	expect((await read_mcp_document('/de/old-about')).page_href).toBe('/de/about-us');
 	expect((await read_mcp_document('https://example.com/de')).page_href).toBe('/de');
 	await expect(read_mcp_document('/missing')).rejects.toThrow('Document not found: /missing');
+});
+
+it('moves a page to a new URL, keeping the old one and following links', async () => {
+	await create('about');
+	await create(
+		'contact',
+		'<prose><body><paragraph><link href="/about-us">About</link></paragraph></body></prose>'
+	);
+
+	const moved = await set_mcp_page_url({ document: '/about-us', slug: 'Our Team' });
+	expect(moved).toMatchObject({ document_id: 'about', page_href: '/our-team' });
+	expect(moved.version).toBe((await read('/our-team')).version);
+	expect((await read('/about-us')).page_href).toBe('/our-team');
+	expect((await read('contact')).edf).toContain('href="/our-team"');
+
+	for (const [document, slug, message] of [
+		['/', 'start', 'home page URL cannot be changed'],
+		['about', 'about-us-2', 'already in use by another page'],
+		['about', 'mcp', 'reserved by Editable'],
+		['about', '', 'cannot be empty'],
+		[nav_id, 'navigation', 'Only pages have a URL'],
+		['/missing', 'found', 'Document not found']
+	])
+		await expect(set_mcp_page_url({ document, slug })).rejects.toThrow(message);
+});
+
+it('deletes pages and names the documents that still link to them', async () => {
+	await create('about');
+	await create(
+		'contact',
+		'<prose><body><paragraph><link href="/about-us">About</link></paragraph></body></prose>'
+	);
+
+	expect(await delete_mcp_page({ document: '/about-us' })).toEqual({
+		ok: true,
+		document_id: 'about',
+		linked_from: ['contact']
+	});
+	await expect(read('/about-us')).rejects.toThrow('Document not found');
+	await expect(delete_mcp_page({ document: '/' })).rejects.toThrow('home page cannot be deleted');
+	await expect(delete_mcp_page({ document: nav_id })).rejects.toThrow('shared');
 });
 
 it('reads and saves translations without structural changes', async () => {
