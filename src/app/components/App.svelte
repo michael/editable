@@ -17,6 +17,7 @@
 	import Toolbar from './Toolbar.svelte';
 	import SaveProgressModal from './SaveProgressModal.svelte';
 	import { changed_documents } from '#app/document_changes.js';
+	import { editing_tab } from '#app/editing_tab.js';
 
 	import { paste_media, is_media_selection } from '#app/media.js';
 	import { EXT_TO_MIME } from '#app/config.js';
@@ -967,29 +968,20 @@
 
 	// Editors check for saves made elsewhere, so they never start editing, or go on editing, an
 	// outdated page: while viewing they are offered the update, and Edit always loads it.
-	// Editing tabs also check in, so others editing the page learn of them early. A reload
-	// keeps the tab's id, so its first check clears what it said before. The id is stored only
-	// while the page unloads, so a duplicated tab gets its own.
-	const tab_key = 'ew-tab';
-	const tab =
-		(typeof sessionStorage !== 'undefined' && sessionStorage.getItem(tab_key)) ||
-		crypto.randomUUID();
-	$effect(() => {
-		sessionStorage.removeItem(tab_key);
-		const keep = () => sessionStorage.setItem(tab_key, tab);
-		const drop = () => sessionStorage.removeItem(tab_key);
-		addEventListener('pagehide', keep);
-		addEventListener('pageshow', drop);
-		return () => {
-			removeEventListener('pagehide', keep);
-			removeEventListener('pageshow', drop);
-		};
-	});
+	// Editing tabs also check in, so others editing the page learn of them early.
 	let versions_query = $derived(
 		is_editor && !is_new
-			? get_page_versions({ document_id: loaded_document_id, language, tab, editing: editable })
+			? get_page_versions({
+					document_id: loaded_document_id,
+					language,
+					tab: editing_tab,
+					editing: editable
+				})
 			: null
 	);
+
+	// Whether the server last heard that this tab is editing.
+	let checked_in_editing = false;
 
 	$effect(() => {
 		const query = versions_query;
@@ -1000,13 +992,42 @@
 		const check = () => {
 			if (is_editing || document.visibilityState === 'visible') query.refresh().catch(() => {});
 		};
-		// A query kept from earlier would not tell the server this tab started or stopped editing.
-		if (untrack(() => query.current) !== undefined) check();
 		const timer = setInterval(check, 30_000);
 		document.addEventListener('visibilitychange', check);
+		// Tabs in this browser tell each other when they start or stop editing, so the others
+		// check again at once. A closing tab sends its id, and the others check it out first.
+		const check_out = (tab: string) =>
+			fetch(resolve_href('/api/editing', site), {
+				method: 'POST',
+				body: JSON.stringify({ tab }),
+				keepalive: true
+			}).catch(() => {});
+		const channel = new BroadcastChannel('ew-editing');
+		channel.onmessage = async ({ data }) => {
+			if (data) await check_out(data);
+			check();
+		};
+		// A query kept from earlier would not tell the server this tab started or stopped editing.
+		// The others hear of it once the server has.
+		const checked = Promise.resolve(
+			untrack(() => query.current) !== undefined ? query.refresh() : query
+		).catch(() => {});
+		if (is_editing !== checked_in_editing) {
+			checked_in_editing = is_editing;
+			// The channel may be closed by then, when the tab moved on.
+			checked.then(() => channel.postMessage(null)).catch(() => {});
+		}
+		const close = () => {
+			if (!is_editing) return;
+			check_out(editing_tab);
+			channel.postMessage(editing_tab);
+		};
+		addEventListener('pagehide', close);
 		return () => {
 			clearInterval(timer);
 			document.removeEventListener('visibilitychange', check);
+			removeEventListener('pagehide', close);
+			channel.close();
 		};
 	});
 
@@ -1047,7 +1068,7 @@
 						))))
 	);
 
-	// Another tab is editing this page too, so only the first of the two saves will go through.
+	// Another tab started editing this page first, so this one should wait or move over there.
 	let editing_elsewhere = $derived(
 		editable && !outdated && !!versions_query?.current?.editing_elsewhere
 	);

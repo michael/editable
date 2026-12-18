@@ -246,7 +246,7 @@ export const save_page_translation = command(
 /**
  * What tells a saved page from the one an editor loaded: its documents'
  * versions, and in another language its translation's revision. A tab also
- * says whether it is editing the page, and learns whether another one is.
+ * says whether it is editing the page, and learns whether another one was first.
  */
 export const get_page_versions = query(
 	v.object({
