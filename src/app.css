@@ -40,6 +40,16 @@
 	font-display: swap;
 }
 
+/* IBM Plex Mono has no keyboard symbols, so ⌘ ⌃ ⇧ ⌥ ⎋ ⏎ ⌫ and the arrows come from Inter. */
+@font-face {
+	font-family: 'Key Symbols';
+	src: url('./fonts/InterVariable.woff2') format('woff2');
+	font-weight: 100 900;
+	font-style: normal;
+	font-display: swap;
+	unicode-range: U+2190-2193, U+2318, U+2303, U+21E7, U+2325, U+238B, U+23CE, U+232B;
+}
+
 /* Color sets: each one assigns every color token. Color set 1 is the page; sections can switch to
 another set, and everything inside follows its tokens. */
 :root,
@@ -292,8 +302,8 @@ Svedit's own frame style. */
 	--font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
 	--font-serif: 'Libertinos Serif Display', ui-serif, Georgia, serif;
 	--font-mono:
-		'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono',
-		'Courier New', monospace;
+		'Key Symbols', 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+		'Liberation Mono', 'Courier New', monospace;
 }
 
 /* Typography system */
