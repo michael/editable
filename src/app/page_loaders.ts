@@ -5,7 +5,7 @@ import { error, redirect } from '@sveltejs/kit';
 import { dev } from '$app/env';
 import {
 	get_combined_document,
-	get_document_version,
+	get_document_versions,
 	get_shared_documents,
 	resolve_page
 } from '#app/server_documents.js';
@@ -31,7 +31,7 @@ async function get_document(slug: string, language: string) {
 		...translation,
 		document: resolve_hrefs(document, site, translation?.language),
 		...slugs,
-		version: await get_document_version(document_id)
+		versions: await get_document_versions(document_id)
 	};
 }
 

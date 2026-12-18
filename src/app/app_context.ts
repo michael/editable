@@ -18,6 +18,8 @@ export type AppContext = {
 	readonly document_title: string | null;
 	readonly slug: string | null;
 	readonly is_new: boolean;
+	/** True while editing a page someone else saved meanwhile: it can no longer be saved. */
+	readonly outdated?: boolean;
 	/** The title of the page an unsaved copy was made from, if it has one. */
 	readonly copy_of?: string | null;
 	auth_dialog_open: boolean;

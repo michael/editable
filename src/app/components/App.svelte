@@ -1,5 +1,11 @@
 <script lang="ts">
-	import { log_out, save_page, save_page_translation, suggest_page_slug } from '#app/api.remote.js';
+	import {
+		get_page_versions,
+		log_out,
+		save_page,
+		save_page_translation,
+		suggest_page_slug
+	} from '#app/api.remote.js';
 	import { setContext, untrack, type Snippet } from 'svelte';
 	import { dev } from '$app/env';
 	import { DEMO_MODE } from '$app/env/public';
@@ -10,7 +16,7 @@
 	import { Svedit, KeyMapper, Command, define_keymap, get_char_length } from 'svedit';
 	import Toolbar from './Toolbar.svelte';
 	import SaveProgressModal from './SaveProgressModal.svelte';
-	import SaveConflictDialog from './SaveConflictDialog.svelte';
+	import { changed_documents } from '#app/document_changes.js';
 
 	import { paste_media, is_media_selection } from '#app/media.js';
 	import { EXT_TO_MIME } from '#app/config.js';
@@ -45,7 +51,7 @@
 		languages = [],
 		language = '',
 		translation_revision = '',
-		version = '',
+		versions = null,
 		canonical_path = null,
 		children
 	}: {
@@ -64,7 +70,8 @@
 		languages?: string[];
 		language?: string;
 		translation_revision?: string;
-		version?: string;
+		/** The version of each document the page combines, as loaded. */
+		versions?: Record<string, string> | null;
 		canonical_path?: string | null;
 		children?: Snippet;
 	} = $props();
@@ -254,6 +261,9 @@
 		get is_new() {
 			return is_new;
 		},
+		get outdated() {
+			return outdated;
+		},
 		get auth_dialog_open() {
 			return auth_dialog_open;
 		},
@@ -438,6 +448,13 @@
 		close_auth_dialog();
 	}
 
+	/** Edits the page as saved now, loading it first if it changed elsewhere. */
+	async function edit_latest() {
+		await versions_query?.refresh();
+		if (changed_elsewhere.length > 0) await refreshAll();
+		enter_edit_mode();
+	}
+
 	function edit_for_fun() {
 		enter_edit_mode();
 	}
@@ -458,7 +475,7 @@
 			}
 
 			if (is_editor) {
-				enter_edit_mode();
+				void edit_latest();
 				return;
 			}
 
@@ -481,6 +498,12 @@
 				return;
 			}
 
+			// Saved elsewhere meanwhile: cancelling shows the page as saved now.
+			if (save_conflict || changed_elsewhere.length > 0) {
+				await load_latest();
+				return;
+			}
+
 			const saved_doc_json =
 				!is_editor &&
 				edit_for_fun_saved_doc?.document_id === loaded_document_id &&
@@ -496,7 +519,7 @@
 
 	class SaveCommand extends Command {
 		is_enabled() {
-			return can_edit && editable && !save_progress_visible;
+			return can_edit && editable && !save_progress_visible && !outdated;
 		}
 
 		async execute() {
@@ -504,14 +527,11 @@
 		}
 
 		/**
-		 * force overwrites the server version after a version conflict; new_slug
-		 * moves the page to that URL, and clear_title clears its own title, so its
-		 * heading names it. Resolves to an error message for the URL, if any.
+		 * new_slug moves the page to that URL, and clear_title clears its own
+		 * title, so its heading names it. Resolves to an error message for the URL, if any.
 		 */
-		async save(
-			options: { force?: boolean; new_slug?: string; clear_title?: boolean } = {}
-		): Promise<string | null> {
-			const { force = false, new_slug, clear_title = false } = options;
+		async save(options: { new_slug?: string; clear_title?: boolean } = {}): Promise<string | null> {
+			const { new_slug, clear_title = false } = options;
 			if (save_progress_visible) return null;
 			// Keep this log so the saved document can be copied into default_site.js.
 			const doc_json = session.to_json();
@@ -544,7 +564,7 @@
 			}
 
 			// A page rewritten to be about something else likely wants a new URL too.
-			if (!force && new_slug === undefined && !translation_mode && !is_new && slug) {
+			if (new_slug === undefined && !translation_mode && !is_new && slug) {
 				const { suggest_slug } = await import('#app/title_change.js');
 				const suggestion = suggest_slug(doc, doc_json, slug);
 				const suggested_slug =
@@ -624,8 +644,10 @@
 							...doc_json,
 							create: is_new,
 							language: languages.length ? languages[0] : undefined,
-							expected_version: version || undefined,
-							force,
+							// Only what this edit changed is saved, and checked against what was loaded.
+							expected_versions: Object.fromEntries(
+								changed_documents(loaded_doc(), doc_json).map((id) => [id, versions?.[id] ?? null])
+							),
 							anchor_renames,
 							slug: new_slug
 						});
@@ -649,10 +671,9 @@
 					cleanup_pending(mapping);
 				}
 
-				// Media uploads are applied above, so an overwrite only resends the document.
 				if (result?.code === 'version_conflict') {
 					save_progress_visible = false;
-					save_conflict_open = true;
+					save_conflict = true;
 					return null;
 				}
 				// The new URL was refused, and nothing was saved.
@@ -669,16 +690,20 @@
 				if ((result?.created || new_slug) && result.slug) {
 					this.context.editable = false;
 					save_progress_visible = false;
+					reloading_after_save = true;
 					await goto(resolve_href(`/${result.slug}`, site), {
 						replace: true,
 						refreshAll: true
 					});
+					reloading_after_save = false;
 					return null;
 				}
 
 				this.context.editable = false;
 				saved_session = session;
+				reloading_after_save = true;
 				await refreshAll();
+				reloading_after_save = false;
 				saved_session = null;
 
 				// Display "saved" message only if saving took longer than 3 seconds
@@ -690,8 +715,14 @@
 
 				save_progress_visible = false;
 			} catch (err) {
-				console.error('Save failed:', err);
 				save_progress_visible = false;
+				reloading_after_save = false;
+				// A translation saved against changed documents is refused as stale.
+				if (err?.status === 409) {
+					save_conflict = true;
+					return null;
+				}
+				console.error('Save failed:', err);
 				const message = err?.body?.message ?? (err instanceof Error ? err.message : 'Save failed.');
 				alert(`${message} Your changes have not been lost — please try again.`);
 			}
@@ -713,22 +744,6 @@
 		const error = await app_commands.save_page.save({ new_slug, clear_title });
 		if (!error) url_change = null;
 		return error;
-	}
-
-	let save_conflict_open = $state(false);
-
-	async function reload_after_conflict() {
-		save_conflict_open = false;
-		session.selection = null;
-		editable = false;
-		await refreshAll();
-		// Reset explicitly in case the reloaded document serializes identically.
-		session = create_session(JSON.parse(initial_doc_json), app);
-	}
-
-	function overwrite_after_conflict() {
-		save_conflict_open = false;
-		void app_commands.save_page.save({ force: true });
 	}
 
 	class LogoutCommand extends Command {
@@ -926,6 +941,71 @@
 	});
 	let loaded_document_id = $derived(doc.document_id);
 
+	// Editors check for saves made elsewhere, so they never start editing, or go on editing, an
+	// outdated page: while viewing they are offered the update, and Edit always loads it.
+	let versions_query = $derived(
+		is_editor && !is_new ? get_page_versions({ document_id: loaded_document_id, language }) : null
+	);
+
+	$effect(() => {
+		const query = versions_query;
+		if (!query) return;
+		const check = () => {
+			if (document.visibilityState === 'visible') void query.refresh();
+		};
+		const timer = setInterval(check, 30_000);
+		document.addEventListener('visibilitychange', check);
+		return () => {
+			clearInterval(timer);
+			document.removeEventListener('visibilitychange', check);
+		};
+	});
+
+	/** The documents of this page saved elsewhere since it was loaded. */
+	// Until the page reloads after a save, a check would take that save for someone else's.
+	let reloading_after_save = $state(false);
+
+	let changed_elsewhere = $derived.by(() => {
+		const current = versions_query?.current;
+		if (!current?.versions || reloading_after_save) return [];
+		if (translation_mode) {
+			return current.translation_revision !== translation_revision ? [loaded_document_id] : [];
+		}
+		return Object.keys({ ...versions, ...current.versions }).filter(
+			(id) => versions?.[id] !== current.versions?.[id]
+		);
+	});
+
+	/** The page as loaded, as the session holds it, to tell what an edit changed. */
+	function loaded_doc() {
+		return create_session(JSON.parse(initial_doc_json), app).to_json();
+	}
+
+	// Set when a save is refused because the page changed since it was loaded.
+	let save_conflict = $state(false);
+
+	// Someone else saved the page, or a document this edit changed: it can no longer be saved.
+	let outdated = $derived(
+		editable &&
+			(save_conflict ||
+				(changed_elsewhere.length > 0 &&
+					(translation_mode ||
+						changed_elsewhere.includes(loaded_document_id) ||
+						changed_documents(loaded_doc(), session.to_json()).some((id) =>
+							changed_elsewhere.includes(id)
+						))))
+	);
+
+	/** Shows the page as saved now, leaving edit mode and dropping unsaved changes. */
+	async function load_latest() {
+		save_conflict = false;
+		session.selection = null;
+		editable = false;
+		await refreshAll();
+		// Reset explicitly in case the reloaded document serializes identically.
+		session = create_session(JSON.parse(initial_doc_json), app);
+	}
+
 	$effect(() => {
 		loaded_document_id;
 		if (is_new) {
@@ -969,10 +1049,9 @@
 			onclose={() => (url_change = null)}
 		/>
 	{/if}
-	<SaveConflictDialog
-		open={save_conflict_open}
-		onreload={reload_after_conflict}
-		onoverwrite={overwrite_after_conflict}
-		onclose={() => (save_conflict_open = false)}
-	/>
+	{#if !editable && changed_elsewhere.length > 0}
+		<!-- Loaded only when the page changed elsewhere. -->
+		{@const PageUpdateNotice = (await import('./PageUpdateNotice.svelte')).default}
+		<PageUpdateNotice onload={load_latest} />
+	{/if}
 </div>

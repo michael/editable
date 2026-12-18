@@ -305,15 +305,25 @@ function has_same_nodes(a: DocumentData, b: DocumentData): boolean {
 /** A page's version together with its shared documents'. */
 const version_of = (versions: (string | undefined)[]) => versions.join('.');
 
+/** The version of each document as stored: a page's, then its shared (banner, nav, footer) documents'. */
+export async function get_document_versions(
+	document_id: string
+): Promise<Record<string, string> | null> {
+	const page = await backend.get_document(document_id);
+	if (!page) return null;
+	const shared = await Promise.all(shared_ids_of(page.data).map((id) => backend.get_document(id)));
+	return Object.fromEntries(
+		[page, ...shared].flatMap((record) => (record ? [[record.document_id, record.version]] : []))
+	);
+}
+
 /**
  * The version of a document as stored, and for a page also of its shared
  * (banner, nav, footer) documents. It changes whenever any of them is written.
  */
 export async function get_document_version(document_id: string): Promise<string | null> {
-	const page = await backend.get_document(document_id);
-	if (!page) return null;
-	const shared = shared_ids_of(page.data).map((id) => backend.get_document(id));
-	return version_of([page, ...(await Promise.all(shared))].map((record) => record?.version));
+	const versions = await get_document_versions(document_id);
+	return versions && version_of(Object.values(versions));
 }
 
 /**
@@ -375,7 +385,9 @@ async function anchor_link_rewrites(
  * back into them, or a shared document on its own. Only new or changed
  * documents are written, so saving one page does not touch unchanged shared
  * documents. When expected_version is given, the save is rejected if the
- * stored documents moved on. A new page gets its first slug from slug_base.
+ * stored documents moved on. expected_versions instead names the documents an
+ * editor changed, with the versions it loaded: only those are written, and
+ * the save is rejected only if one of them moved on. A new page gets its first slug from slug_base.
  * Blocks of the page given new ids, its anchor_renames, keep their translations,
  * and links to them from other documents and from translations follow them.
  */
@@ -384,9 +396,15 @@ export async function persist_document(
 	nodes: Record<string, DocumentNode>,
 	{
 		expected_version,
+		expected_versions,
 		slug_base,
 		anchor_renames = []
-	}: { expected_version?: string; slug_base?: string; anchor_renames?: AnchorRename[] } = {}
+	}: {
+		expected_version?: string;
+		expected_versions?: Record<string, string | null>;
+		slug_base?: string;
+		anchor_renames?: AnchorRename[];
+	} = {}
 ): Promise<{ doc: DocumentData; version: string }> {
 	const root_type: string | undefined = nodes[document_id]?.type;
 	if (root_type !== 'page' && !(shared_document_types as readonly string[]).includes(root_type!)) {
@@ -417,6 +435,7 @@ export async function persist_document(
 		doc: extract_document(id, collect_node_ids(id, nodes, exclude_roots), nodes)
 	}));
 	const doc = documents[0].doc;
+	const in_save = (id: string) => !expected_versions || id in expected_versions;
 
 	const records = await Promise.all(
 		documents.map(({ document_id }) => backend.get_document(document_id))
@@ -431,10 +450,22 @@ export async function persist_document(
 		version_of(records.map((record) => record?.version)) !== expected_version
 	)
 		throw new VersionConflictError();
+	if (
+		expected_versions &&
+		documents.some(
+			({ document_id }, index) =>
+				document_id in expected_versions &&
+				(records[index]?.version ?? null) !== expected_versions[document_id]
+		)
+	)
+		throw new VersionConflictError();
 
 	const changed = documents
 		.map((document, index) => ({ ...document, record: records[index] }))
-		.filter(({ record, doc }) => !record || !has_same_nodes(record.data, doc));
+		.filter(
+			({ document_id, record, doc }) =>
+				in_save(document_id) && (!record || !has_same_nodes(record.data, doc))
+		);
 	const [slugs, translations, first_slug] = await Promise.all([
 		slug_targets(),
 		backend.list_translations({ document_ids: changed.map((document) => document.document_id) }),
@@ -476,10 +507,11 @@ export async function persist_document(
 		backend.save_documents({
 			expect: {
 				documents: Object.fromEntries([
-					...documents.map((document, index) => [
-						document.document_id,
-						records[index]?.version ?? null
-					]),
+					...documents.flatMap((document, index) =>
+						in_save(document.document_id)
+							? [[document.document_id, records[index]?.version ?? null]]
+							: []
+					),
 					...(anchor_links?.documents ?? []).map(({ document_id, version }) => [
 						document_id,
 						version

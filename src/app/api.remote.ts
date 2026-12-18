@@ -4,7 +4,7 @@ import { site } from './server_site.js';
 import { normalize_href, normalize_hrefs, parse_internal_page_href } from './document_links.js';
 import { language_path, is_reserved_language_slug } from './languages.js';
 import { getRequestEvent, query, command } from '$app/server';
-import { save_translated_document } from './server_translations.js';
+import { get_translation_revision, save_translated_document } from './server_translations.js';
 import { error } from '@sveltejs/kit';
 import * as v from 'valibot';
 import slugify from 'slugify';
@@ -21,6 +21,7 @@ import {
 	persist_document,
 	document_refs_of,
 	free_slug,
+	get_document_versions,
 	with_asset_cleanup
 } from '#app/server_documents.js';
 
@@ -64,9 +65,8 @@ const save_page_input_schema = v.object({
 	nodes: v.record(v.string(), v.any()),
 	create: v.optional(v.boolean()),
 	language: v.optional(v.string()),
-	// The page version the editor loaded; omit with force to overwrite newer changes.
-	expected_version: v.optional(v.string()),
-	force: v.optional(v.boolean()),
+	// The documents the editor changed, with the versions it loaded: only those are saved.
+	expected_versions: v.optional(v.record(v.string(), v.nullable(v.string()))),
 	// Blocks given new ids since the last save, whose links and translations follow them.
 	anchor_renames: v.optional(v.array(v.object({ from: v.string(), to: v.string() }))),
 	// A new URL for an existing page, checked before anything is saved.
@@ -241,6 +241,24 @@ export const save_page_translation = command(
 	}
 );
 
+/**
+ * What tells a saved page from the one an editor loaded: its documents'
+ * versions, and in another language its translation's revision.
+ */
+export const get_page_versions = query(
+	v.object({ document_id: v.string(), language: v.string() }),
+	async ({ document_id, language }) => {
+		require_editor(getRequestEvent().locals);
+		return {
+			versions: await get_document_versions(document_id),
+			translation_revision:
+				site.languages.length > 1 && language !== site.languages[0]
+					? await get_translation_revision(document_id, language)
+					: null
+		};
+	}
+);
+
 /** Save a page, splitting the shared documents (banner, nav, footer) back out. */
 export const save_page = command(save_page_input_schema, async (combined_doc) => {
 	require_editor(getRequestEvent().locals);
@@ -272,8 +290,10 @@ export const save_page = command(save_page_input_schema, async (combined_doc) =>
 	let version: string;
 	try {
 		({ version } = await persist_document(combined_doc.document_id, nodes, {
-			expected_version:
-				combined_doc.create || combined_doc.force ? undefined : combined_doc.expected_version,
+			// A new page is always written, whatever else changed.
+			expected_versions: create
+				? { ...combined_doc.expected_versions, [combined_doc.document_id]: null }
+				: combined_doc.expected_versions,
 			slug_base: combined_doc.create
 				? (created_slug?.ok && created_slug.slug) ||
 					extract_page_metadata({ document_id: combined_doc.document_id, nodes }).title ||

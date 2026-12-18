@@ -46,6 +46,16 @@ function revision(records: DocumentRecord[], rows: TranslationRecord[]) {
 	return [...records, ...rows].map((record) => record.version).join('.');
 }
 
+/** The revision translated_document gives a page in a language, without composing it. */
+export async function get_translation_revision(document_id: string, language: string) {
+	const records = await load_records(document_id);
+	const rows = await backend.list_translations({
+		document_ids: records.map((record) => record.document_id),
+		language
+	});
+	return revision(records, rows);
+}
+
 function compose(records: Document[]): Document {
 	return fill_document_defaults(
 		{
