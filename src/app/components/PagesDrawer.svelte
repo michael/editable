@@ -2,6 +2,7 @@
 	import { site } from '#app/client_site.js';
 	import { resolve_href } from '#app/document_links.js';
 	import { page } from '$app/state';
+	import { goto } from '$app/navigation';
 
 	import { get_page_browser_data } from '#app/api.remote.js';
 	import Media from './Media.svelte';
@@ -389,6 +390,14 @@ Updated: ${updated_at_label}`;
 			}
 		});
 		close_menu();
+	}
+
+	function duplicate_page() {
+		if (!menu_item) return;
+		const from = menu_item.page_href === '/' ? '/' : menu_item.page_href.slice(1);
+		close_menu();
+		page_browser.close();
+		void goto(`${resolve_href('/new', site)}?from=${encodeURIComponent(from)}`);
 	}
 
 	function handle_menu_click(event) {
@@ -818,12 +827,23 @@ Updated: ${updated_at_label}`;
 			<button
 				bind:this={menu_item_refs[2]}
 				type="button"
+				class="flex min-h-10 w-full items-center rounded-[max(0px,calc(min(1rem,var(--button-border-radius))-0.25rem-1px))] border-0 bg-transparent px-3 py-2.5 text-start text-sm leading-5 font-normal transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) enabled:cursor-pointer enabled:hover:bg-(--muted) enabled:active:bg-(--foreground)/10 disabled:cursor-default disabled:text-(--muted-foreground) pointer-coarse:min-h-11"
+				onclick={duplicate_page}
+				onfocus={() => {
+					menu_selected_index = 2;
+				}}
+			>
+				Duplicate
+			</button>
+			<button
+				bind:this={menu_item_refs[3]}
+				type="button"
 				class="flex min-h-10 w-full items-center rounded-[max(0px,calc(min(1rem,var(--button-border-radius))-0.25rem-1px))] border-0 bg-transparent px-3 py-2.5 text-start text-sm leading-5 font-normal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) enabled:cursor-pointer enabled:hover:bg-(--muted) enabled:active:bg-(--foreground)/10 disabled:cursor-default disabled:text-(--muted-foreground) pointer-coarse:min-h-11 {menu_item.is_home_page
 					? ''
 					: 'menu-item-danger'} transition-colors"
 				onclick={open_confirm}
 				onfocus={() => {
-					menu_selected_index = 2;
+					menu_selected_index = 3;
 				}}
 				disabled={menu_item.is_home_page}
 			>

@@ -427,18 +427,34 @@
 		</button>
 	{/if}
 
-	{#if !app_commands.save_page.disabled}
+	{#if app.outdated}
+		<!-- Saving is blocked; the edits stay open to copy into the latest version. -->
+		<a
+			class="pointer-events-auto inline-flex min-h-9 w-9 min-w-9 shrink-0 cursor-pointer items-center justify-center rounded-[max(0px,calc(var(--button-border-radius)-0.25rem-1px))] border-0 bg-transparent p-0 text-sm leading-5 font-medium text-(--editing) no-underline transition-colors hover:bg-(--editing-muted) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) active:bg-(--editing)/15 sm:w-auto sm:px-3 sm:py-2"
+			href={page.url.href}
+			target="_blank"
+			rel="noopener"
+			use:tooltip={{ label: 'Open in a new tab' }}
+			aria-label="Someone else saved this page. Open the latest version in a new tab."
+		>
+			<svg class="size-6 sm:hidden" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+				<path d="M13.5 4.5H19.5V10.5M19.5 4.5L11 13" stroke="currentColor" stroke-linecap="round" />
+				<path d="M17.5 14V19.5H4.5V6.5H10" stroke="currentColor" stroke-linecap="round" />
+			</svg>
+			<span class="hidden sm:inline">Open latest</span>
+		</a>
+	{:else if !app_commands.save_page.disabled}
 		<button
 			class="pointer-events-auto inline-flex min-h-9 w-9 min-w-9 shrink-0 cursor-pointer items-center justify-center rounded-[max(0px,calc(var(--button-border-radius)-0.25rem-1px))] border-0 bg-transparent p-0 text-sm leading-5 font-medium text-(--editing) transition-colors hover:bg-(--editing-muted) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) active:bg-(--editing)/15 sm:w-auto sm:px-3 sm:py-2"
 			onclick={() => app_commands.save_page.execute()}
-			use:tooltip={{ label: 'Save changes', keys: ['⌘', 'S'] }}
-			aria-label="Save changes"
+			use:tooltip={{ label: app.is_new ? 'Create page' : 'Save changes', keys: ['⌘', 'S'] }}
+			aria-label={app.is_new ? 'Create page' : 'Save changes'}
 		>
 			<svg class="size-6 sm:hidden" viewBox="0 0 24 24" fill="none" aria-hidden="true">
 				<path d="M4 3.5H16.5L20 7V20.5H4V3.5Z" stroke="currentColor" />
 				<path d="M7.5 3.5V9.5H16.5V3.5M7.5 20.5V13.5H16.5V20.5" stroke="currentColor" />
 			</svg>
-			<span class="hidden sm:inline">Save</span>
+			<span class="hidden sm:inline">{app.is_new ? 'Create' : 'Save'}</span>
 		</button>
 	{/if}
 {/snippet}
@@ -448,6 +464,18 @@
 		class="toolbar-layout pointer-events-none fixed {tw_toolbar_position} z-50 flex min-w-0 items-center gap-3"
 		style:--keyboard-inset="{keyboard_inset}px"
 	>
+		{#if app.outdated}
+			<p
+				class="absolute right-0 bottom-full m-0 mb-2 flex max-w-[calc(100vw-2.5rem)] items-center gap-2 rounded-(--button-border-radius) bg-(--editing) px-4 py-2 text-sm leading-5 font-medium text-(--editing-foreground) sm:whitespace-nowrap"
+				role="alert"
+			>
+				<svg class="size-4 shrink-0" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+					<path d="M8 1.5L15 14H1L8 1.5Z" stroke="currentColor" stroke-linejoin="round" />
+					<path d="M8 6V9.5M8 11.5V12" stroke="currentColor" stroke-linecap="round" />
+				</svg>
+				Someone else saved this page. Open the latest and copy your changes over.
+			</p>
+		{/if}
 		{#if editable && can_select_parent}
 			<div class="mobile-selection-leading shrink-0 items-center">
 				{@render selection_leading_contents()}

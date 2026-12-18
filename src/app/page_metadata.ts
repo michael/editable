@@ -58,6 +58,9 @@ export type PreviewMediaNode = {
 
 export type PageMetadata = {
 	title: string;
+	/** The page's own title, and its top heading, which the title falls back to. */
+	explicit_title: string;
+	heading_title: string;
 	description: string | null;
 	preview_media_node: PreviewMediaNode | null;
 };
@@ -191,7 +194,13 @@ function collect_page_body_node_ids(page_doc: Document | null | undefined): stri
 
 export function extract_page_metadata(page_doc: Document | null | undefined): PageMetadata {
 	if (!page_doc?.document_id || !page_doc.nodes) {
-		return { title: '', description: null, preview_media_node: null };
+		return {
+			title: '',
+			explicit_title: '',
+			heading_title: '',
+			description: null,
+			preview_media_node: null
+		};
 	}
 
 	const page_root = page_doc.nodes[page_doc.document_id];
@@ -246,6 +255,8 @@ export function extract_page_metadata(page_doc: Document | null | undefined): Pa
 
 	return {
 		title,
+		explicit_title,
+		heading_title,
 		description:
 			explicit_description || shorten(derived_description, MAX_DESCRIPTION_LENGTH) || null,
 		preview_media_node
