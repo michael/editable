@@ -264,6 +264,9 @@
 		get outdated() {
 			return outdated;
 		},
+		get editing_elsewhere() {
+			return editing_elsewhere;
+		},
 		get auth_dialog_open() {
 			return auth_dialog_open;
 		},
@@ -964,17 +967,41 @@
 
 	// Editors check for saves made elsewhere, so they never start editing, or go on editing, an
 	// outdated page: while viewing they are offered the update, and Edit always loads it.
+	// Editing tabs also check in, so others editing the page learn of them early. A reload
+	// keeps the tab's id, so its first check clears what it said before. The id is stored only
+	// while the page unloads, so a duplicated tab gets its own.
+	const tab_key = 'ew-tab';
+	const tab =
+		(typeof sessionStorage !== 'undefined' && sessionStorage.getItem(tab_key)) ||
+		crypto.randomUUID();
+	$effect(() => {
+		sessionStorage.removeItem(tab_key);
+		const keep = () => sessionStorage.setItem(tab_key, tab);
+		const drop = () => sessionStorage.removeItem(tab_key);
+		addEventListener('pagehide', keep);
+		addEventListener('pageshow', drop);
+		return () => {
+			removeEventListener('pagehide', keep);
+			removeEventListener('pageshow', drop);
+		};
+	});
 	let versions_query = $derived(
-		is_editor && !is_new ? get_page_versions({ document_id: loaded_document_id, language }) : null
+		is_editor && !is_new
+			? get_page_versions({ document_id: loaded_document_id, language, tab, editing: editable })
+			: null
 	);
 
 	$effect(() => {
 		const query = versions_query;
 		if (!query) return;
-		// A failed check, offline or signed out, is simply tried again later.
+		const is_editing = editable;
+		// A failed check, offline or signed out, is simply tried again later. An editing tab
+		// checks in while hidden too: its unsaved edits are still there.
 		const check = () => {
-			if (document.visibilityState === 'visible') query.refresh().catch(() => {});
+			if (is_editing || document.visibilityState === 'visible') query.refresh().catch(() => {});
 		};
+		// A query kept from earlier would not tell the server this tab started or stopped editing.
+		if (untrack(() => query.current) !== undefined) check();
 		const timer = setInterval(check, 30_000);
 		document.addEventListener('visibilitychange', check);
 		return () => {
@@ -1018,6 +1045,11 @@
 						changed_documents(loaded_json, session.to_json()).some((id) =>
 							changed_elsewhere.includes(id)
 						))))
+	);
+
+	// Another tab is editing this page too, so only the first of the two saves will go through.
+	let editing_elsewhere = $derived(
+		editable && !outdated && !!versions_query?.current?.editing_elsewhere
 	);
 
 	/** Shows the page as saved now, leaving edit mode and dropping unsaved changes. */

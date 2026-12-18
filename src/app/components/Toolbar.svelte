@@ -459,22 +459,28 @@
 	{/if}
 {/snippet}
 
+{#snippet alert(message: string)}
+	<p
+		class="absolute right-0 bottom-full m-0 mb-2 flex max-w-[calc(100vw-2.5rem)] items-center gap-2 rounded-(--button-border-radius) bg-(--editing) px-4 py-2 text-sm leading-5 font-medium text-(--editing-foreground) sm:whitespace-nowrap"
+		role="alert"
+	>
+		<svg class="size-4 shrink-0" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+			<path d="M8 1.5L15 14H1L8 1.5Z" stroke="currentColor" stroke-linejoin="round" />
+			<path d="M8 6V9.5M8 11.5V12" stroke="currentColor" stroke-linecap="round" />
+		</svg>
+		{message}
+	</p>
+{/snippet}
+
 {#if editable || can_show_read_toolbar}
 	<div
 		class="toolbar-layout pointer-events-none fixed {tw_toolbar_position} z-50 flex min-w-0 items-center gap-3"
 		style:--keyboard-inset="{keyboard_inset}px"
 	>
 		{#if app.outdated}
-			<p
-				class="absolute right-0 bottom-full m-0 mb-2 flex max-w-[calc(100vw-2.5rem)] items-center gap-2 rounded-(--button-border-radius) bg-(--editing) px-4 py-2 text-sm leading-5 font-medium text-(--editing-foreground) sm:whitespace-nowrap"
-				role="alert"
-			>
-				<svg class="size-4 shrink-0" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-					<path d="M8 1.5L15 14H1L8 1.5Z" stroke="currentColor" stroke-linejoin="round" />
-					<path d="M8 6V9.5M8 11.5V12" stroke="currentColor" stroke-linecap="round" />
-				</svg>
-				Someone else saved this page. Open the latest and copy your changes over.
-			</p>
+			{@render alert('Someone else saved this page. Open the latest and copy your changes over.')}
+		{:else if app.editing_elsewhere}
+			{@render alert('Also being edited in another tab or by someone else. First save wins.')}
 		{/if}
 		{#if editable && can_select_parent}
 			<div class="mobile-selection-leading shrink-0 items-center">

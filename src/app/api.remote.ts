@@ -5,6 +5,7 @@ import { normalize_href, normalize_hrefs, parse_internal_page_href } from './doc
 import { language_path, is_reserved_language_slug } from './languages.js';
 import { getRequestEvent, query, command } from '$app/server';
 import { get_translation_revision, save_translated_document } from './server_translations.js';
+import { check_in_editing } from './server_editing.js';
 import { error } from '@sveltejs/kit';
 import * as v from 'valibot';
 import slugify from 'slugify';
@@ -244,11 +245,17 @@ export const save_page_translation = command(
 
 /**
  * What tells a saved page from the one an editor loaded: its documents'
- * versions, and in another language its translation's revision.
+ * versions, and in another language its translation's revision. A tab also
+ * says whether it is editing the page, and learns whether another one is.
  */
 export const get_page_versions = query(
-	v.object({ document_id: v.string(), language: v.string() }),
-	async ({ document_id, language }) => {
+	v.object({
+		document_id: v.string(),
+		language: v.string(),
+		tab: v.string(),
+		editing: v.boolean()
+	}),
+	async ({ document_id, language, tab, editing }) => {
 		require_editor(getRequestEvent().locals);
 		const versions = await get_document_versions(document_id);
 		return {
@@ -257,7 +264,12 @@ export const get_page_versions = query(
 			translation_revision:
 				versions && site.languages.slice(1).includes(language)
 					? await get_translation_revision(document_id, language)
-					: null
+					: null,
+			editing_elsewhere: check_in_editing(
+				`${site.origin}${site.base} ${document_id}`,
+				tab,
+				editing && !!versions
+			)
 		};
 	}
 );
