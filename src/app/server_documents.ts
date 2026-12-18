@@ -385,9 +385,9 @@ async function anchor_link_rewrites(
  * back into them, or a shared document on its own. Only new or changed
  * documents are written, so saving one page does not touch unchanged shared
  * documents. When expected_version is given, the save is rejected if the
- * stored documents moved on. expected_versions instead names the documents an
- * editor changed, with the versions it loaded: only those are written, and
- * the save is rejected only if one of them moved on. A new page gets its first slug from slug_base.
+ * stored documents moved on. An editor's save gives edit instead: the versions
+ * it loaded and the documents it changed. A document saved elsewhere since is
+ * left as saved there, and the save is rejected if the edit changed it too. A new page gets its first slug from slug_base.
  * Blocks of the page given new ids, its anchor_renames, keep their translations,
  * and links to them from other documents and from translations follow them.
  */
@@ -396,12 +396,12 @@ export async function persist_document(
 	nodes: Record<string, DocumentNode>,
 	{
 		expected_version,
-		expected_versions,
+		edit,
 		slug_base,
 		anchor_renames = []
 	}: {
 		expected_version?: string;
-		expected_versions?: Record<string, string | null>;
+		edit?: { loaded_versions: Record<string, string>; changed: string[] };
 		slug_base?: string;
 		anchor_renames?: AnchorRename[];
 	} = {}
@@ -435,11 +435,17 @@ export async function persist_document(
 		doc: extract_document(id, collect_node_ids(id, nodes, exclude_roots), nodes)
 	}));
 	const doc = documents[0].doc;
-	const in_save = (id: string) => !expected_versions || id in expected_versions;
 
 	const records = await Promise.all(
 		documents.map(({ document_id }) => backend.get_document(document_id))
 	);
+	// Saved elsewhere since the edit loaded it, which includes a page deleted meanwhile.
+	const moved = records.map(
+		(record, index) =>
+			!!edit &&
+			(record?.version ?? null) !== (edit.loaded_versions[documents[index].document_id] ?? null)
+	);
+	const in_save = (index: number) => !moved[index];
 	for (const [index, record] of records.entries())
 		if (record && record.type !== documents[index].type)
 			throw new InvalidDocumentError(
@@ -451,20 +457,18 @@ export async function persist_document(
 	)
 		throw new VersionConflictError();
 	if (
-		expected_versions &&
-		documents.some(
-			({ document_id }, index) =>
-				document_id in expected_versions &&
-				(records[index]?.version ?? null) !== expected_versions[document_id]
-		)
+		edit &&
+		(moved[0] ||
+			documents.some(
+				({ document_id }, index) => moved[index] && edit.changed.includes(document_id)
+			))
 	)
 		throw new VersionConflictError();
 
 	const changed = documents
 		.map((document, index) => ({ ...document, record: records[index] }))
 		.filter(
-			({ document_id, record, doc }) =>
-				in_save(document_id) && (!record || !has_same_nodes(record.data, doc))
+			({ record, doc }, index) => in_save(index) && (!record || !has_same_nodes(record.data, doc))
 		);
 	const [slugs, translations, first_slug] = await Promise.all([
 		slug_targets(),
@@ -483,7 +487,7 @@ export async function persist_document(
 		? await anchor_link_rewrites(
 				document_id,
 				renames,
-				documents.map((document) => document.document_id),
+				documents.filter((_, index) => in_save(index)).map((document) => document.document_id),
 				changed.map((document) => document.document_id)
 			)
 		: null;
@@ -508,9 +512,7 @@ export async function persist_document(
 			expect: {
 				documents: Object.fromEntries([
 					...documents.flatMap((document, index) =>
-						in_save(document.document_id)
-							? [[document.document_id, records[index]?.version ?? null]]
-							: []
+						in_save(index) ? [[document.document_id, records[index]?.version ?? null]] : []
 					),
 					...(anchor_links?.documents ?? []).map(({ document_id, version }) => [
 						document_id,

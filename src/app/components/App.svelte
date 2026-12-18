@@ -438,6 +438,7 @@
 
 	function enter_edit_mode() {
 		clear_mobile_overscroll_timeout();
+		save_conflict = false;
 		editable = true;
 		close_auth_dialog();
 	}
@@ -450,8 +451,12 @@
 
 	/** Edits the page as saved now, loading it first if it changed elsewhere. */
 	async function edit_latest() {
-		await versions_query?.refresh();
-		if (changed_elsewhere.length > 0) await refreshAll();
+		try {
+			await versions_query?.refresh();
+			if (changed_elsewhere.length > 0) await refreshAll();
+		} catch {
+			// Offline, editing starts from the page as loaded; saving still checks it.
+		}
 		enter_edit_mode();
 	}
 
@@ -527,10 +532,13 @@
 		}
 
 		/**
-		 * new_slug moves the page to that URL, and clear_title clears its own
+		 * new_slug moves the page to that URL, or null keeps the URL without asking
+		 * again, and clear_title clears its own
 		 * title, so its heading names it. Resolves to an error message for the URL, if any.
 		 */
-		async save(options: { new_slug?: string; clear_title?: boolean } = {}): Promise<string | null> {
+		async save(
+			options: { new_slug?: string | null; clear_title?: boolean } = {}
+		): Promise<string | null> {
 			const { new_slug, clear_title = false } = options;
 			if (save_progress_visible) return null;
 			// Keep this log so the saved document can be copied into default_site.js.
@@ -551,29 +559,35 @@
 				return null;
 			}
 
-			// A new page gets its URL confirmed, which also says that a new page is being created.
-			if (new_slug === undefined && is_new) {
-				const { extract_page_metadata } = await import('#app/page_metadata.js');
-				const title = extract_page_metadata(doc_json).title || 'Untitled page';
-				const suggested_slug = await suggest_page_slug({
-					document_id: loaded_document_id,
-					slug: title
-				});
-				url_change = { slug: null, suggested_slug, stale_title: null };
-				return null;
-			}
-
-			// A page rewritten to be about something else likely wants a new URL too.
-			if (new_slug === undefined && !translation_mode && !is_new && slug) {
-				const { suggest_slug } = await import('#app/title_change.js');
-				const suggestion = suggest_slug(doc, doc_json, slug);
-				const suggested_slug =
-					suggestion &&
-					(await suggest_page_slug({ document_id: loaded_document_id, slug: suggestion.slug }));
-				if (suggestion && suggested_slug !== slug) {
-					url_change = { slug, suggested_slug, stale_title: suggestion.stale_title };
+			try {
+				// A new page gets its URL confirmed, which also says that a new page is being created.
+				if (new_slug === undefined && is_new) {
+					const { extract_page_metadata } = await import('#app/page_metadata.js');
+					const title = extract_page_metadata(doc_json).title || 'Untitled page';
+					const suggested_slug = await suggest_page_slug({
+						document_id: loaded_document_id,
+						slug: title
+					});
+					url_change = { slug: null, suggested_slug, stale_title: null };
 					return null;
 				}
+
+				// A page rewritten to be about something else likely wants a new URL too.
+				if (new_slug === undefined && !translation_mode && !is_new && slug) {
+					const { suggest_slug } = await import('#app/title_change.js');
+					const suggestion = suggest_slug(doc, doc_json, slug);
+					const suggested_slug =
+						suggestion &&
+						(await suggest_page_slug({ document_id: loaded_document_id, slug: suggestion.slug }));
+					if (suggestion && suggested_slug !== slug) {
+						url_change = { slug, suggested_slug, stale_title: suggestion.stale_title };
+						return null;
+					}
+				}
+			} catch (err) {
+				console.error('Save failed:', err);
+				alert('Saving failed. Your changes have not been lost — please try again.');
+				return null;
 			}
 
 			const save_start = Date.now();
@@ -636,20 +650,20 @@
 					code?: string;
 					message?: string;
 					document_id?: string;
-					slug?: string;
+					slug?: string | null;
 					created?: boolean;
+					url_error?: string;
 				} = translation_mode
 					? await save_page_translation({ ...doc_json, language, translation_revision })
 					: await save_page({
 							...doc_json,
 							create: is_new,
 							language: languages.length ? languages[0] : undefined,
-							// Only what this edit changed is saved, and checked against what was loaded.
-							expected_versions: Object.fromEntries(
-								changed_documents(loaded_doc(), doc_json).map((id) => [id, versions?.[id] ?? null])
-							),
+							// Documents saved elsewhere meanwhile stay as saved there, unless this edit changed them.
+							loaded_versions: versions ?? {},
+							changed: changed_documents(loaded_json, doc_json),
 							anchor_renames,
-							slug: new_slug
+							slug: new_slug ?? undefined
 						});
 
 				if (mapping) {
@@ -677,7 +691,7 @@
 					return null;
 				}
 				// The new URL was refused, and nothing was saved.
-				if (new_slug !== undefined && result?.ok === false) {
+				if (typeof new_slug === 'string' && result?.ok === false) {
 					save_progress_visible = false;
 					return result.message ?? 'Failed to update Page URL.';
 				}
@@ -685,6 +699,8 @@
 				session.selection = null;
 				saved_doc = session.doc;
 				anchor_renames = [];
+				if (result.url_error)
+					alert(`Your changes are saved, but the URL stayed. ${result.url_error}`);
 
 				// When a new document has been created or moved, redirect to the new url
 				if ((result?.created || new_slug) && result.slug) {
@@ -718,7 +734,7 @@
 				save_progress_visible = false;
 				reloading_after_save = false;
 				// A translation saved against changed documents is refused as stale.
-				if (err?.status === 409) {
+				if (translation_mode && err?.status === 409) {
 					save_conflict = true;
 					return null;
 				}
@@ -740,8 +756,13 @@
 	// A new URL clears a page title the heading change left stale, so the heading names the page.
 	async function answer_url_change(new_slug: string) {
 		if (!url_change) return null;
-		const clear_title = !!url_change.stale_title && new_slug !== url_change.slug;
-		const error = await app_commands.save_page.save({ new_slug, clear_title });
+		// Keeping sends no URL, so a URL changed elsewhere meanwhile is not moved back.
+		const keep = new_slug === url_change.slug;
+		const clear_title = !!url_change.stale_title && !keep;
+		const error = await app_commands.save_page.save({
+			new_slug: keep ? null : new_slug,
+			clear_title
+		});
 		if (!error) url_change = null;
 		return error;
 	}
@@ -950,8 +971,9 @@
 	$effect(() => {
 		const query = versions_query;
 		if (!query) return;
+		// A failed check, offline or signed out, is simply tried again later.
 		const check = () => {
-			if (document.visibilityState === 'visible') void query.refresh();
+			if (document.visibilityState === 'visible') query.refresh().catch(() => {});
 		};
 		const timer = setInterval(check, 30_000);
 		document.addEventListener('visibilitychange', check);
@@ -961,13 +983,14 @@
 		};
 	});
 
-	/** The documents of this page saved elsewhere since it was loaded. */
 	// Until the page reloads after a save, a check would take that save for someone else's.
 	let reloading_after_save = $state(false);
 
+	/** The documents of this page saved elsewhere since it was loaded, or deleted. */
 	let changed_elsewhere = $derived.by(() => {
 		const current = versions_query?.current;
-		if (!current?.versions || reloading_after_save) return [];
+		if (!current || reloading_after_save) return [];
+		if (!current.versions) return [loaded_document_id];
 		if (translation_mode) {
 			return current.translation_revision !== translation_revision ? [loaded_document_id] : [];
 		}
@@ -977,9 +1000,10 @@
 	});
 
 	/** The page as loaded, as the session holds it, to tell what an edit changed. */
-	function loaded_doc() {
-		return create_session(JSON.parse(initial_doc_json), app).to_json();
-	}
+	let loaded_json = $derived.by(() => {
+		const doc_json = initial_doc_json;
+		return untrack(() => create_session(JSON.parse(doc_json), app).to_json());
+	});
 
 	// Set when a save is refused because the page changed since it was loaded.
 	let save_conflict = $state(false);
@@ -991,7 +1015,7 @@
 				(changed_elsewhere.length > 0 &&
 					(translation_mode ||
 						changed_elsewhere.includes(loaded_document_id) ||
-						changed_documents(loaded_doc(), session.to_json()).some((id) =>
+						changed_documents(loaded_json, session.to_json()).some((id) =>
 							changed_elsewhere.includes(id)
 						))))
 	);
@@ -1002,8 +1026,9 @@
 		session.selection = null;
 		editable = false;
 		await refreshAll();
-		// Reset explicitly in case the reloaded document serializes identically.
-		session = create_session(JSON.parse(initial_doc_json), app);
+		// Reset explicitly in case the reloaded document serializes identically; a deleted page
+		// reloads as an error page, with no document.
+		if (initial_doc_json) session = create_session(JSON.parse(initial_doc_json), app);
 	}
 
 	$effect(() => {

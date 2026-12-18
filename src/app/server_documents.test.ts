@@ -103,10 +103,12 @@ async function edited_page() {
 	return nodes;
 }
 
-it('saves only the documents an edit changed, leaving others saved meanwhile', async () => {
+const loaded = { [page_id]: 'v0', [banner_id]: 'v0', [nav_id]: 'v0', [footer_id]: 'v0' };
+
+it('saves what an edit changed, leaving documents saved meanwhile as they are', async () => {
 	const nodes = await edited_page();
 	change_nav_elsewhere();
-	await persist_document(page_id, nodes, { expected_versions: { [page_id]: 'v0' } });
+	await persist_document(page_id, nodes, { edit: { loaded_versions: loaded, changed: [page_id] } });
 	expect(version(page_id)).not.toBe('v0');
 	expect(version(nav_id)).toBe('elsewhere');
 	expect((await get_doc_from_db(nav_id)).nodes[nav_id].saved_elsewhere).toBe(true);
@@ -118,7 +120,35 @@ it('refuses a save when a document it changed was saved meanwhile', async () => 
 	const nodes = await edited_page();
 	change_nav_elsewhere();
 	await expect(
-		persist_document(page_id, nodes, { expected_versions: { [page_id]: 'v0', [nav_id]: 'v0' } })
+		persist_document(page_id, nodes, {
+			edit: { loaded_versions: loaded, changed: [page_id, nav_id] }
+		})
 	).rejects.toThrow(VersionConflictError);
 	expect(version(page_id)).toBe('v0');
+});
+
+it('refuses a save when the page itself was saved meanwhile', async () => {
+	const nodes = await edited_page();
+	sqlite.prepare("UPDATE documents SET version = 'elsewhere' WHERE document_id = ?").run(page_id);
+	await expect(
+		persist_document(page_id, nodes, { edit: { loaded_versions: loaded, changed: [] } })
+	).rejects.toThrow(VersionConflictError);
+});
+
+it('refuses a save when the page was deleted meanwhile', async () => {
+	const nodes = await edited_page();
+	sqlite.prepare('DELETE FROM documents WHERE document_id = ?').run(page_id);
+	await expect(
+		persist_document(page_id, nodes, { edit: { loaded_versions: loaded, changed: [page_id] } })
+	).rejects.toThrow(VersionConflictError);
+	expect(sqlite.prepare('SELECT 1 FROM documents WHERE document_id = ?').get(page_id)).toBe(
+		undefined
+	);
+});
+
+it('still saves a change the editor left out of its list, when nobody else saved there', async () => {
+	const nodes = await edited_page();
+	nodes[footer_id] = { ...nodes[footer_id], missed: true };
+	await persist_document(page_id, nodes, { edit: { loaded_versions: loaded, changed: [page_id] } });
+	expect((await get_doc_from_db(footer_id)).nodes[footer_id].missed).toBe(true);
 });

@@ -65,8 +65,9 @@ const save_page_input_schema = v.object({
 	nodes: v.record(v.string(), v.any()),
 	create: v.optional(v.boolean()),
 	language: v.optional(v.string()),
-	// The documents the editor changed, with the versions it loaded: only those are saved.
-	expected_versions: v.optional(v.record(v.string(), v.nullable(v.string()))),
+	// The versions of the page's documents the editor loaded, and those it changed.
+	loaded_versions: v.record(v.string(), v.string()),
+	changed: v.array(v.string()),
 	// Blocks given new ids since the last save, whose links and translations follow them.
 	anchor_renames: v.optional(v.array(v.object({ from: v.string(), to: v.string() }))),
 	// A new URL for an existing page, checked before anything is saved.
@@ -249,10 +250,12 @@ export const get_page_versions = query(
 	v.object({ document_id: v.string(), language: v.string() }),
 	async ({ document_id, language }) => {
 		require_editor(getRequestEvent().locals);
+		const versions = await get_document_versions(document_id);
 		return {
-			versions: await get_document_versions(document_id),
+			// Null once the page is deleted.
+			versions,
 			translation_revision:
-				site.languages.length > 1 && language !== site.languages[0]
+				versions && site.languages.slice(1).includes(language)
 					? await get_translation_revision(document_id, language)
 					: null
 		};
@@ -290,10 +293,7 @@ export const save_page = command(save_page_input_schema, async (combined_doc) =>
 	let version: string;
 	try {
 		({ version } = await persist_document(combined_doc.document_id, nodes, {
-			// A new page is always written, whatever else changed.
-			expected_versions: create
-				? { ...combined_doc.expected_versions, [combined_doc.document_id]: null }
-				: combined_doc.expected_versions,
+			edit: { loaded_versions: combined_doc.loaded_versions, changed: combined_doc.changed },
 			slug_base: combined_doc.create
 				? (created_slug?.ok && created_slug.slug) ||
 					extract_page_metadata({ document_id: combined_doc.document_id, nodes }).title ||
@@ -308,13 +308,12 @@ export const save_page = command(save_page_input_schema, async (combined_doc) =>
 		}
 		throw err;
 	}
-	if (moved_slug?.ok) {
-		const result = await set_page_slug(combined_doc.document_id, moved_slug);
-		if (!result.ok) return result;
-	}
+	// The content is saved either way; a URL that could not follow is reported with it.
+	const moved = moved_slug?.ok ? await set_page_slug(combined_doc.document_id, moved_slug) : null;
 
 	return {
 		ok: true as const,
+		url_error: moved?.ok === false ? moved.message : undefined,
 		version,
 		document_id: combined_doc.document_id,
 		slug: (await is_home_page_document_id(combined_doc.document_id))

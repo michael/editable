@@ -57,7 +57,7 @@ import { default_site } from './server_site.js';
 import { update_page_slug, delete_page, save_page, get_page_browser_data } from './api.remote.js';
 import { get_sitemap_entries } from './page_browser_data.js';
 import { warn_about_language_slug_collisions } from './server_language_slugs.js';
-import { document_refs_of, slug_targets } from './server_documents.js';
+import { document_refs_of, get_document_versions, slug_targets } from './server_documents.js';
 import { apply_migrations } from './migrations.js';
 import * as markdown_registry from './markdown/registry.js';
 
@@ -273,7 +273,9 @@ it.each([
 		sqlite
 			.prepare('INSERT INTO document_slugs VALUES (?, ?, ?, ?)')
 			.run('de-2', 'other-page', 1, 'now');
-		expect(await save_page({ ...page, create: true })).toMatchObject({
+		expect(
+			await save_page({ ...page, create: true, loaded_versions: {}, changed: [page.document_id] })
+		).toMatchObject({
 			ok: true,
 			slug: expected
 		});
@@ -464,6 +466,8 @@ it('leads links on other pages and translations to a block renamed in a save', a
 		await save_page({
 			document_id: page.document_id,
 			nodes,
+			loaded_versions: (await get_document_versions(page.document_id))!,
+			changed: [page.document_id, 'nav_1'],
 			anchor_renames: [
 				{ from: block_id, to: 'welcome' },
 				{ from: nav_link_id, to: 'menu' }
@@ -478,4 +482,79 @@ it('leads links on other pages and translations to a block renamed in a save', a
 	expect(stored!.data.nodes.to_nav_link.href).toBe(`/about#${nav_link_id}`);
 	const [translation] = await backend.list_translations({ document_ids: [page.document_id] });
 	expect(JSON.parse(translation.value).welcome.caption.content).toBe('Hallo');
+});
+
+/** The default page at /about with its shared documents, as an editor would send it. */
+async function about_page() {
+	const insert_doc = sqlite.prepare(
+		'INSERT INTO documents (document_id, type, data) VALUES (?, ?, ?)'
+	);
+	for (const doc of [default_banner_document, default_nav_document, default_footer_document])
+		insert_doc.run(doc.document_id, doc.nodes[doc.document_id].type, JSON.stringify(doc));
+	const page = fill_document_defaults(
+		structuredClone(default_page_document) as Document,
+		document_schema
+	);
+	insert_doc.run(page.document_id, 'page', JSON.stringify(page));
+	sqlite
+		.prepare('INSERT INTO document_slugs VALUES (?, ?, ?, ?)')
+		.run('about', page.document_id, 1, 'now');
+	return {
+		document_id: page.document_id,
+		nodes: {
+			...page.nodes,
+			...default_banner_document.nodes,
+			...default_nav_document.nodes,
+			...default_footer_document.nodes
+		},
+		loaded_versions: (await get_document_versions(page.document_id))!,
+		changed: [page.document_id]
+	};
+}
+
+it('moves a page to the URL chosen in a save, keeping the old one as a redirect', async () => {
+	const input = await about_page();
+	expect(await save_page({ ...input, slug: 'About Us' })).toMatchObject({
+		ok: true,
+		slug: 'about-us'
+	});
+	expect(await backend.resolve_slug('about')).toMatchObject({
+		document_id: input.document_id,
+		is_active: false,
+		active_slug: 'about-us'
+	});
+});
+
+it('refuses a URL in use by another page before saving anything', async () => {
+	const input = await about_page();
+	sqlite
+		.prepare('INSERT INTO document_slugs VALUES (?, ?, ?, ?)')
+		.run('taken', 'other-page', 1, 'now');
+	const before = await get_document_versions(input.document_id);
+	expect(await save_page({ ...input, slug: 'taken' })).toMatchObject({
+		ok: false,
+		code: 'page_url_used_by_other_page'
+	});
+	expect(await get_document_versions(input.document_id)).toEqual(before);
+	expect(await backend.get_active_slug(input.document_id)).toBe('about');
+});
+
+it('refuses a taken URL for a new page instead of picking another', async () => {
+	const input = await about_page();
+	const page = structuredClone(default_page_document) as Document;
+	const root = page.nodes[page.document_id];
+	delete page.nodes[page.document_id];
+	page.document_id = 'new-page';
+	page.nodes['new-page'] = { ...root, id: 'new-page' };
+	expect(
+		await save_page({
+			document_id: 'new-page',
+			nodes: { ...input.nodes, ...page.nodes },
+			create: true,
+			loaded_versions: input.loaded_versions,
+			changed: ['new-page'],
+			slug: 'about'
+		})
+	).toMatchObject({ ok: false, code: 'page_url_taken' });
+	expect(await backend.get_document('new-page')).toBeNull();
 });
