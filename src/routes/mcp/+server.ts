@@ -4,8 +4,10 @@ import { document_schema } from '#app/document_schema.js';
 import { build_page_browser_data } from '#app/page_browser_data.js';
 import {
 	create_mcp_page,
+	delete_mcp_page,
 	edf_rules,
 	read_mcp_document,
+	set_mcp_page_url,
 	write_mcp_document
 } from '#app/server_mcp_documents.js';
 import { prepare_image_upload } from '#app/server_mcp_images.js';
@@ -100,6 +102,37 @@ const tools = [
 		annotations: { readOnlyHint: false, destructiveHint: false },
 		handler: async ({ edf, slug }) => {
 			return create_mcp_page({ edf, slug });
+		}
+	}),
+	define_tool({
+		name: 'set_page_url',
+		description:
+			'Change a page’s URL, as the editor’s Page URL dialog does. The old URL keeps working as a redirect, and links to the page across the site and its translations follow to the new one. slug is normalized; empty, reserved, and taken slugs are refused, and the home page’s URL cannot change. Returns page_href and the page’s new version for write_document, since rewritten links can change the page itself.',
+		input: v.strictObject({
+			document: v.pipe(
+				v.string(),
+				v.description('A page path such as /about, a full URL, or a page id.')
+			),
+			slug: v.pipe(v.string(), v.description('The new URL slug, such as about-us.'))
+		}),
+		annotations: { readOnlyHint: false, destructiveHint: false },
+		handler: async ({ document, slug }) => {
+			return set_mcp_page_url({ document, slug });
+		}
+	}),
+	define_tool({
+		name: 'delete_page',
+		description:
+			'Permanently delete a page with its translations and URLs; this cannot be undone, so confirm with the user first. The home page and the shared banner, nav, and footer cannot be deleted. Returns linked_from: the ids of documents whose links still lead to the deleted page, to fix with write_document.',
+		input: v.strictObject({
+			document: v.pipe(
+				v.string(),
+				v.description('A page path such as /about, a full URL, or a page id.')
+			)
+		}),
+		annotations: { readOnlyHint: false, destructiveHint: true },
+		handler: async ({ document }) => {
+			return delete_mcp_page({ document });
 		}
 	}),
 	define_tool({

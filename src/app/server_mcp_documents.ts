@@ -17,6 +17,7 @@ import nanoid from './nanoid.js';
 import { extract_page_metadata } from './page_metadata.js';
 import { stable_json } from './translations.js';
 import { assert_uploaded_images } from './server_mcp_images.js';
+import { check_page_slug, delete_page_document, set_page_slug } from './server_pages.js';
 import {
 	type DocumentData,
 	combine_page_document,
@@ -348,4 +349,35 @@ export async function create_mcp_page(input: { edf: string; slug?: string }) {
 		}
 	);
 	return write_result(document_id, doc, version, null);
+}
+
+/** A page the agent referred to, or why it cannot be used. */
+async function resolve_page(reference: string) {
+	const { document_id } = await resolve_document(reference);
+	const stored = document_id && (await get_optional_doc_from_db(document_id));
+	if (!document_id || !stored) throw new Error(`Document not found: ${reference}.`);
+	if (stored.nodes[document_id]?.type !== 'page')
+		throw new Error('Only pages have a URL; the banner, navigation, and footer are shared.');
+	return document_id;
+}
+
+/** Move a page to a new URL, as the editor's Page URL dialog does. */
+export async function set_mcp_page_url(input: { document: string; slug: string }) {
+	const document_id = await resolve_page(input.document);
+	const checked = await check_page_slug(document_id, input.slug);
+	if (checked.ok === false) throw new Error(checked.message);
+	const moved = await set_page_slug(document_id, checked);
+	if (moved.ok === false) throw new Error(moved.message);
+	return {
+		ok: true,
+		document_id,
+		page_href: await page_href_for(document_id, null),
+		version: await get_document_version(document_id)
+	};
+}
+
+/** Delete a page, as the editor does, and name the documents that still link to it. */
+export async function delete_mcp_page(input: { document: string }) {
+	const document_id = await resolve_page(input.document);
+	return { ok: true, ...(await unwrap_http_error(() => delete_page_document(document_id))) };
 }

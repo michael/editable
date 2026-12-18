@@ -1363,6 +1363,8 @@ pnpm content pages
 pnpm content read / home.xml          # prints the version write needs
 pnpm content write home.xml --version <version>
 pnpm content create about.xml --slug about
+pnpm content url /about about-us        # the old URL redirects
+pnpm content delete /about-us
 pnpm content image house.webp house-w*.webp --alt "The house in spring"
 ```
 
@@ -1375,6 +1377,8 @@ pnpm content image house.webp house-w*.webp --alt "The house in spring"
 - `read_document` returns a document as EDF together with the `version` that `write_document` requires. It takes a page path such as `/about`, a full URL, a language-prefixed path, or a document id such as `nav_1`.
 - `write_document` writes the complete document as EDF with the version it was read at. Nodes left out are deleted, and new elements get ids.
 - `create_page` creates a page from EDF. It gets the shared banner, navigation, and footer, and its URL comes from `slug` or the title.
+- `set_page_url` changes a page's URL as the Page URL dialog does: the old URL redirects, and links to the page across the site follow.
+- `delete_page` deletes a page and lists the documents that still link to it. It can't be undone, so clients usually ask you first.
 - `prepare_image_upload` returns a 30-minute upload token and the steps for adding images over HTTP.
 
 Every write is checked before anything is stored: the document must be valid against the schema and the single-owner rule, and its version must still be current. A write fails when the document changed in between, for example because you saved it in the editor. The reverse is handled too: saving in the editor after an agent changed the page asks which version to keep.
