@@ -127,16 +127,16 @@ export function is_reserved_route_slug(slug: string) {
 }
 
 /**
- * A new page's first active slug, derived from base (a requested slug or the
- * page title) and suffixed when it is taken or reserved.
+ * The slug made from base (a requested slug or a page title), suffixed when
+ * it is reserved or leads to another page.
  */
-async function new_page_slug(document_id: string, base: string): Promise<SlugRecord> {
+export async function free_slug(document_id: string, base: string): Promise<string> {
 	const base_slug = slugify(base, { lower: true, strict: true, trim: true }) || document_id;
 
 	let slug = base_slug;
 	let suffix = 2;
 	while (
-		(await backend.resolve_slug(slug)) ||
+		((await backend.resolve_slug(slug))?.document_id ?? document_id) !== document_id ||
 		is_reserved_route_slug(slug) ||
 		is_reserved_markdown_slug(slug) ||
 		is_reserved_language_slug(slug, site.languages)
@@ -144,6 +144,12 @@ async function new_page_slug(document_id: string, base: string): Promise<SlugRec
 		slug = `${base_slug}-${suffix}`;
 		suffix += 1;
 	}
+	return slug;
+}
+
+/** A new page's first active slug. */
+async function new_page_slug(document_id: string, base: string): Promise<SlugRecord> {
+	const slug = await free_slug(document_id, base);
 	return { slug, document_id, is_active: true, created_at: new Date().toISOString() };
 }
 

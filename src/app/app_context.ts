@@ -18,6 +18,8 @@ export type AppContext = {
 	readonly document_title: string | null;
 	readonly slug: string | null;
 	readonly is_new: boolean;
+	/** The title of the page an unsaved copy was made from, if it has one. */
+	readonly copy_of?: string | null;
 	auth_dialog_open: boolean;
 	edit_for_fun: () => void;
 	handle_auth_success: () => Promise<void>;

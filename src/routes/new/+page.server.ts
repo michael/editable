@@ -2,6 +2,7 @@ import { error, redirect } from '@sveltejs/kit';
 import { site } from '#app/server_site.js';
 import { resolve_href, resolve_hrefs } from '#app/document_links.js';
 import { get_doc_from_db, get_shared_documents, resolve_page } from '#app/server_documents.js';
+import { extract_page_metadata } from '#app/page_metadata.js';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
@@ -22,6 +23,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 
 	return {
 		shared_documents,
-		source_document
+		source_document,
+		// The copy starts with its original's title, so its tab can say it is a copy.
+		copy_of: source_document ? extract_page_metadata(source_document).title || null : null
 	};
 };

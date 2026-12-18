@@ -431,14 +431,14 @@
 		<button
 			class="pointer-events-auto inline-flex min-h-9 w-9 min-w-9 shrink-0 cursor-pointer items-center justify-center rounded-[max(0px,calc(var(--button-border-radius)-0.25rem-1px))] border-0 bg-transparent p-0 text-sm leading-5 font-medium text-(--editing) transition-colors hover:bg-(--editing-muted) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) active:bg-(--editing)/15 sm:w-auto sm:px-3 sm:py-2"
 			onclick={() => app_commands.save_page.execute()}
-			use:tooltip={{ label: 'Save changes', keys: ['⌘', 'S'] }}
-			aria-label="Save changes"
+			use:tooltip={{ label: app.is_new ? 'Create page' : 'Save changes', keys: ['⌘', 'S'] }}
+			aria-label={app.is_new ? 'Create page' : 'Save changes'}
 		>
 			<svg class="size-6 sm:hidden" viewBox="0 0 24 24" fill="none" aria-hidden="true">
 				<path d="M4 3.5H16.5L20 7V20.5H4V3.5Z" stroke="currentColor" />
 				<path d="M7.5 3.5V9.5H16.5V3.5M7.5 20.5V13.5H16.5V20.5" stroke="currentColor" />
 			</svg>
-			<span class="hidden sm:inline">Save</span>
+			<span class="hidden sm:inline">{app.is_new ? 'Create' : 'Save'}</span>
 		</button>
 	{/if}
 {/snippet}

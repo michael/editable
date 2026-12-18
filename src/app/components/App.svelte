@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { log_out, save_page, save_page_translation } from '#app/api.remote.js';
+	import { log_out, save_page, save_page_translation, suggest_page_slug } from '#app/api.remote.js';
 	import { setContext, untrack, type Snippet } from 'svelte';
 	import { dev } from '$app/env';
 	import { DEMO_MODE } from '$app/env/public';
@@ -41,6 +41,7 @@
 		can_edit = true,
 		origin = null,
 		document_title = null,
+		copy_of = null,
 		languages = [],
 		language = '',
 		translation_revision = '',
@@ -58,6 +59,8 @@
 		can_edit?: boolean;
 		origin?: string | null;
 		document_title?: string | null;
+		/** The title of the page a new page copies, for /new?from=. */
+		copy_of?: string | null;
 		languages?: string[];
 		language?: string;
 		translation_revision?: string;
@@ -241,6 +244,9 @@
 		},
 		get document_title() {
 			return document_title;
+		},
+		get copy_of() {
+			return copy_of;
 		},
 		get slug() {
 			return slug;
@@ -493,9 +499,20 @@
 			return can_edit && editable && !save_progress_visible;
 		}
 
-		/** force overwrites the server version after a version conflict. */
-		async execute(force = false) {
-			if (save_progress_visible) return;
+		async execute() {
+			await this.save();
+		}
+
+		/**
+		 * force overwrites the server version after a version conflict; new_slug
+		 * moves the page to that URL, and clear_title clears its own title, so its
+		 * heading names it. Resolves to an error message for the URL, if any.
+		 */
+		async save(
+			options: { force?: boolean; new_slug?: string; clear_title?: boolean } = {}
+		): Promise<string | null> {
+			const { force = false, new_slug, clear_title = false } = options;
+			if (save_progress_visible) return null;
 			// Keep this log so the saved document can be copied into default_site.js.
 			const doc_json = session.to_json();
 			if (dev) console.log('Saved', doc_json);
@@ -511,7 +528,32 @@
 				session.selection = null;
 				saved_doc = session.doc;
 				this.context.editable = false;
-				return;
+				return null;
+			}
+
+			// A new page gets its URL confirmed, which also says that a new page is being created.
+			if (new_slug === undefined && is_new) {
+				const { extract_page_metadata } = await import('#app/page_metadata.js');
+				const title = extract_page_metadata(doc_json).title || 'Untitled page';
+				const suggested_slug = await suggest_page_slug({
+					document_id: loaded_document_id,
+					slug: title
+				});
+				url_change = { slug: null, suggested_slug, stale_title: null };
+				return null;
+			}
+
+			// A page rewritten to be about something else likely wants a new URL too.
+			if (!force && new_slug === undefined && !translation_mode && !is_new && slug) {
+				const { suggest_slug } = await import('#app/title_change.js');
+				const suggestion = suggest_slug(doc, doc_json, slug);
+				const suggested_slug =
+					suggestion &&
+					(await suggest_page_slug({ document_id: loaded_document_id, slug: suggestion.slug }));
+				if (suggestion && suggested_slug !== slug) {
+					url_change = { slug, suggested_slug, stale_title: suggestion.stale_title };
+					return null;
+				}
 			}
 
 			const save_start = Date.now();
@@ -564,10 +606,15 @@
 				if (mapping) {
 					replace_blob_urls(doc_json.nodes, mapping);
 				}
+				// The page reloads from the server after a URL change, so only the saved copy needs it.
+				if (clear_title) {
+					doc_json.nodes[doc_json.document_id].title = { content: '', marks: [], annotations: [] };
+				}
 
 				const result: {
 					ok: boolean;
 					code?: string;
+					message?: string;
 					document_id?: string;
 					slug?: string;
 					created?: boolean;
@@ -579,7 +626,8 @@
 							language: languages.length ? languages[0] : undefined,
 							expected_version: version || undefined,
 							force,
-							anchor_renames
+							anchor_renames,
+							slug: new_slug
 						});
 
 				if (mapping) {
@@ -605,22 +653,27 @@
 				if (result?.code === 'version_conflict') {
 					save_progress_visible = false;
 					save_conflict_open = true;
-					return;
+					return null;
+				}
+				// The new URL was refused, and nothing was saved.
+				if (new_slug !== undefined && result?.ok === false) {
+					save_progress_visible = false;
+					return result.message ?? 'Failed to update Page URL.';
 				}
 
 				session.selection = null;
 				saved_doc = session.doc;
 				anchor_renames = [];
 
-				// When a new document has been created, return and redirect to the new url
-				if (result?.created && result.document_id && result.slug) {
+				// When a new document has been created or moved, redirect to the new url
+				if ((result?.created || new_slug) && result.slug) {
 					this.context.editable = false;
 					save_progress_visible = false;
 					await goto(resolve_href(`/${result.slug}`, site), {
 						replace: true,
 						refreshAll: true
 					});
-					return;
+					return null;
 				}
 
 				this.context.editable = false;
@@ -642,7 +695,24 @@
 				const message = err?.body?.message ?? (err instanceof Error ? err.message : 'Save failed.');
 				alert(`${message} Your changes have not been lost — please try again.`);
 			}
+			return null;
 		}
+	}
+
+	// A title change waiting for the editor to say whether the URL follows it.
+	let url_change = $state<{
+		slug: string | null;
+		suggested_slug: string;
+		stale_title: string | null;
+	} | null>(null);
+
+	// A new URL clears a page title the heading change left stale, so the heading names the page.
+	async function answer_url_change(new_slug: string) {
+		if (!url_change) return null;
+		const clear_title = !!url_change.stale_title && new_slug !== url_change.slug;
+		const error = await app_commands.save_page.save({ new_slug, clear_title });
+		if (!error) url_change = null;
+		return error;
 	}
 
 	let save_conflict_open = $state(false);
@@ -658,7 +728,7 @@
 
 	function overwrite_after_conflict() {
 		save_conflict_open = false;
-		void app_commands.save_page.execute(true);
+		void app_commands.save_page.save({ force: true });
 	}
 
 	class LogoutCommand extends Command {
@@ -890,6 +960,15 @@
 		done={save_progress_done}
 		progress={save_progress_percent}
 	/>
+	{#if url_change}
+		<!-- Loaded only when a save asks for a URL. -->
+		{@const UrlChangeDialog = (await import('./UrlChangeDialog.svelte')).default}
+		<UrlChangeDialog
+			change={url_change}
+			onanswer={answer_url_change}
+			onclose={() => (url_change = null)}
+		/>
+	{/if}
 	<SaveConflictDialog
 		open={save_conflict_open}
 		onreload={reload_after_conflict}

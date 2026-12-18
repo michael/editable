@@ -93,18 +93,17 @@
 			}}
 		>
 			<h3 class="m-0 text-base font-medium">Edit URL</h3>
-			<div class="flex flex-wrap items-center gap-2">
-				<span class="text-sm wrap-anywhere text-(--muted-foreground)"
-					>{app.origin || 'example.com'}{site.base}/</span
-				>
-				<input
+			<label class="flex items-baseline text-base">
+				<span class="font-mono wrap-anywhere text-(--muted-foreground)"
+					>{(app.origin || 'example.com').replace(/^https?:\/\//, '')}{site.base}/</span
+				><input
 					type="text"
 					bind:value={page_url_value}
-					class="page-url-input min-h-9 min-w-0 flex-1 rounded-[min(0.75rem,var(--button-border-radius))] border border-(--stroke) bg-(--background) px-3 py-1 text-base leading-6 text-(--foreground) outline-none focus:border-(--editing) focus:ring-0"
+					class="min-w-0 flex-1 border-0 border-b border-(--stroke) bg-transparent p-0 font-mono text-base text-(--foreground) outline-none focus:border-(--editing) focus:ring-0"
 					aria-label="Page URL"
 					placeholder="your-page-url"
 				/>
-			</div>
+			</label>
 			{#if page_url_error}
 				<p class="m-0 text-sm text-[color-mix(in_oklch,red_65%,var(--foreground))]" role="alert">
 					{page_url_error}
