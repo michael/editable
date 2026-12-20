@@ -8,6 +8,8 @@ import { fill_node_defaults, type Document, type DocumentNode } from 'svedit';
 import { serialize_edf } from '#lib/edf.js';
 import { document_schema } from '#app/document_schema.js';
 import { backend } from '#app/services.js';
+import { collect_asset_ids } from '#lib/asset_references.js';
+import { collect_node_ids_in_order } from '#lib/document_graph.js';
 
 /** A node without the properties a new node of its type gets anyway. */
 function without_defaults(node: DocumentNode): DocumentNode {
@@ -44,6 +46,27 @@ function to_edf({ document_id, nodes }: Document, root_id: string, targets: Set<
 	return serialize_edf({ document_id: root_id, nodes: slim }, document_schema, {
 		ids: [root_id, ...targets]
 	});
+}
+
+/**
+ * A page as the file src/app/page_templates/<name>.edf: its own content, with its root id
+ * renamed to `name` and without the shared banner, nav, and footer, which new pages get anyway.
+ */
+export async function export_page_template(document_id: string, name: string) {
+	const record = await backend.get_document(document_id);
+	const page = record?.data.nodes[document_id];
+	if (page?.type !== 'page') throw new Error('Only pages can be templates.');
+	const root = { ...page };
+	for (const type of ['banner', 'nav', 'footer']) delete root[type];
+	const all = { ...record!.data.nodes, [document_id]: root };
+	const nodes: Document['nodes'] = {};
+	for (const id of collect_node_ids_in_order(document_id, all, document_schema))
+		nodes[id] = all[id];
+	if (collect_asset_ids([{ nodes }]).size)
+		throw new Error(
+			'Templates cannot use uploaded images or videos: a new site would not have them. Remove them and export again.'
+		);
+	return to_edf({ document_id, nodes }, name, new Set());
 }
 
 /** Every file of the default site by name, such as `nav.edf` and `about.edf`. */

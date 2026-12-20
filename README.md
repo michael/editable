@@ -148,6 +148,24 @@ pnpm content export-default
 
 The export leaves out ids and values equal to their defaults, so `git diff` shows only what you changed. Uploaded images and videos are not included, so the default content can't use them yet.
 
+### Page templates
+
+Give editors pages to start from, such as an event or a blog post, by adding EDF files to `src/app/page_templates`. New page then opens a dialog that offers a blank page and each template, labeled with its page title, and agents read the templates over MCP to create those kinds of pages. A new page copies the template's blocks with their example content.
+
+Design a template in the editor like any page, then write it to a file named for the template:
+
+```sh
+pnpm content export-template /my-event event
+```
+
+To change an existing template, create a page from its file, edit it, and export it again:
+
+```sh
+pnpm content create src/app/page_templates/event.edf --slug my-event
+```
+
+Like the default content, templates can't use uploaded images or videos: leave their image fields empty.
+
 ## Primitives
 
 Make Svelte components editable by composing a small set of primitives.
@@ -1374,6 +1392,7 @@ pnpm content image house.webp house-w*.webp --alt "The house in spring"
 
 - `get_schema` returns the EDF rules and every node type with its properties, allowed child types, and defaults.
 - `list_pages` returns the page hierarchy shown in the page browser.
+- `list_templates` returns the site's page templates as EDF, so agents create a new event or blog post the way the template lays it out.
 - `read_document` returns a document as EDF together with the `version` that `write_document` requires. It takes a page path such as `/about`, a full URL, a language-prefixed path, or a document id such as `nav_1`.
 - `write_document` writes the complete document as EDF with the version it was read at. Nodes left out are deleted, and new elements get ids.
 - `create_page` creates a page from EDF. It gets the shared banner, navigation, and footer, and its URL comes from `slug` or the title.

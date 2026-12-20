@@ -1,0 +1,62 @@
+<page id="blog">
+	<title>Blog</title>
+	<description>An overview of posts, newest first, each with an image and a short introduction. Link each one to its own post.</description>
+	<image>
+		<image/>
+	</image>
+	<body>
+		<section>
+			<prose>
+				<body>
+					<eyebrow layout="muted">BLOG</eyebrow>
+					<heading_1_xl>Notes and news</heading_1_xl>
+					<paragraph_xl layout="muted">What we are working on, what we learned, and what comes next.</paragraph_xl>
+				</body>
+			</prose>
+			<descriptive_gallery>
+				<items>
+					<descriptive_gallery_item>
+						<media>
+							<image/>
+						</media>
+						<title>Title of the newest post</title>
+						<description>The first sentence or two of the post.</description>
+					</descriptive_gallery_item>
+					<descriptive_gallery_item>
+						<media>
+							<image/>
+						</media>
+						<title>Title of the post before</title>
+						<description>The first sentence or two of the post.</description>
+					</descriptive_gallery_item>
+					<descriptive_gallery_item>
+						<media>
+							<image/>
+						</media>
+						<title>Title of an earlier post</title>
+						<description>The first sentence or two of the post.</description>
+					</descriptive_gallery_item>
+				</items>
+			</descriptive_gallery>
+		</section>
+		<section colorset="colorset-2">
+			<prose>
+				<body>
+					<heading_2>Older posts</heading_2>
+				</body>
+			</prose>
+			<listing>
+				<items>
+					<listing_item>
+						<title>Title of an older post</title>
+						<meta>3 October 2026</meta>
+					</listing_item>
+					<listing_item>
+						<title>Title of an even older post</title>
+						<meta>12 September 2026</meta>
+					</listing_item>
+				</items>
+			</listing>
+		</section>
+	</body>
+</page>

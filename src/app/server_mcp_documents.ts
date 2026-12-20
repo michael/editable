@@ -352,7 +352,7 @@ export async function create_mcp_page(input: { edf: string; slug?: string }) {
 }
 
 /** A page the agent referred to, or why it cannot be used. */
-async function resolve_page(reference: string) {
+export async function resolve_page(reference: string) {
 	const { document_id } = await resolve_document(reference);
 	const stored = document_id && (await get_optional_doc_from_db(document_id));
 	if (!document_id || !stored) throw new Error(`Document not found: ${reference}.`);

@@ -21,6 +21,8 @@ const usage = `Usage: pnpm content <command>
   image <file.svg> --width <w> --height <h> [--alt <text>]
   export-default                         write the site to src/app/default_site, the
                                          content every new site starts with
+  export-template <page> <name>          write a page to src/app/page_templates/<name>.edf,
+                                         a template new pages can start from
 
 <document> is a page path such as / or /about, or a document id such as nav_1.
 read and write take --language <code> for a translation.
@@ -51,7 +53,8 @@ const commands = {
 	url,
 	delete: delete_page,
 	image,
-	'export-default': export_default
+	'export-default': export_default,
+	'export-template': export_template
 };
 if (options.help || !Object.hasOwn(commands, command)) {
 	console.error(usage);
@@ -185,6 +188,16 @@ async function export_default() {
 		if (name.endsWith('.edf') && !files.has(name)) await rm(join(dir, name));
 	for (const [name, edf] of files) await writeFile(join(dir, name), edf);
 	console.log(`Wrote ${[...files.keys()].join(', ')} to ${dir}.`);
+}
+
+async function export_template(page, name) {
+	if (!page || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(name ?? ''))
+		throw new Error('export-template takes a page path or id and a name such as blog-post.');
+	const { resolve_page } = await load('/src/app/server_mcp_documents.ts');
+	const { export_page_template } = await load('/src/app/default_site_export.ts');
+	const file = join('src/app/page_templates', `${name}.edf`);
+	await writeFile(file, await export_page_template(await resolve_page(page), name));
+	console.log(`Wrote ${file}.`);
 }
 
 function sha256(bytes) {

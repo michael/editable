@@ -2,6 +2,7 @@ import * as v from 'valibot';
 import { toJsonSchema } from '@valibot/to-json-schema';
 import { document_schema } from '#app/document_schema.js';
 import { build_page_browser_data } from '#app/page_browser_data.js';
+import { page_templates } from '#app/page_templates.js';
 import {
 	create_mcp_page,
 	delete_mcp_page,
@@ -63,6 +64,16 @@ const tools = [
 		annotations: { readOnlyHint: true },
 		handler: async () => {
 			return build_page_browser_data('/');
+		}
+	}),
+	define_tool({
+		name: 'list_templates',
+		description:
+			'List the page templates the site’s designer prepared, such as an event or a blog post: each with its name, title, and EDF. To create that kind of page, follow its template in create_page: keep its blocks, layouts, and order, and replace the example text. Empty when the site has none.',
+		input: v.strictObject({}),
+		annotations: { readOnlyHint: true },
+		handler: async () => {
+			return { templates: page_templates };
 		}
 	}),
 	define_tool({

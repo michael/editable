@@ -1,0 +1,44 @@
+<page id="event">
+	<title>Event</title>
+	<description>A single event with its date, place, and how to register.</description>
+	<image>
+		<image/>
+	</image>
+	<body>
+		<section>
+			<prose>
+				<body>
+					<eyebrow layout="muted">EVENT · 14 MARCH 2027, 7 PM</eyebrow>
+					<heading_1_xl>Name of the event</heading_1_xl>
+					<paragraph_xl layout="muted">One or two sentences on what happens and who it is for.</paragraph_xl>
+				</body>
+			</prose>
+			<figure>
+				<media>
+					<image/>
+				</media>
+			</figure>
+			<prose>
+				<body>
+					<heading_2>When and where</heading_2>
+					<list>
+						<list_items>
+							<list_item><strong>Date:</strong> Sunday, 14 March 2027, doors open at 6:30 pm</list_item>
+							<list_item><strong>Place:</strong> Name of the venue, street and city</list_item>
+							<list_item><strong>Tickets:</strong> Free admission, please register</list_item>
+						</list_items>
+					</list>
+					<heading_2>About the event</heading_2>
+					<paragraph>Describe the programme, the people taking part, and what visitors take home.</paragraph>
+					<button_group>
+						<buttons>
+							<button href="/">
+								<label>Register</label>
+							</button>
+						</buttons>
+					</button_group>
+				</body>
+			</prose>
+		</section>
+	</body>
+</page>

@@ -99,6 +99,7 @@
 	let browser_data_version = $state(0);
 
 	let auth_dialog_open = $state(false);
+	let new_page_dialog_open = $state(false);
 	let mobile_overscroll_triggered = $state(false);
 	let mobile_overscroll_timeout_id = $state(null);
 	let mobile_touch_active = $state(false);
@@ -822,7 +823,9 @@
 		}
 
 		execute() {
-			return goto(resolve_href('/new', site));
+			// With templates to start from, a dialog offers them next to a blank page.
+			if (page.data.page_templates?.length) new_page_dialog_open = true;
+			else return goto(resolve_href('/new', site));
 		}
 	}
 
@@ -1125,6 +1128,14 @@
 			change={url_change}
 			onanswer={answer_url_change}
 			onclose={() => (url_change = null)}
+		/>
+	{/if}
+	{#if new_page_dialog_open}
+		<!-- Loaded only when New page offers templates. -->
+		{@const NewPageDialog = (await import('./NewPageDialog.svelte')).default}
+		<NewPageDialog
+			templates={page.data.page_templates}
+			onclose={() => (new_page_dialog_open = false)}
 		/>
 	{/if}
 	{#if !editable && changed_elsewhere.length > 0}

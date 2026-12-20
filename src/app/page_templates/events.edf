@@ -1,0 +1,61 @@
+<page id="events">
+	<title>Events</title>
+	<description>An overview of upcoming and past events. Link each one to its own event page.</description>
+	<image>
+		<image/>
+	</image>
+	<body>
+		<section>
+			<prose>
+				<body>
+					<eyebrow layout="muted">EVENTS</eyebrow>
+					<heading_1_xl>What’s on</heading_1_xl>
+					<paragraph_xl layout="muted">Talks, workshops, and evenings together. Everyone is welcome.</paragraph_xl>
+				</body>
+			</prose>
+			<prose>
+				<body>
+					<heading_2>Upcoming</heading_2>
+				</body>
+			</prose>
+			<descriptive_listing>
+				<items>
+					<descriptive_listing_item>
+						<title>Name of the next event</title>
+						<description>One sentence on what happens and who it is for.</description>
+						<meta>14 March 2027</meta>
+					</descriptive_listing_item>
+					<descriptive_listing_item>
+						<title>Name of the event after that</title>
+						<description>One sentence on what happens and who it is for.</description>
+						<meta>2 April 2027</meta>
+					</descriptive_listing_item>
+					<descriptive_listing_item>
+						<title>Name of a later event</title>
+						<description>One sentence on what happens and who it is for.</description>
+						<meta>21 May 2027</meta>
+					</descriptive_listing_item>
+				</items>
+			</descriptive_listing>
+		</section>
+		<section colorset="colorset-2">
+			<prose>
+				<body>
+					<heading_2>Past events</heading_2>
+				</body>
+			</prose>
+			<listing>
+				<items>
+					<listing_item>
+						<title>Name of a past event</title>
+						<meta>12 December 2026</meta>
+					</listing_item>
+					<listing_item>
+						<title>Name of an earlier event</title>
+						<meta>7 November 2026</meta>
+					</listing_item>
+				</items>
+			</listing>
+		</section>
+	</body>
+</page>

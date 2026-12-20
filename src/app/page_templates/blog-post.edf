@@ -1,0 +1,30 @@
+<page id="blog-post">
+	<title>Blog post</title>
+	<description>A single post with an introduction, an image, and room for the full text.</description>
+	<image>
+		<image/>
+	</image>
+	<body>
+		<section>
+			<prose>
+				<body>
+					<eyebrow layout="muted">BLOG · 21 DECEMBER 2026</eyebrow>
+					<heading_1_xl>Title of the post</heading_1_xl>
+					<paragraph_xl layout="muted">A short introduction that makes readers want to read on.</paragraph_xl>
+				</body>
+			</prose>
+			<figure>
+				<media>
+					<image/>
+				</media>
+			</figure>
+			<prose>
+				<body>
+					<paragraph>Start with the main point, then fill in the details.</paragraph>
+					<heading_2>A heading for the next part</heading_2>
+					<paragraph>Break longer posts into parts, each with its own heading.</paragraph>
+				</body>
+			</prose>
+		</section>
+	</body>
+</page>

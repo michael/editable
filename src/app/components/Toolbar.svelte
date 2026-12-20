@@ -604,6 +604,13 @@
 									<a
 										class="{tw_toolbar_btn} {tw_toolbar_btn_hover}"
 										href={resolve_href('/new', site)}
+										onclick={(event) => {
+											// With templates, the command opens a dialog to choose one.
+											if (page.data.page_templates?.length) {
+												event.preventDefault();
+												app_commands.new_page.execute();
+											}
+										}}
 										use:tooltip={{ label: 'New page', keys: ['⌃', '⇧', 'N'] }}
 										aria-keyshortcuts="Control+Shift+N"
 										aria-label="New page"
