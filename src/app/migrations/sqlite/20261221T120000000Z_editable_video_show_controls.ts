@@ -1,10 +1,10 @@
 import type { Migration, MigrationContext } from '#lib/server/migrations.js';
 
-// Videos can play with sound. Existing ones keep looping silently.
+// Videos can show controls and play with sound. Existing ones keep looping silently.
 export default {
 	up({ update }: MigrationContext) {
 		update('video', (node) => {
-			node.play_with_sound = false;
+			node.show_controls = false;
 		});
 	}
 } satisfies Migration;

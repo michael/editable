@@ -28,6 +28,7 @@
 
 	let video_el = $state<HTMLVideoElement | null>(null);
 	let is_fullscreen = $state(false);
+	let has_started = $state(false);
 
 	function loop_silently(v: HTMLVideoElement) {
 		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return v.pause();
@@ -47,10 +48,20 @@
 		return () => observer.disconnect();
 	}
 
-	// Editing takes the controls away, so nothing may keep playing with sound.
+	// Editing hides the controls, so go back to the poster and the play button.
 	$effect(() => {
-		if (editable && node.play_with_sound) video_el?.pause();
+		if (editable && node.show_controls) video_el?.load();
 	});
+
+	function play(e: MouseEvent) {
+		// Don't follow an enclosing link.
+		e.preventDefault();
+		if (!video_el) return;
+		// The play button disappears, so hand its focus to the controls.
+		video_el.controls = true;
+		video_el.focus();
+		video_el.play().catch(() => {});
+	}
 
 	function enter_fullscreen(e: MouseEvent) {
 		const v = video_el;
@@ -74,7 +85,7 @@
 	// Listen for fullscreen exit events and restore inline state.
 	$effect(() => {
 		const v = video_el;
-		if (!v || node.play_with_sound) return;
+		if (!v || node.show_controls) return;
 
 		function resume_inline() {
 			if (!v) return;
@@ -134,15 +145,36 @@
 		width={node.width}
 		height={node.height}
 		style={video_style}
-		controls={node.play_with_sound && !editable}
-		muted={!node.play_with_sound}
-		loop={!node.play_with_sound}
+		controls={node.show_controls && has_started && !editable}
+		muted={!node.show_controls}
+		loop={!node.show_controls}
 		playsinline
-		disablepictureinpicture={!node.play_with_sound}
+		disablepictureinpicture={!node.show_controls}
 		preload="metadata"
-		onclick={node.play_with_sound ? undefined : enter_fullscreen}
-		{@attach !node.play_with_sound && loop_in_view}
+		onclick={node.show_controls ? undefined : enter_fullscreen}
+		onplay={() => (has_started = true)}
+		onemptied={() => (has_started = false)}
+		{@attach !node.show_controls && loop_in_view}
 		class="block size-full [a[href]_&]:cursor-[inherit]"
-		class:cursor-zoom-in={!editable && !is_fullscreen && !node.play_with_sound}
+		class:cursor-zoom-in={!editable && !is_fullscreen && !node.show_controls}
 	></video>
+	{#if node.show_controls && !has_started}
+		<!-- Inert while editing, so clicks select the video beneath. -->
+		<button
+			type="button"
+			contenteditable="false"
+			inert={editable}
+			aria-label="Play video"
+			onclick={play}
+			class="group absolute inset-0 flex cursor-pointer items-center justify-center focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--editing)"
+		>
+			<span
+				class="inline-flex size-14 items-center justify-center rounded-(--button-border-radius) border border-(--stroke) bg-(--muted) text-(--foreground) shadow-sm transition-colors group-hover:bg-[color-mix(in_srgb,var(--muted),var(--foreground)_5%)] group-active:bg-[color-mix(in_srgb,var(--muted),var(--foreground)_10%)]"
+			>
+				<svg class="size-6" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+					<path d="M8 5.5v13l10.5-6.5z" />
+				</svg>
+			</span>
+		</button>
+	{/if}
 {/if}

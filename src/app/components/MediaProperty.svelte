@@ -26,7 +26,7 @@
 <CustomProperty class="h-full {css_class}" {path}>
 	<div
 		contenteditable="false"
-		class="h-full overflow-hidden"
+		class="relative h-full overflow-hidden"
 		class:ew-bg-checkerboard={show_checkerboard}
 	>
 		<Media {node} editable={svedit.editable} />

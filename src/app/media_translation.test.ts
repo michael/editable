@@ -94,7 +94,7 @@ describe('translated media', () => {
 			nodes: { [video.id]: video }
 		});
 		const media_id = doc.nodes[owner.id].media;
-		expect(doc.nodes[media_id].play_with_sound).toBe(false);
+		expect(doc.nodes[media_id].show_controls).toBe(false);
 		expect(() => validate_node(doc.nodes[media_id], document_schema)).not.toThrow();
 	});
 
