@@ -597,9 +597,9 @@ Static raster images (JPEG, PNG, …) become WebP, capped at 4096px wide, with s
 
 ### Videos
 
-Videos are optimized automatically. WebM stays WebM; other formats are converted to MP4 with H.264 video and AAC audio as needed. Every video gets a WebP poster.
-
 Videos loop silently while they are in view, like an animated image, which suits short decorative clips. For a video people watch and listen to, such as a tutorial, select it and turn on **Show video controls** in the popover above it. It then waits behind a play button, and plays in place with sound and the browser's controls. Leave such a video unlinked, so clicks reach its controls.
+
+Videos are optimized automatically. WebM stays WebM; other formats are converted to MP4 with H.264 video and AAC audio as needed. Every video gets a WebP poster.
 
 - **Preserve useful originals.** Compatible MP4/WebM files are kept when bitrate estimates suggest they are already efficient, or a conversion saves no more than 25%. This is a heuristic, not a visual quality assessment. Efficient H.264 tracks in other containers can be repackaged without re-encoding the video.
 - **Prefer quality at a reasonable size.** Re-encoded video uses up to 1440 pixels on the short side (2560×1440 landscape or 1440×2560 portrait), without upscaling, and at most 30 fps. Brief sample encodes help choose settings for longer clips. Quality and output size depend on the footage and browser encoders.
