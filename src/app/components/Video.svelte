@@ -29,36 +29,27 @@
 	let video_el = $state<HTMLVideoElement | null>(null);
 	let is_fullscreen = $state(false);
 
-	// Autoplay handling — try multiple strategies since the element may be
-	// mounted late (after hydration) and readiness events may have already fired.
+	function loop_silently(v: HTMLVideoElement) {
+		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return v.pause();
+		v.muted = true;
+		v.play().catch(() => {});
+	}
+
+	// Silent loops load and play only while in view.
+	function loop_in_view(v: HTMLVideoElement) {
+		// A new source stops playback, so start over.
+		if (!display_src) return;
+		const observer = new IntersectionObserver((entries) => {
+			if (entries.at(-1)?.isIntersecting) loop_silently(v);
+			else v.pause();
+		});
+		observer.observe(v);
+		return () => observer.disconnect();
+	}
+
+	// Editing takes the controls away, so nothing may keep playing with sound.
 	$effect(() => {
-		const v = video_el;
-		if (!v || !display_src) return;
-
-		let cancelled = false;
-
-		function try_play() {
-			if (cancelled || !v) return;
-			v.muted = true;
-			const p = v.play();
-			if (p) p.catch(() => {});
-		}
-
-		if (v.readyState >= 2) {
-			try_play();
-		} else {
-			v.addEventListener('canplay', try_play, { once: true });
-			v.addEventListener('loadeddata', try_play, { once: true });
-		}
-
-		const timer = setTimeout(try_play, 100);
-
-		return () => {
-			cancelled = true;
-			clearTimeout(timer);
-			v.removeEventListener('canplay', try_play);
-			v.removeEventListener('loadeddata', try_play);
-		};
+		if (editable && node.play_with_sound) video_el?.pause();
 	});
 
 	function enter_fullscreen(e: MouseEvent) {
@@ -83,23 +74,18 @@
 	// Listen for fullscreen exit events and restore inline state.
 	$effect(() => {
 		const v = video_el;
-		if (!v) return;
+		if (!v || node.play_with_sound) return;
 
 		function resume_inline() {
 			if (!v) return;
 			is_fullscreen = false;
 			v.controls = false;
-			v.muted = true;
-			const p = v.play();
-			if (p) p.catch(() => {});
+			loop_silently(v);
 
 			// iOS pauses the video again ~200-400ms after the initial play succeeds,
 			// so retry once after 500ms
 			setTimeout(() => {
-				if (!v || !v.paused) return;
-				v.muted = true;
-				const p2 = v.play();
-				if (p2) p2.catch(() => {});
+				if (v?.paused) loop_silently(v);
 			}, 500);
 		}
 
@@ -109,7 +95,7 @@
 			const fs = document.fullscreenElement || (document as any).webkitFullscreenElement;
 			if (fs === v) {
 				is_fullscreen = true;
-			} else if (!fs) {
+			} else if (!fs && is_fullscreen) {
 				resume_inline();
 			}
 		}
@@ -148,14 +134,15 @@
 		width={node.width}
 		height={node.height}
 		style={video_style}
-		autoplay
-		muted
-		loop
+		controls={node.play_with_sound && !editable}
+		muted={!node.play_with_sound}
+		loop={!node.play_with_sound}
 		playsinline
-		disablepictureinpicture
-		preload="auto"
-		onclick={enter_fullscreen}
+		disablepictureinpicture={!node.play_with_sound}
+		preload="metadata"
+		onclick={node.play_with_sound ? undefined : enter_fullscreen}
+		{@attach !node.play_with_sound && loop_in_view}
 		class="block size-full [a[href]_&]:cursor-[inherit]"
-		class:cursor-zoom-in={!editable && !is_fullscreen}
+		class:cursor-zoom-in={!editable && !is_fullscreen && !node.play_with_sound}
 	></video>
 {/if}

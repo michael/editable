@@ -11,13 +11,17 @@
 	let edit_media_command = $derived(svedit.session.commands?.edit_image);
 	let target_node = $derived(svedit.session.get(path));
 	let alt_input_value = $state('');
+	let play_with_sound = $state(false);
 	let alt_input_ref = $state<HTMLTextAreaElement>();
 	let dialog_ref = $state<HTMLDialogElement>();
 
 	function save() {
 		if (target_node?.type === 'image' || target_node?.type === 'video') {
 			const tr = svedit.session.tr;
-			update_media(tr, path, { alt: alt_input_value });
+			update_media(tr, path, {
+				alt: alt_input_value,
+				...(target_node.type === 'video' && { play_with_sound })
+			});
 			svedit.session.apply(tr);
 		}
 		close();
@@ -51,6 +55,7 @@
 	$effect(() => {
 		if (edit_media_command?.show_prompt && dialog_ref) {
 			alt_input_value = target_node?.alt || '';
+			play_with_sound = target_node?.play_with_sound ?? false;
 			if (!dialog_ref.open) {
 				dialog_ref.showModal();
 			}
@@ -86,10 +91,20 @@
 				class="edit-media-textarea block w-72 max-w-full min-w-0 resize-none rounded-[max(0px,calc(min(1rem,var(--button-border-radius))-0.25rem-1px))] border border-(--stroke) bg-(--background) px-3 py-2 text-base leading-6 text-(--foreground) outline-none focus:border-(--editing) focus:ring-0"
 				onkeydown={handle_keydown}></textarea>
 		</div>
-		<div class="flex items-center justify-end">
+		<div class="flex items-center gap-2 pl-3">
+			{#if target_node?.type === 'video'}
+				<label class="flex min-h-9 cursor-pointer items-center gap-2">
+					<input
+						type="checkbox"
+						bind:checked={play_with_sound}
+						class="size-4 shrink-0 cursor-pointer rounded-[min(0.25rem,var(--button-border-radius))] border-(--stroke)! bg-(--muted)! text-(--editing) ring-0 checked:border-transparent! checked:bg-(--editing)! focus:ring-0 focus:ring-offset-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing)"
+					/>
+					<span class="text-sm text-(--foreground)">Play with sound</span>
+				</label>
+			{/if}
 			<button
 				type="button"
-				class="inline-flex min-h-9 shrink-0 items-center justify-center rounded-[max(0px,calc(min(1rem,var(--button-border-radius))-0.25rem-1px))] border-0 bg-transparent px-3 py-2 text-sm leading-5 font-medium text-(--editing) transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) enabled:cursor-pointer enabled:hover:bg-(--editing-muted) enabled:active:bg-(--editing)/15 disabled:cursor-default disabled:opacity-40"
+				class="ml-auto inline-flex min-h-9 shrink-0 items-center justify-center rounded-[max(0px,calc(min(1rem,var(--button-border-radius))-0.25rem-1px))] border-0 bg-transparent px-3 py-2 text-sm leading-5 font-medium text-(--editing) transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) enabled:cursor-pointer enabled:hover:bg-(--editing-muted) enabled:active:bg-(--editing)/15 disabled:cursor-default disabled:opacity-40"
 				onclick={save}
 			>
 				Update

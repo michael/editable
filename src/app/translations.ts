@@ -1,5 +1,6 @@
 import { is_media_property } from './media.js';
 import nanoid from './nanoid.js';
+import { fill_node_defaults } from 'svedit';
 import { document_schema } from './document_schema.js';
 import { get_attached_ranges } from '#lib/document_graph.js';
 import type { Attachment, Document, DocumentNode, NodeSchema, Text } from 'svedit';
@@ -174,7 +175,8 @@ export function prepare_translation(
 	const replacements: Record<string, DocumentNode> = { [node_id]: owner };
 	for (const [id, node] of Object.entries(nodes)) {
 		const next_id = remapped.get(id)!;
-		replacements[next_id] = { ...node, id: next_id };
+		// Migrations leave translations alone, so stored ones can lack newer properties.
+		replacements[next_id] = fill_node_defaults({ ...node, id: next_id }, document_schema);
 	}
 	return { nodes: replacements, removed_ids: Object.keys(original.nodes) };
 }
