@@ -5,6 +5,7 @@
 	import { deserialize_path, serialize_path } from 'svedit';
 	import { get_page_browser } from '#app/page_browser_context.svelte.js';
 	import MediaControls from './MediaControls.svelte';
+	import VideoControls from './VideoControls.svelte';
 	import SizableViewboxControls from './SizableViewboxControls.svelte';
 	import EditLink from './EditLink.svelte';
 	import EditMedia from './EditMedia.svelte';
@@ -216,6 +217,10 @@
 
 	{#if link_preview && !svedit.session.commands?.edit_link?.show_prompt && !is_dragging}
 		<LinkPreview node={link_preview.node} path={link_preview.path} />
+	{/if}
+
+	{#if is_media_selected && selected_property.type === 'video' && selected_property.src && !is_dragging}
+		<VideoControls path={svedit.session.selection.path} />
 	{/if}
 
 	{#if code_block && !is_dragging}

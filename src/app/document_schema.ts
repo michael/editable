@@ -524,7 +524,9 @@ export const document_schema = define_document_schema({
 			focal_point_x: { type: 'number', default: MEDIA_DEFAULTS.focal_point_x },
 			focal_point_y: { type: 'number', default: MEDIA_DEFAULTS.focal_point_y },
 			scale: { type: 'number', default: MEDIA_DEFAULTS.scale },
-			object_fit: { type: 'string', default: MEDIA_DEFAULTS.object_fit }
+			object_fit: { type: 'string', default: MEDIA_DEFAULTS.object_fit },
+			// Plays when asked to, with sound and the browser's controls, instead of looping silently
+			show_controls: { type: 'boolean', default: false }
 		}
 	},
 	figure: {

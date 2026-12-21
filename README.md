@@ -467,6 +467,7 @@ image, video {
 	focal_point_y: number
 	scale: number            // display scale inside the frame, 1 = fit
 	object_fit: string       // CSS object-fit, default 'contain'
+	show_controls: boolean   // video only, default false: loops silently
 }
 
 figure { layout: wide | narrow-left | narrow-center | narrow-right | flush | full-bleed,
@@ -595,6 +596,8 @@ They appear immediately from a local preview while processing runs in the browse
 Static raster images (JPEG, PNG, …) become WebP, capped at 4096px wide, with smaller responsive variants. Images are never upscaled. SVGs and animated GIFs are stored unchanged.
 
 ### Videos
+
+Videos loop silently while they are in view, like an animated image, which suits short decorative clips. For a video people watch and listen to, such as a tutorial, select it and turn on **Show video controls** in the popover above it. It then waits behind a play button, and plays in place with sound and the browser's controls. Leave such a video unlinked, so clicks reach its controls.
 
 Videos are optimized automatically. WebM stays WebM; other formats are converted to MP4 with H.264 video and AAC audio as needed. Every video gets a WebP poster.
 

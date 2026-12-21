@@ -53,6 +53,7 @@ export type PreviewMediaNode = {
 	focal_point_x: number;
 	focal_point_y: number;
 	object_fit: string;
+	show_controls?: boolean;
 	mime_type: string | undefined;
 };
 
@@ -229,7 +230,8 @@ export function extract_page_metadata(page_doc: Document | null | undefined): Pa
 		) {
 			first_image_node = node as unknown as PreviewMediaNode;
 		} else if (!first_video_node && node.type === 'video') {
-			first_video_node = node as unknown as PreviewMediaNode;
+			// Previews always loop silently.
+			first_video_node = { ...node, show_controls: false } as unknown as PreviewMediaNode;
 		}
 
 		const level = HEADING_LEVELS[node.type];

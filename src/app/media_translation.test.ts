@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Session, type Document } from 'svedit';
+import { Session, validate_node, type Document } from 'svedit';
 import {
 	default_banner_document,
 	default_footer_document,
@@ -83,6 +83,19 @@ describe('translated media', () => {
 		expect(normalized_payload(property_payload(doc, page_id, 'image'))).toBe(
 			normalized_payload(payload)
 		);
+	});
+
+	it('fills properties a video was translated without, as migrations leave translations alone', () => {
+		const { doc } = media_document();
+		const owner = Object.values(doc.nodes).find((node) => node.type === 'supporting_media')!;
+		const video = { id: 'translated', type: 'video', ...MEDIA_DEFAULTS, src: 'movie.mp4' };
+		replace_translation(doc, owner.id, 'media', {
+			node_id: video.id,
+			nodes: { [video.id]: video }
+		});
+		const media_id = doc.nodes[owner.id].media;
+		expect(doc.nodes[media_id].show_controls).toBe(false);
+		expect(() => validate_node(doc.nodes[media_id], document_schema)).not.toThrow();
 	});
 
 	it('rejects an incompatible media type and unrelated included nodes', () => {
