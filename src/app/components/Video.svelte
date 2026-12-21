@@ -41,6 +41,8 @@
 		// A new source stops playback, so start over.
 		if (!display_src) return;
 		const observer = new IntersectionObserver((entries) => {
+			// The page beneath can move while in fullscreen, such as when a phone rotates.
+			if (is_fullscreen) return;
 			if (entries.at(-1)?.isIntersecting) loop_silently(v);
 			else v.pause();
 		});
@@ -72,6 +74,8 @@
 		// Enable controls and unmute for fullscreen experience
 		v.controls = true;
 		v.muted = false;
+		// Reduced motion keeps the video paused until now.
+		v.play().catch(() => {});
 
 		if (v.requestFullscreen) {
 			v.requestFullscreen();
@@ -145,8 +149,8 @@
 		width={node.width}
 		height={node.height}
 		style={video_style}
-		controls={node.show_controls && has_started && !editable}
-		muted={!node.show_controls}
+		controls={!editable && (node.show_controls ? has_started : is_fullscreen)}
+		muted={!node.show_controls && !is_fullscreen}
 		loop={!node.show_controls}
 		playsinline
 		disablepictureinpicture={!node.show_controls}
