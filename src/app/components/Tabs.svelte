@@ -1,7 +1,6 @@
 <script lang="ts">
-	import { tick } from 'svelte';
-	import { afterNavigate, replaceState } from '$app/navigation';
-	import { page } from '$app/state';
+	import { onMount, tick } from 'svelte';
+	import { afterNavigate } from '$app/navigation';
 	import type { Nodes } from '#app/document_schema.js';
 	import { get_svedit_context } from '#app/svedit_context.js';
 	import { set_tabs } from '#app/tabs_context.js';
@@ -87,20 +86,15 @@
 		return node.items.nodes[Math.min(offset, node.items.nodes.length - 1)];
 	}
 
-	function open(id: string) {
-		opened_id = id;
-		replaceState(`#${id}`, page.state);
-	}
-
 	set_tabs({
 		get active_id() {
 			return active_id;
 		},
-		open,
+		open: (id) => (opened_id = id),
 		step(by) {
 			const ids = node.items.nodes;
 			const id = ids[(ids.indexOf(active_id) + by + ids.length) % ids.length];
-			open(id);
+			opened_id = id;
 			document.getElementById(id)?.querySelector<HTMLElement>('[role="tab"]')?.focus();
 		}
 	});
@@ -118,6 +112,8 @@
 		await tick();
 		target.scrollIntoView({ behavior: 'instant' });
 	}
+	// On load too, as afterNavigate fires too early there when a block, such as code, loads lazily.
+	onMount(() => void open_hash_target());
 	afterNavigate(open_hash_target);
 </script>
 

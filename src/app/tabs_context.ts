@@ -4,7 +4,7 @@ import { createContext } from 'svelte';
 export type TabsContext = {
 	/** The id of the tab whose body shows. */
 	readonly active_id: string | undefined;
-	/** Shows a tab, and puts it in the address bar, so the page's link leads to it. */
+	/** Shows a tab. */
 	open: (id: string) => void;
 	/** Opens and focuses the next (1) or previous (-1) tab. */
 	step: (by: number) => void;
