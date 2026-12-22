@@ -4,7 +4,7 @@
 	import type { Nodes } from '#app/document_schema.js';
 	import { get_svedit_context } from '#app/svedit_context.js';
 	import { set_tabs } from '#app/tabs_context.js';
-	import { Node, NodeArrayProperty, paths_equal } from 'svedit';
+	import { Node, NodeArrayProperty, paths_equal, serialize_path } from 'svedit';
 	import type { DocumentPath, NodeArrayAttachmentContext } from 'svedit';
 
 	const svedit = get_svedit_context();
@@ -165,4 +165,13 @@
 			</div>
 		{/if}
 	{/each}
+	<!-- Greys out everything around the tabs being edited. The mid grey shows on light and dark
+	backgrounds alike. A shadow takes no clicks. -->
+	{#if is_selection_inside}
+		<div
+			contenteditable="false"
+			class="pointer-events-none absolute inset-[anchor(inside)] z-20 text-neutral-500/35 shadow-[0_0_0_100000px_currentcolor] transition-opacity duration-200 starting:opacity-0"
+			style="position-anchor: --{serialize_path(path)};"
+		></div>
+	{/if}
 </Node>
