@@ -6,7 +6,8 @@ import type { Document } from 'svedit';
 // Shared helpers for deriving page and site metadata from documents.
 //
 // Derivation rules (explicit values always win):
-// - title: page.title → first heading of the highest level → first paragraph-like text
+// - title: page.title → first heading of the highest level, those outside tabs before those
+//   inside → first paragraph-like text
 // - description: page.description → first paragraph-like text that didn't supply the title,
 //   shortened at a word to about the length search results show
 // - preview media: page.image (when saved) → first image large enough to share → first video
@@ -213,6 +214,7 @@ export function extract_page_metadata(page_doc: Document | null | undefined): Pa
 
 	let heading_title = '';
 	let heading_level = Infinity;
+	let is_in_tabs = false;
 	let first_image_node: PreviewMediaNode | null = null;
 	let first_video_node: PreviewMediaNode | null = null;
 
@@ -222,6 +224,9 @@ export function extract_page_metadata(page_doc: Document | null | undefined): Pa
 	for (const node_id of collect_page_body_node_ids(page_doc)) {
 		const node = page_doc.nodes[node_id];
 		if (!node) continue;
+
+		// Tabs only sit directly in the page body, so the next block there ends them.
+		if (page_root?.body?.nodes.includes(node_id)) is_in_tabs = node.type === 'tabs';
 
 		if (
 			!first_image_node &&
@@ -234,7 +239,8 @@ export function extract_page_metadata(page_doc: Document | null | undefined): Pa
 			first_video_node = { ...node, show_controls: false } as unknown as PreviewMediaNode;
 		}
 
-		const level = HEADING_LEVELS[node.type];
+		// Any heading outside tabs outranks those inside, which a closed tab may hide.
+		const level = HEADING_LEVELS[node.type] + (is_in_tabs ? 10 : 0);
 		const heading_text = level < heading_level ? extract_plain_text(node.content) : '';
 		if (heading_text) {
 			heading_title = heading_text;

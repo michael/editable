@@ -82,6 +82,8 @@ function blocks(id: string, ctx: Context): string[] {
 		if (property.type === 'text') {
 			let text = inline(value, ctx);
 			if (!text) continue;
+			// A label looks like the content after it otherwise.
+			if (node.type === 'tab') text = `**${text.trim()}**`;
 			if (href) [text, href] = [`[${text}](${href})`, ''];
 			result.push(HEADINGS[node.type] ? `${HEADINGS[node.type]} ${text}` : text);
 		} else if (property.type === 'node') {

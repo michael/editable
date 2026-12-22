@@ -94,6 +94,21 @@ it('renders the page body as Markdown, without the shared documents', () => {
 	);
 });
 
+it('sets tab labels in bold', () => {
+	const tabs: Document = {
+		document_id: 'page_1',
+		nodes: {
+			page_1: { id: 'page_1', type: 'page', title: text('Plans'), body: array(['tabs_1']) },
+			tabs_1: { id: 'tabs_1', type: 'tabs', items: array(['tab_1']) },
+			tab_1: { id: 'tab_1', type: 'tab', label: text('Yearly'), body: array(['paragraph_1']) },
+			paragraph_1: { id: 'paragraph_1', type: 'paragraph', content: text('Two months free.') }
+		}
+	};
+	expect(page_markdown(tabs, { site, page_url: null })).toContain(
+		'\n\n**Yearly**\n\nTwo months free.\n'
+	);
+});
+
 it('keeps links relative without a page URL', () => {
 	expect(page_markdown(document, { site, page_url: null })).toContain('[long story](/alice/story)');
 });

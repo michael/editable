@@ -193,10 +193,11 @@
 </script>
 
 <div bind:this={overlays_ref}>
-	<!-- Greys out everything around the tabs being edited. A shadow takes no clicks. -->
+	<!-- Greys out everything around the tabs being edited. The mid grey shows on light and dark
+	backgrounds alike. A shadow takes no clicks. -->
 	{#if focused_tabs_path}
 		<div
-			class="pointer-events-none absolute inset-[anchor(inside)] z-20 text-black/20 shadow-[0_0_0_100000px_currentcolor] transition-opacity duration-200 starting:opacity-0"
+			class="pointer-events-none absolute inset-[anchor(inside)] z-20 text-neutral-500/35 shadow-[0_0_0_100000px_currentcolor] transition-opacity duration-200 starting:opacity-0"
 			style="position-anchor: --{serialize_path(focused_tabs_path)};"
 		></div>
 	{/if}
