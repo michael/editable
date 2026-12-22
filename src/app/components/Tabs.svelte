@@ -16,29 +16,75 @@
 	let node: Nodes['tabs'] = $derived(svedit.session.get(path));
 	let padding_top_generous = $derived(!section || section.is_start);
 
+	let items_path = $derived([...path, 'items']);
+	let selection = $derived(svedit.editable ? svedit.session.selection : null);
+	let is_selection_inside = $derived(
+		!!selection && paths_equal(selection.path.slice(0, items_path.length), items_path)
+	);
+	let is_selection_in_bar = $derived(
+		is_selection_inside && selection?.path[items_path.length + 1] !== 'body'
+	);
+	// Up and down move the caret to the closest label, which need not be the open tab's.
+	let is_entering_bar = $state(false);
+
 	let opened_id = $state<string>();
 	// While editing, the tab that holds the selection shows, so undo leads to the right one too.
-	let selected_id = $derived(svedit.editable ? get_selected_id() : undefined);
+	let selected_id = $derived(
+		is_selection_in_bar && is_entering_bar ? undefined : get_selected_id()
+	);
 	let active_id = $derived(
-		[selected_id, opened_id].find((id) => id && node.items.nodes.includes(id)) ??
-			node.items.nodes[0]
+		[selected_id, opened_id].find((id) => id && node.items.nodes.includes(id)) ?? get_caret_id()
 	);
 
 	// Keeps the tab open once the selection leaves it.
 	$effect(() => {
-		if (selected_id) opened_id = selected_id;
+		if (active_id) opened_id = active_id;
 	});
 
+	// A caret that enters the bar from above or below goes to the open tab's label, so moving out of
+	// a body never swaps it for another. Svedit handles the browser's own caret first.
+	$effect(() => {
+		if (!is_selection_in_bar || !is_entering_bar) return;
+		tick().then(() => {
+			const index = node.items.nodes.findIndex((id) => id === active_id);
+			if (index >= 0 && selection?.path[items_path.length] !== index) {
+				svedit.session.selection = {
+					type: 'text',
+					path: [...items_path, index, 'label'],
+					anchor_offset: 0,
+					focus_offset: 0
+				};
+			}
+			is_entering_bar = false;
+		});
+	});
+
+	function onkeydown(event: KeyboardEvent) {
+		is_entering_bar =
+			svedit.editable &&
+			!is_selection_in_bar &&
+			!event.shiftKey &&
+			(event.key === 'ArrowUp' || event.key === 'ArrowDown');
+	}
+
 	function get_selected_id(): string | undefined {
-		const selection = svedit.session.selection;
-		const items_path = [...path, 'items'];
-		if (!selection || !paths_equal(selection.path.slice(0, items_path.length), items_path)) return;
+		if (!selection || !is_selection_inside) return;
 		if (selection.path.length > items_path.length) {
 			return node.items.nodes[Number(selection.path[items_path.length])];
 		}
 		// A caret between two tabs selects neither.
 		if (selection.type !== 'node' || selection.anchor_offset === selection.focus_offset) return;
 		return node.items.nodes[Math.min(selection.anchor_offset, selection.focus_offset)];
+	}
+
+	/** The tab at a caret in the bar, such as where the open tab was deleted, or the first one. */
+	function get_caret_id(): string | undefined {
+		const is_caret =
+			is_selection_inside &&
+			selection?.type === 'node' &&
+			selection.path.length === items_path.length;
+		const offset = is_caret ? selection.anchor_offset : 0;
+		return node.items.nodes[Math.min(offset, node.items.nodes.length - 1)];
 	}
 
 	function open(id: string) {
@@ -75,7 +121,11 @@
 	afterNavigate(open_hash_target);
 </script>
 
-<svelte:window onhashchange={open_hash_target} />
+<svelte:window
+	onhashchange={open_hash_target}
+	{onkeydown}
+	onpointerdown={() => (is_entering_bar = false)}
+/>
 
 <Node class="ew-tabs" {path}>
 	<div class="mx-auto w-full max-w-7xl">
@@ -96,21 +146,24 @@
 	<!-- The bodies follow the bar, outside their tabs' own nodes. Editing renders only the open one.
 	Visitors get all of them, so search engines and the browser's find in page reach the closed ones.
 	The padding keeps a body's outer gaps apart from the gaps around the tabs, which the boundary
-	enforces. Closed bodies have none, since until-found hides only their content. The first and last
-	block pad less than on a page. -->
+	enforces. Closed bodies have none, since until-found hides only their content. Blocks always
+	use the compact spacing here, to keep tabs short. A closed body's videos stop. -->
 	{#each node.items.nodes as tab_id, index (tab_id)}
 		{#if !svedit.editable || tab_id === active_id}
 			<div
 				id="{tab_id}-panel"
 				class={[
 					tab_id === active_id && 'py-8',
-					'[&_.first_.pt-block-generous]:pt-block-compact [&_.last_.pb-block-generous]:pb-block-compact'
+					'[&_.pb-block-generous]:pb-block-compact [&_.pt-block-generous]:pt-block-compact'
 				]}
 				style="anchor-name: --{tab_id}-panel; --node-caret-boundary: --{tab_id}-panel;"
 				role={svedit.editable ? undefined : 'tabpanel'}
 				aria-labelledby={svedit.editable ? undefined : tab_id}
 				hidden={tab_id === active_id ? undefined : 'until-found'}
 				onbeforematch={() => (opened_id = tab_id)}
+				{@attach (panel) => {
+					if (tab_id !== active_id) panel.querySelectorAll('video').forEach((v) => v.pause());
+				}}
 			>
 				<NodeArrayProperty class="body-node-array" path={[...path, 'items', index, 'body']} />
 			</div>
