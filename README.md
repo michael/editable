@@ -132,6 +132,26 @@ Adjust the colors and fonts directly in `src/app.css`. Colors come in color sets
 
 You will likely want to customize more than that. For example, edit `src/app/components/Button.svelte` to create your own distinct button style. The files in `src/app` and `src/routes` are meant to be customized for your project. Changes to `src/app.css` may need a manual merge when you pull upstream updates, just like changes to those files.
 
+### Site icon
+
+Browser tabs can be light or dark, so prepare a site icon that works on both. An SVG can bring its own dark version:
+
+```svg
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+	<style>
+		path { fill: #000 }
+		@media (prefers-color-scheme: dark) {
+			path { fill: #fff }
+		}
+	</style>
+	<path d="M4 4h24v24H4z" />
+</svg>
+```
+
+A PNG or WebP can't adapt, so give it a solid background or a color that shows on both.
+
+If your page is dark, add `color-scheme: dark` to color set 1 in `src/app.css`. Scrollbars and other browser controls then turn dark too, and the editor previews the icon's dark version.
+
 ### Demo content
 
 To reset your local database to the initial default site content (asks for confirmation and backs up your current database first; assets stay in place, and the fresh content appears on the next dev server start):
