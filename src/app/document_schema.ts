@@ -44,6 +44,22 @@ const RICH_CONTENT_NODE_TYPES_WITHOUT_HEADINGS = [
 	'supporting_media',
 	'button_group'
 ];
+// What a page is made of. Tabs hold the same blocks, but no tabs or sections of their own.
+const BLOCK_NODE_TYPES = [
+	'prose',
+	'prose_grid',
+	'figure',
+	'captioned_figure',
+	'gallery',
+	'feature',
+	'double_feature',
+	'titled_gallery',
+	'descriptive_gallery',
+	'listing',
+	'descriptive_listing',
+	'accordion',
+	'code_block'
+];
 
 export const document_schema = define_document_schema({
 	page: {
@@ -66,22 +82,7 @@ export const document_schema = define_document_schema({
 			},
 			body: {
 				type: 'node_array',
-				node_types: [
-					'prose',
-					'prose_grid',
-					'figure',
-					'captioned_figure',
-					'gallery',
-					'feature',
-					'double_feature',
-					'titled_gallery',
-					'descriptive_gallery',
-					'listing',
-					'descriptive_listing',
-					'tabs',
-					'accordion',
-					'code_block'
-				],
+				node_types: [...BLOCK_NODE_TYPES, 'tabs'],
 				mark_types: ['section'],
 				default_node_type: 'prose'
 			},
@@ -740,7 +741,7 @@ export const document_schema = define_document_schema({
 			}
 		}
 	},
-	// Links to sibling pages, such as blog categories, with the current page's tab highlighted.
+	// Pages within a page: each tab has a body like the page's, and one of them shows at a time.
 	tabs: {
 		kind: 'block',
 		properties: {
@@ -754,12 +755,16 @@ export const document_schema = define_document_schema({
 	tab: {
 		kind: 'block',
 		properties: {
-			href: { type: 'string' },
-			target: { type: 'string', default: '_self' },
 			label: {
 				type: 'text',
 				mark_types: [],
 				allow_newlines: false
+			},
+			body: {
+				type: 'node_array',
+				node_types: BLOCK_NODE_TYPES,
+				mark_types: [],
+				default_node_type: 'prose'
 			}
 		}
 	},

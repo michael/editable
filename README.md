@@ -526,10 +526,10 @@ descriptive_listing_item {
 	meta: text           // single line, optional; marks: emphasis, highlight
 }
 
-tabs { items: [tab] }  // the tab linking to the current page is highlighted
+tabs { items: [tab] }
 tab {
-	href, target
 	label: text          // single line
+	body: [the page body's blocks, except tabs]
 }
 
 accordion { layout: narrow-left | narrow-center | narrow-right | full-width | two-columns,

@@ -132,6 +132,14 @@
 		return null;
 	});
 
+	// The tabs block that holds the selection, in a label or a body: [page, 'body', index, 'items', …].
+	let focused_tabs_path = $derived.by(() => {
+		const path = svedit.session.selection?.path;
+		if (!svedit.editable || path?.[3] !== 'items') return null;
+		const tabs_path = path.slice(0, 3);
+		return svedit.session.get(tabs_path)?.type === 'tabs' ? tabs_path : null;
+	});
+
 	let link_preview = $derived(get_link_preview());
 
 	// The caret in a code block, or the block selected, shows its controls.
@@ -185,6 +193,14 @@
 </script>
 
 <div bind:this={overlays_ref}>
+	<!-- Greys out everything around the tabs being edited. A shadow takes no clicks. -->
+	{#if focused_tabs_path}
+		<div
+			class="pointer-events-none absolute inset-[anchor(inside)] z-20 text-black/20 shadow-[0_0_0_100000px_currentcolor] transition-opacity duration-200 starting:opacity-0"
+			style="position-anchor: --{serialize_path(focused_tabs_path)};"
+		></div>
+	{/if}
+
 	<!-- Drop target overlay for file drag-and-drop onto media properties -->
 	{#if drop_target_path}
 		<div

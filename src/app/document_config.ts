@@ -223,6 +223,30 @@ function create_double_feature_item(tr: Transaction) {
 	return item.id;
 }
 
+/** Create a tab with an empty paragraph in its body, and return its id. */
+function create_tab(tr: Transaction) {
+	const paragraph = {
+		id: nanoid(),
+		type: 'paragraph',
+		content: { content: '', marks: [], annotations: [] }
+	};
+	const prose = {
+		id: nanoid(),
+		type: 'prose',
+		body: { nodes: [paragraph.id], marks: [], annotations: [] }
+	};
+	const tab = {
+		id: nanoid(),
+		type: 'tab',
+		label: { content: '', marks: [], annotations: [] },
+		body: { nodes: [prose.id], marks: [], annotations: [] }
+	};
+	tr.create(paragraph);
+	tr.create(prose);
+	tr.create(tab);
+	return tab.id;
+}
+
 /**
  * Replace a media node at the given path with a new file.
  * Reused by handle_media_paste and the toolbar's replace-image button.
@@ -1250,38 +1274,21 @@ export const document_config = {
 		},
 
 		tabs: function (tr) {
-			const items = [];
-			for (let i = 0; i < 3; i++) {
-				const tab = {
-					id: nanoid(),
-					type: 'tab',
-					href: '',
-					target: '_self',
-					label: { content: '', marks: [], annotations: [] }
-				};
-				tr.create(tab);
-				items.push(tab.id);
-			}
-
 			const tabs = {
 				id: nanoid(),
 				type: 'tabs',
-				items: { nodes: items, marks: [], annotations: [] }
+				items: {
+					nodes: [create_tab(tr), create_tab(tr), create_tab(tr)],
+					marks: [],
+					annotations: []
+				}
 			};
 			tr.create(tabs);
 			tr.insert_nodes([tabs.id]);
 		},
 
 		tab: function (tr) {
-			const tab = {
-				id: nanoid(),
-				type: 'tab',
-				href: '',
-				target: '_self',
-				label: { content: '', marks: [], annotations: [] }
-			};
-			tr.create(tab);
-			tr.insert_nodes([tab.id]);
+			tr.insert_nodes([create_tab(tr)]);
 			select_inserted_text_property(tr);
 		},
 
