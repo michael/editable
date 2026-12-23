@@ -95,7 +95,7 @@ it('upgrades an older database in id order, content and storage alike', async ()
 				id: 'p1',
 				type: 'page',
 				image: 'i1',
-				body: { nodes: ['c1'], marks: [], annotations: [] }
+				body: { nodes: ['c1', 'tabs1'], marks: [], annotations: [] }
 			},
 			i1: { id: 'i1', type: 'image', src: 'photo.webp' },
 			c1: {
@@ -103,6 +103,18 @@ it('upgrades an older database in id order, content and storage alike', async ()
 				type: 'code_block',
 				layout: 'typescript',
 				content: { content: 'const one = 1;', marks: [], annotations: [] }
+			},
+			tabs1: {
+				id: 'tabs1',
+				type: 'tabs',
+				items: { nodes: ['tab1'], marks: [], annotations: [] }
+			},
+			tab1: {
+				id: 'tab1',
+				type: 'tab',
+				href: '/news',
+				target: '_self',
+				label: { content: 'News', marks: [], annotations: [] }
 			}
 		}
 	};
@@ -123,6 +135,19 @@ it('upgrades an older database in id order, content and storage alike', async ()
 		language: 'typescript',
 		layout: 'wide',
 		wrap_lines: false
+	});
+	// Tabs that linked to other pages are buttons in a prose block.
+	const prose = p1!.data.nodes.tabs1;
+	expect(prose.type).toBe('prose');
+	expect(prose).not.toHaveProperty('items');
+	expect(p1?.data.nodes[prose.body.nodes[0]]).toMatchObject({
+		type: 'button_group',
+		buttons: { nodes: ['tab1'] }
+	});
+	expect(p1?.data.nodes.tab1).toMatchObject({
+		type: 'button',
+		href: '/news',
+		label: { content: 'News' }
 	});
 	expect(await backend.applied_migrations()).toEqual(sqlite_ids);
 	// What a run changed is saved again at its end, which rebuilds its references.

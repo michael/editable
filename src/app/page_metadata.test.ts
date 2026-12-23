@@ -45,6 +45,17 @@ describe('extract_page_metadata', () => {
 		expect(metadata.title).toBe('Magnet House');
 	});
 
+	it('takes the title from a heading in tabs only when there is none outside', () => {
+		const tabs = { id: 'tabs_1', type: 'tabs', items: { nodes: ['tab_1'] } };
+		const doc = page([tabs, { id: 'h3', type: 'heading_3', content: text('Outside') }]);
+		doc.nodes.tab_1 = { id: 'tab_1', type: 'tab', label: text('Tab'), body: { nodes: ['h1'] } };
+		doc.nodes.h1 = { id: 'h1', type: 'heading_1', content: text('Inside') };
+		expect(extract_page_metadata(doc).title).toBe('Outside');
+
+		doc.nodes.page_1.body.nodes = ['tabs_1'];
+		expect(extract_page_metadata(doc).title).toBe('Inside');
+	});
+
 	it('shortens a long description at a word and skips text that repeats the title', () => {
 		const long = `${'An open house in the countryside '.repeat(8)}for everyone.`;
 		const metadata = extract_page_metadata(
