@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
-	import { afterNavigate } from '$app/navigation';
 	import type { Nodes } from '#app/document_schema.js';
 	import { get_svedit_context } from '#app/svedit_context.js';
 	import { set_tabs } from '#app/tabs_context.js';
@@ -20,71 +19,25 @@
 	let is_selection_inside = $derived(
 		!!selection && paths_equal(selection.path.slice(0, items_path.length), items_path)
 	);
-	let is_selection_in_bar = $derived(
-		is_selection_inside && selection?.path[items_path.length + 1] !== 'body'
-	);
-	// Up and down move the caret to the closest label, which need not be the open tab's.
-	let is_entering_bar = $state(false);
 
 	let opened_id = $state<string>();
 	// While editing, the tab that holds the selection shows, so undo leads to the right one too.
-	let selected_id = $derived(
-		is_selection_in_bar && is_entering_bar ? undefined : get_selected_id()
-	);
-	let active_id = $derived(
-		[selected_id, opened_id].find((id) => id && node.items.nodes.includes(id)) ?? get_caret_id()
-	);
+	let active_id = $derived.by(() => {
+		const ids = node.items.nodes;
+		if (selection && is_selection_inside && selection.path.length > items_path.length) {
+			return ids[Number(selection.path[items_path.length])];
+		}
+		const range = is_selection_inside && selection?.type === 'node' ? selection : null;
+		const is_caret = range?.anchor_offset === range?.focus_offset;
+		// A caret between two tabs selects neither, so the open one stays, unless it was deleted.
+		if (is_caret && opened_id && ids.includes(opened_id)) return opened_id;
+		return ids[range ? Math.min(range.anchor_offset, range.focus_offset, ids.length - 1) : 0];
+	});
 
 	// Keeps the tab open once the selection leaves it.
 	$effect(() => {
 		if (active_id) opened_id = active_id;
 	});
-
-	// A caret that enters the bar from above or below goes to the open tab's label, so moving out of
-	// a body never swaps it for another. Svedit handles the browser's own caret first.
-	$effect(() => {
-		if (!is_selection_in_bar || !is_entering_bar) return;
-		tick().then(() => {
-			const index = node.items.nodes.findIndex((id) => id === active_id);
-			if (index >= 0 && selection?.path[items_path.length] !== index) {
-				svedit.session.selection = {
-					type: 'text',
-					path: [...items_path, index, 'label'],
-					anchor_offset: 0,
-					focus_offset: 0
-				};
-			}
-			is_entering_bar = false;
-		});
-	});
-
-	function onkeydown(event: KeyboardEvent) {
-		is_entering_bar =
-			svedit.editable &&
-			!is_selection_in_bar &&
-			!event.shiftKey &&
-			(event.key === 'ArrowUp' || event.key === 'ArrowDown');
-	}
-
-	function get_selected_id(): string | undefined {
-		if (!selection || !is_selection_inside) return;
-		if (selection.path.length > items_path.length) {
-			return node.items.nodes[Number(selection.path[items_path.length])];
-		}
-		// A caret between two tabs selects neither.
-		if (selection.type !== 'node' || selection.anchor_offset === selection.focus_offset) return;
-		return node.items.nodes[Math.min(selection.anchor_offset, selection.focus_offset)];
-	}
-
-	/** The tab at a caret in the bar, such as where the open tab was deleted, or the first one. */
-	function get_caret_id(): string | undefined {
-		const is_caret =
-			is_selection_inside &&
-			selection?.type === 'node' &&
-			selection.path.length === items_path.length;
-		const offset = is_caret ? selection.anchor_offset : 0;
-		return node.items.nodes[Math.min(offset, node.items.nodes.length - 1)];
-	}
 
 	set_tabs({
 		get active_id() {
@@ -112,16 +65,10 @@
 		await tick();
 		target.scrollIntoView({ behavior: 'instant' });
 	}
-	// On load too, as afterNavigate fires too early there when a block, such as code, loads lazily.
 	onMount(() => void open_hash_target());
-	afterNavigate(open_hash_target);
 </script>
 
-<svelte:window
-	onhashchange={open_hash_target}
-	{onkeydown}
-	onpointerdown={() => (is_entering_bar = false)}
-/>
+<svelte:window onhashchange={open_hash_target} />
 
 <Node class="ew-tabs" {path}>
 	<div class="mx-auto w-full max-w-7xl">
@@ -134,7 +81,7 @@
 			<!-- A pill shell around the tabs, so its edge lines up with the content. -->
 			<NodeArrayProperty
 				class="flex w-fit max-w-full flex-wrap gap-1 rounded-(--button-border-radius) border border-(--stroke) bg-(--muted) p-1 [--row:1]"
-				path={[...path, 'items']}
+				path={items_path}
 				role={svedit.editable ? undefined : 'tablist'}
 			/>
 		</div>
@@ -161,7 +108,7 @@
 					if (tab_id !== active_id) panel.querySelectorAll('video').forEach((v) => v.pause());
 				}}
 			>
-				<NodeArrayProperty class="body-node-array" path={[...path, 'items', index, 'body']} />
+				<NodeArrayProperty class="body-node-array" path={[...items_path, index, 'body']} />
 			</div>
 		{/if}
 	{/each}
@@ -170,7 +117,7 @@
 	{#if is_selection_inside}
 		<div
 			contenteditable="false"
-			class="pointer-events-none absolute inset-[anchor(inside)] z-20 text-neutral-500/35 shadow-[0_0_0_100000px_currentcolor] transition-opacity duration-200 starting:opacity-0"
+			class="pointer-events-none absolute inset-[anchor(inside)] z-20 text-neutral-500/60 shadow-[0_0_0_100000px_currentcolor] transition-opacity duration-200 starting:opacity-0"
 			style="position-anchor: --{serialize_path(path)};"
 		></div>
 	{/if}
