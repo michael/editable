@@ -45,7 +45,7 @@ RUN apt-get update -qq && \
 
 # Litestream for continuous database replication (see README → Automated backups).
 # Pinned by digest; Dependabot proposes updates to version and digest together.
-COPY --link --from=litestream/litestream:0.5.17@sha256:4b02b9859a6b6b4087d8b8944e15f7e984bd7957cba322bbeee38b0e27b9656a /usr/local/bin/litestream /usr/local/bin/litestream
+COPY --link --from=litestream/litestream:0.5.21@sha256:6b1f965e3f8d6bc6b8b6664f956526b340e10b5f7ae04dc2b51c9cbce097d1a1 /usr/local/bin/litestream /usr/local/bin/litestream
 
 # Keep the large dependency tree separate from the frequently changing
 # application so registries and Docker's local image store can share it across
