@@ -12,12 +12,13 @@
 // In order:
 //   1. Disaster recovery (blocking): empty volume → restore DB from bucket,
 //      then download the assets it references.
-//   2. Start litestream replication as a supervised sidecar: if it dies, the
+//   2. Reset litestream's local state if it belongs to another bucket.
+//   3. Start litestream replication as a supervised sidecar: if it dies, the
 //      site stays up and replication restarts with backoff.
-//   3. Asset reconciliation sweep (non-blocking, alongside the server).
+//   4. Asset reconciliation sweep (non-blocking, alongside the server).
 
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -29,6 +30,8 @@ process.env.EDITABLE_DEPLOYED = '1';
 
 const DATA_DIR = process.env.DATA_DIR || '/data';
 const DB_PATH = join(DATA_DIR, 'db.sqlite3');
+const LITESTREAM_STATE = join(DATA_DIR, '.db.sqlite3-litestream');
+const BUCKET_FILE = join(LITESTREAM_STATE, 'bucket');
 const CONFIG = fileURLToPath(new URL('./litestream.yml', import.meta.url));
 const script = (name) => fileURLToPath(new URL(name, import.meta.url));
 
@@ -55,6 +58,35 @@ function start_replication() {
 	});
 }
 
+// A replica that has ever synced keeps at least one level 0 file, even when
+// idle. If the bucket cannot be read, it does not count as empty.
+function replica_is_empty() {
+	const { status, stdout } = spawnSync(
+		'litestream',
+		['ltx', '-config', CONFIG, '-level', '0', '-json', DB_PATH],
+		{ encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'], timeout: 15_000 }
+	);
+	return status === 0 && stdout.trim() === '[]';
+}
+
+// Litestream's local state only fits the bucket it was built with. In any
+// other bucket, replication stalls or writes backups that cannot be restored,
+// so a new, emptied, or previously used bucket starts over with a snapshot.
+function match_state_to_bucket() {
+	const bucket = `${process.env.AWS_ENDPOINT_URL_S3}/${process.env.BUCKET_NAME}`;
+	if (existsSync(LITESTREAM_STATE)) {
+		const known = existsSync(BUCKET_FILE) && readFileSync(BUCKET_FILE, 'utf8') === bucket;
+		if (known && !replica_is_empty()) return;
+		console.log('[backup] Starting replication to this bucket with a fresh snapshot.');
+		const { status } = spawnSync('litestream', ['reset', '-config', CONFIG, DB_PATH], {
+			stdio: 'inherit'
+		});
+		if (status !== 0) return;
+	}
+	mkdirSync(LITESTREAM_STATE, { recursive: true });
+	writeFileSync(BUCKET_FILE, bucket);
+}
+
 for (const signal of ['SIGINT', 'SIGTERM']) {
 	process.on(signal, () => {
 		shutting_down = true;
@@ -79,9 +111,12 @@ if (process.env.BUCKET_NAME) {
 		}
 	}
 
-	// 2. Continuous replication.
+	// 2. A new, emptied, or previously used bucket.
+	match_state_to_bucket();
+
+	// 3. Continuous replication.
 	start_replication();
 
-	// 3. Reconciliation sweep — upload-only, must not delay the server.
+	// 4. Reconciliation sweep — upload-only, must not delay the server.
 	spawn('node', [script('./mirror-sweep.js')], { stdio: 'inherit' });
 }

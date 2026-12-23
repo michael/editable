@@ -1188,6 +1188,8 @@ Use one bucket per site. Asset cleanup is mirrored to the bucket, so it holds th
 
 As an extra safety net independent of Litestream, a plain full-database `.sqlite3` snapshot is also uploaded to the bucket's `snapshots/` folder at most once per day (triggered by edits and boots) and kept for `ASSET_GRACE_PERIOD_DAYS` — restorable with no tooling at all.
 
+To switch to a new or empty bucket, change the secrets and deploy. The next boot notices that the new bucket has no copy of the database, starts a fresh one, and uploads all assets. Earlier restore points stay in the old bucket, so keep it for as long as you may need them.
+
 All automatic uploads run only in the deployed app: local development never writes to the bucket, even with credentials in your `.env` (those exist for the read-only [local restores](#local-restores)).
 
 ### What you get
