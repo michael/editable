@@ -15,7 +15,7 @@ COPY --link bunfig.toml bun.lock package.json ./
 # reusable until package.json or bun.lock changes.
 FROM base AS dependencies
 
-RUN bun install --frozen-lockfile --production=false
+RUN bun install --frozen-lockfile
 
 # The runtime-only dependency tree. This stage deliberately does not depend on
 # application source, so code-only changes cannot invalidate the final image's
