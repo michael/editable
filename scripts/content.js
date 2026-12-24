@@ -7,7 +7,7 @@ import { extname, join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { createServer } from 'vite';
 
-const usage = `Usage: pnpm content <command>
+const usage = `Usage: bun run content <command>
 
   schema                                 EDF rules and every node type, as JSON
   pages                                  the page tree, as JSON

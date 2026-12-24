@@ -27,7 +27,7 @@ const versions = await backend.save_documents({
 });
 ```
 
-Editable comes with one backend, `sqlite_backend`: records in `data/db.sqlite3` and asset files in `data/assets`, which deployments, backups, Litestream, and the `pnpm data:*` commands work with. The deployment's own backend comes from `create_backend` in `src/app/create_backend.ts`; a host serving several sites passes one per site (see [Hosting several sites](#hosting-several-sites)).
+Editable comes with one backend, `sqlite_backend`: records in `data/db.sqlite3` and asset files in `data/assets`, which deployments, backups, Litestream, and the `bun run data:*` commands work with. The deployment's own backend comes from `create_backend` in `src/app/create_backend.ts`; a host serving several sites passes one per site (see [Hosting several sites](#hosting-several-sites)).
 
 ### The backend interface
 
@@ -63,7 +63,7 @@ Merging an Editable release never touches a backend of your own:
 
 - **It lives in files of your own,** such as `src/app/backends/git_backend.ts`, with its migrations in a folder named after it, `src/app/migrations/git`. Editable ships nothing in `src/app/backends`.
 - **One file wires it up:** return it from `create_backend` in `src/app/create_backend.ts`, which Editable keeps to that one function.
-- **Interface changes arrive as type errors,** which `pnpm check` names, not as merge conflicts.
+- **Interface changes arrive as type errors,** which `bun run check` names, not as merge conflicts.
 - **Editable's backend tests run against it,** including those that later releases add:
 
 ```ts
@@ -78,16 +78,16 @@ test_backend('git', async () => {
 });
 ```
 
-- **Its migrations are its own.** Your backend runs only the migrations in its folder, and Editable's, in `src/app/migrations/sqlite`, never run on it. Create one with `pnpm migration:create <name> --backend git`.
+- **Its migrations are its own.** Your backend runs only the migrations in its folder, and Editable's, in `src/app/migrations/sqlite`, never run on it. Create one with `bun run migration:create <name> --backend git`.
 - **Its chain starts with today's shape.** Its first migration creates its storage as Editable needs it now, dated when you write it, so none of SQLite's earlier migrations apply. A new site runs it and then gets the default site; a site copied in from SQLite arrives in today's shape already. From then on, you port each release's migrations.
 
 ### Merge an Editable release
 
 The contract between Editable and your backend is the `Backend` interface and its tests. Editable's migrations are in SQLite's folder and never run on your backend, so you port the ones your backend needs. After merging a release:
 
-1. **Run `pnpm check`.** A changed interface shows up as type errors in your backend. Implement what they name.
+1. **Run `bun run check`.** A changed interface shows up as type errors in your backend. Implement what they name.
 2. **Run your backend tests.** New promises arrive as new tests in `test_backend`, such as a version check on a save. Make them pass.
-3. **Port the release's migrations.** For each new SQLite migration, create one of yours dated right after it, so your chain keeps Editable's order: `pnpm migration:create site-banner --backend git --after 20261009T120000000Z_editable_site_banner`. Content changes copy over as they are, because the helpers are the same on every backend. For a change to SQLite's records, such as a new column for document versions, write what your storage needs; where it already has it, such as a Git blob hash for a version, leave that part out. When your version of a migration builds on one of your own migrations, date it now instead. Nothing checks that you ported everything: a content change you miss leaves your sites in the old shape.
+3. **Port the release's migrations.** For each new SQLite migration, create one of yours dated right after it, so your chain keeps Editable's order: `bun run migration:create site-banner --backend git --after 20261009T120000000Z_editable_site_banner`. Content changes copy over as they are, because the helpers are the same on every backend. For a change to SQLite's records, such as a new column for document versions, write what your storage needs; where it already has it, such as a Git blob hash for a version, leave that part out. When your version of a migration builds on one of your own migrations, date it now instead. Nothing checks that you ported everything: a content change you miss leaves your sites in the old shape.
 4. **Try the upgrade on a copy of a real site.** `test_backend` starts every test with an empty backend, so only real data shows whether step 3 works.
 
 ### Write your own backend
@@ -203,7 +203,7 @@ export default {
 
 Because it changes where documents live, the backend's `read_documents` looks in both folders: on a site that is behind, the migrations before this one still find documents in `pages/`.
 
-The `pnpm data:*` commands, backups, and Litestream work on `sqlite_backend`'s data folder; a backend of your own brings its own backups.
+The `bun run data:*` commands, backups, and Litestream work on `sqlite_backend`'s data folder; a backend of your own brings its own backups.
 
 ## Pages of your own
 
@@ -243,7 +243,7 @@ export const load: PageServerLoad = async (event) => ({
 - **⌘ E leaves the page alone;** there is nothing for the editor to edit.
 - **Forms work.** The page's content sits inside the editor's canvas, which leaves the typing of inputs, textareas, and selects there to them.
 - **Inside your content,** `get_app_context()` from `src/app/app_context.ts` gives App's state, such as `app.auth_dialog_open = true` to open the login drawer, and `page.data` holds `user` and `is_editor`. Style it with the [design system](README.md#styling)'s recipes.
-- **Reserve its path:** add the route's first path segment, such as `orders`, to `RESERVED_ROUTE_SLUGS` in `src/app/config.ts`, or a page could take its URL. `pnpm test` fails until you do, also for a route inside a route group.
+- **Reserve its path:** add the route's first path segment, such as `orders`, to `RESERVED_ROUTE_SLUGS` in `src/app/config.ts`, or a page could take its URL. `bun run test` fails until you do, also for a route inside a route group.
 
 A route group gives many such pages the shell at once: a `src/routes/(app)/+layout.svelte` that renders `PageShell` around its children, with each page's title from its load, keeps the pages themselves to their content.
 
@@ -377,13 +377,13 @@ Style the button with the design system's primary button recipe. A dialog that a
 
 Editable can be the website of an app with accounts of its own, such as a shop where customers log in to see their orders and a few staff also edit the website. The app owns its accounts; Editable only learns who is signed in and whether they may edit.
 
-- **Accounts and sessions are the app's.** Its tables live in the site's database through a migration of its own (`pnpm migration:create <name>`), prefixed so they cannot collide with Editable's, such as `app_accounts`. Backups and restores then cover them. Its code reaches the database through the backend's storage, `(await get_backend()).storage`, which ties the app to the SQLite backend. It stores passwords salted and hashed, such as with `scrypt` from `node:crypto`, and compares them in constant time.
+- **Accounts and sessions are the app's.** Its tables live in the site's database through a migration of its own (`bun run migration:create <name>`), prefixed so they cannot collide with Editable's, such as `app_accounts`. Backups and restores then cover them. Its code reaches the database through the backend's storage, `(await get_backend()).storage`, which ties the app to the SQLite backend. It stores passwords salted and hashed, such as with `scrypt` from `node:crypto`, and compares them in constant time.
 - **The auth returns every signed-in account** from `get_user`, and `is_editor` decides who may edit. The app's own pages use `locals.user` freely; Editable's checks only ever look at `locals.is_editor`.
 - **Its login dialog only logs people in.** ⌘ E and the gesture at the bottom of a phone screen do nothing for someone signed in who may not edit, so they never learn the site is editable; the dialog shows to visitors who are signed out, and at `/login`. Keep its wording about logging in, not editing, if your users should not hear of it either.
 - **Its pages call `require_user(event)`,** which returns the signed-in account and sends anyone else to `/login` and back. Its own API endpoints, where a redirect would be wrong, check `locals.user` and answer 401. A page of its own that signs people in, such as a sign-up, sends them on with `redirect_target(url)` from `#lib/server/auth.js`, the check `/login` uses.
 - **The toolbar shows to everyone signed in.** Its menu holds Logout, labeled Page actions for editors and Account for everyone else. Two slots in `system_components` add the app's own: `toolbar_items` renders buttons next to Editable's, receiving the toolbar's `button_class`, and `menu_items` renders entries at the top of the menu, receiving `item_class` and `close` (see `ToolbarItemsProps` and `MenuItemsProps` in `src/app/components/Toolbar.svelte`).
 - **Its pages sit inside the site's banner, nav, and footer** with `PageShell` (see [Pages of your own](#pages-of-your-own)).
-- **`pnpm data:push` replaces the live database,** with the accounts and what they reported. Once people use the app, edit the live site instead of pushing.
+- **`bun run data:push` replaces the live database,** with the accounts and what they reported. Once people use the app, edit the live site instead of pushing.
 
 ### Before you ship it
 
@@ -416,7 +416,7 @@ event.locals.site = {
 - `backend` is where the site's records and asset files go (see [Backends](#backends)), such as a data folder's from `backend_for(dir)` in `src/app/server_backend.ts`. Run `migrate` from `src/app/migrations.ts` on it first, which also seeds a new site. Editable caches nothing between requests; opening, caching, and closing backends is up to the host. Asset cleanup deletes files no record refers to, so a host sharing asset files between sites gives each a `delete_asset` that keeps them.
 - `auth` decides who is signed in and how, in place of the admin password (see [Sign-in](#sign-in)).
 
-Requests for `/alice/...` must reach Editable's routes, either through a proxy that strips the base or through a `reroute` hook that maps `/alice/about` to `/about`. When no site is set, Editable uses its own from the environment and opens its backend from `create_backend` on first use, so single-site deployments need no changes. Backups and the `pnpm data:*` commands work on `DATA_DIR` and are not used for host-provided backends.
+Requests for `/alice/...` must reach Editable's routes, either through a proxy that strips the base or through a `reroute` hook that maps `/alice/about` to `/about`. When no site is set, Editable uses its own from the environment and opens its backend from `create_backend` on first use, so single-site deployments need no changes. Backups and the `bun run data:*` commands work on `DATA_DIR` and are not used for host-provided backends.
 
 Commands sent by the editor carry the page's path, so `event.url` is the page URL and the host can read the site from it. Queries do not, so for them a path-based host can only find the site through the `Referer` header; a host that gives each site its own hostname has no such gap. Routes the host adds, such as a registration page, need adding to `RESERVED_ROUTE_SLUGS` in `src/app/config.ts`, or a page of the root site could take their path.
 

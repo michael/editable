@@ -2,36 +2,29 @@
 	"name": "editable-website",
 	"private": true,
 	"version": "2.0.0-preview.15",
-	"packageManager": "pnpm@12.21.0",
+	"packageManager": "bun@1.5.0",
 	"type": "module",
 	"imports": {
 		"#lib/*": "./src/lib/*",
 		"#app/*": "./src/app/*"
 	},
 	"engines": {
-		"node": ">=24"
-	},
-	"devEngines": {
-		"runtime": {
-			"name": "node",
-			"version": "^26.15.1",
-			"onFail": "download"
-		}
+		"bun": ">=1.5"
 	},
 	"scripts": {
 		"dev": "vite dev",
 		"build": "vite build",
 		"build:renderer": "vite build --mode static",
-		"build:static": "pnpm build:renderer && node --env-file-if-exists=.env scripts/render-static.js",
+		"build:static": "bun run build:renderer && bun --env-file=.env scripts/render-static.js",
 		"preview": "vite preview",
 		"prepare": "svelte-kit sync || echo ''",
-		"content": "node scripts/content.js",
+		"content": "bun scripts/content.js",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
 		"test": "vitest run",
 		"test:unit": "vitest",
-		"test:publish": "pnpm build:renderer && node --test scripts/render-static.test.js",
-		"migration:create": "node scripts/create-migration.js",
+		"test:publish": "bun run build:renderer && bun test ./scripts/render-static.test.js",
+		"migration:create": "bun scripts/create-migration.js",
 		"format": "prettier --write .",
 		"lint": "prettier --check . && eslint .",
 		"data:help": "./scripts/data.sh help",
@@ -56,6 +49,7 @@
 	"devDependencies": {
 		"@eslint/compat": "^2.1.1",
 		"@eslint/js": "^10.0.1",
+		"@sveltejs/adapter-bun": "^1.0.4",
 		"@sveltejs/kit": "^3.2.0",
 		"@sveltejs/load-config": "^0.2.3",
 		"@sveltejs/vite-plugin-svelte": "^7.3.1",
@@ -82,7 +76,6 @@
 	"dependencies": {
 		"@jsquash/webp": "^1.5.0",
 		"@mediabunny/aac-encoder": "^1.66.0",
-		"@sveltejs/adapter-node": "^6.0.2",
 		"@twinkleplop/bash": "^0.1.7",
 		"@twinkleplop/core": "^0.3.1",
 		"@twinkleplop/css": "^0.1.7",
@@ -114,5 +107,8 @@
 		"slugify": "^1.6.9",
 		"svedit": "^0.16.3",
 		"valibot": "^1.5.0"
+	},
+	"overrides": {
+		"@tailwindcss/node>lightningcss": "1.33.0"
 	}
 }

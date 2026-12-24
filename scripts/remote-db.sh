@@ -88,7 +88,7 @@ case "$cmd" in
 		# so the operator immediately sees what state they produced.
 		sqlite3 -list -noheader "$DATA/db.sqlite3" \
 			"SELECT count(*) || CASE count(*) WHEN 1 THEN ' document' ELSE ' documents' END || ', last edited ' || COALESCE(max(updated_at), 'unknown') FROM documents"
-		node --disable-warning=ExperimentalWarning "$SCRIPT_DIR/check-assets.js" \
+		bun "$SCRIPT_DIR/check-assets.js" \
 			"$DATA/db.sqlite3" "$DATA/assets" 2>/dev/null |
 			sed -n 's/^OK: all \([0-9]* referenced assets\{0,1\}\) present$/\1/p'
 		;;
@@ -99,16 +99,16 @@ case "$cmd" in
 		;;
 
 	check-assets)
-		node --disable-warning=ExperimentalWarning "$SCRIPT_DIR/check-assets.js" \
+		bun "$SCRIPT_DIR/check-assets.js" \
 			"$DATA/db.sqlite3" "$DATA/assets"
 		;;
 
 	translations)
-		node --disable-warning=ExperimentalWarning "$SCRIPT_DIR/translations.js" "$DATA/db.sqlite3" list
+		bun "$SCRIPT_DIR/translations.js" "$DATA/db.sqlite3" list
 		;;
 
 	purge-translations)
-		node --disable-warning=ExperimentalWarning "$SCRIPT_DIR/translations.js" "$DATA/db.sqlite3" purge "$1" --yes
+		bun "$SCRIPT_DIR/translations.js" "$DATA/db.sqlite3" purge "$1" --yes
 		;;
 
 	list-assets)
@@ -123,7 +123,7 @@ case "$cmd" in
 		# or a staged path passed as arg) from the backup bucket. Used by
 		# restore-cloud so a point-in-time database finds its media even past
 		# the local grace period.
-		node --disable-warning=ExperimentalWarning "$SCRIPT_DIR/restore-assets.js" ${1:+"$1"}
+		bun "$SCRIPT_DIR/restore-assets.js" ${1:+"$1"}
 		;;
 
 	tar-assets)

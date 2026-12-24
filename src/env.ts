@@ -2,7 +2,7 @@ import { defineEnvVars } from '@sveltejs/kit/env';
 import { building } from '$app/env';
 
 // Variables are validated twice: once while the app is built, and again when it
-// starts. Deploys build without secrets — the Dockerfile runs `pnpm build` long
+// starts. Deploys build without secrets — the Dockerfile runs `bun run build` long
 // before the server's .env exists — so required variables are only enforced at
 // startup, never during the build.
 function required(hint: string) {

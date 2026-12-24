@@ -1,14 +1,14 @@
-// Renders the site to static files with the server from `pnpm build:renderer`, and writes those that
+// Renders the site to static files with the server from `bun run build:renderer`, and writes those that
 // changed since the last run. It needs no build tools, so it also runs in production.
 //
-//   node scripts/render-static.js [folder]   writes to a folder, build-static unless given
-//   node scripts/render-static.js --s3       publishes to the bucket named by PUBLISH_BUCKET_NAME
+//   bun scripts/render-static.js [folder]   writes to a folder, build-static unless given
+//   bun scripts/render-static.js --s3       publishes to the bucket named by PUBLISH_BUCKET_NAME
 
 import { createHash, randomUUID } from 'node:crypto';
 import { createReadStream, existsSync, rmSync } from 'node:fs';
 import { copyFile, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { dirname, extname, join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { Readable } from 'node:stream';
 import { pathToFileURL } from 'node:url';
 import { plan_publish } from './publish-plan.js';
@@ -39,10 +39,8 @@ delete process.env.PUBLISH_ORIGIN;
 
 const origin = new URL(process.env.ORIGIN ?? '').origin;
 const renderer = resolve('build-renderer');
-if (!existsSync(renderer)) throw new Error('Run `pnpm build:renderer` first.');
-const { server, app_path, mime_types } = await import(
-	pathToFileURL(join(renderer, 'adapter-node.js')).href
-);
+if (!existsSync(renderer)) throw new Error('Run `bun run build:renderer` first.');
+const { server, app_dir } = await import(pathToFileURL(join(renderer, 'adapter-bun.js')).href);
 await server.init({
 	env: process.env,
 	read: (file) => Readable.toWeb(createReadStream(join(renderer, 'server', file)))
@@ -132,15 +130,15 @@ for (const entry of await readdir(client, { recursive: true, withFileTypes: true
 	if (!entry.isFile() || entry.name === '.DS_Store') continue;
 	const path = join(entry.parentPath, entry.name);
 	const file = path.slice(client.length + 1);
-	const type = mime_types[extname(file)] ?? 'application/octet-stream';
-	if (file.startsWith(`${app_path}/immutable/`))
+	const { type } = Bun.file(path);
+	if (file.startsWith(`${app_dir}/immutable/`))
 		publish_immutable(file, () => ({ body: createReadStream(path), type }));
 	else await publish(file, await readFile(path), type);
 }
 
 // Every page, and what they link to.
 const start = await (await fetch_path('/static-paths.json')).json();
-const queue = new Set([...start, `/${app_path}/env.js`]);
+const queue = new Set([...start, `/${app_dir}/env.js`]);
 
 function enqueue_links(html) {
 	const values = [...html.matchAll(/\s(?:href|src|poster|content)="([^"]+)"/g)].map((m) => m[1]);
@@ -150,7 +148,7 @@ function enqueue_links(html) {
 	for (const value of [...values, ...srcsets]) {
 		if (!value.startsWith('/') && !value.startsWith(`${origin}/`)) continue;
 		const { origin: link_origin, pathname } = new URL(value.replaceAll('&amp;', '&'), origin);
-		if (link_origin !== origin || pathname.startsWith(`/${app_path}/`)) continue;
+		if (link_origin !== origin || pathname.startsWith(`/${app_dir}/`)) continue;
 		if (SERVER_ROUTES.has(pathname.split('/')[1])) continue;
 		if (!Object.hasOwn(current, pathname.slice(1))) queue.add(pathname);
 	}

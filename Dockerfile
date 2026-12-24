@@ -1,39 +1,35 @@
 # syntax = docker/dockerfile:1
 
 # Pinned to an exact release; Dependabot proposes updates (.github/dependabot.yml).
-FROM node:26.15.1-slim AS base
+FROM oven/bun:1.5.0-slim AS base
 
-LABEL fly_launch_runtime="Node.js"
+LABEL fly_launch_runtime="Bun"
 
 WORKDIR /app
 
 ENV NODE_ENV="production"
 
-# Copy package manifests before installing the package manager and dependencies.
-COPY --link .npmrc pnpm-lock.yaml pnpm-workspace.yaml package.json ./
-
-# Install the package manager version pinned in package.json.
-RUN npm install --global pnpm@$(node -p "require('./package.json').packageManager.split('@')[1]")
+COPY --link bunfig.toml bun.lock package.json ./
 
 # Install dependencies before copying application code so this layer stays
-# reusable until package.json or pnpm-lock.yaml changes.
+# reusable until package.json or bun.lock changes.
 FROM base AS dependencies
 
-RUN pnpm install --frozen-lockfile --prod=false
+RUN bun install --frozen-lockfile
 
-# Produce a runtime-only dependency tree from the same clean install. This
-# stage deliberately does not depend on application source, so code-only
-# changes cannot invalidate the final image's node_modules layer.
-FROM dependencies AS production-dependencies
+# The runtime-only dependency tree. This stage deliberately does not depend on
+# application source, so code-only changes cannot invalidate the final image's
+# node_modules layer.
+FROM base AS production-dependencies
 
-RUN pnpm prune --prod
+RUN bun install --frozen-lockfile --production
 
 # Build stage
 FROM dependencies AS build
 
 COPY --link . .
 
-RUN mkdir /data && pnpm build && pnpm build:renderer && \
+RUN mkdir /data && bun run build && bun run build:renderer && \
     mv /app/node_modules /build-dependencies
 
 # Final stage
@@ -62,4 +58,4 @@ VOLUME /data
 
 EXPOSE 3000
 
-CMD ["node", "/app/scripts/start-app.js"]
+CMD ["bun", "/app/scripts/start-app.js"]

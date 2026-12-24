@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { createReadStream, createWriteStream, mkdirSync } from 'node:fs';
+import { createWriteStream, mkdirSync } from 'node:fs';
 import { mkdir, readdir, rm, stat, unlink, utimes } from 'node:fs/promises';
 import { dirname, extname, join } from 'node:path';
 import { Readable, Transform } from 'node:stream';
@@ -32,7 +32,7 @@ export function asset_files(dir: string): AssetFunctions {
 		const source =
 			data instanceof Uint8Array
 				? Readable.from([data])
-				: Readable.fromWeb(data as import('node:stream/web').ReadableStream);
+				: Readable.fromWeb(data as unknown as import('node:stream/web').ReadableStream);
 		let bytes_written = 0;
 		const hash = crypto.createHash('sha256');
 		const counter = new Transform({
@@ -59,7 +59,9 @@ export function asset_files(dir: string): AssetFunctions {
 		async read_asset(asset_id, { variant, range } = {}) {
 			const path = path_of(asset_id, variant);
 			if ((await size(path)) === null) return null;
-			return Readable.toWeb(createReadStream(path, range)) as ReadableStream<Uint8Array>;
+			// Bun sends a Content-Length only for streams of its own files.
+			const file = Bun.file(path);
+			return (range ? file.slice(range.start, range.end + 1) : file).stream();
 		},
 		asset_size: (asset_id, variant) => size(path_of(asset_id, variant)),
 		async delete_asset(asset_id, variant) {

@@ -1,0 +1,12 @@
+# Only commands that name .env read it, so it cannot leak into tests or scripts.
+env = false
+
+[install]
+# Skip releases from the last day, which may turn out to be compromised.
+minimumReleaseAge = 86400
+# Svedit releases are intentional application dependencies even while they are new.
+minimumReleaseAgeExcludes = ["svedit", "@svedit/core"]
+
+[run]
+# Tools that ask for node, such as Vite, run on Bun too.
+bun = true

@@ -127,9 +127,9 @@ async function publish() {
 	const child = spawn(
 		process.execPath,
 		[
-			// Leaves room for the site itself on a server with 256 MB.
-			'--max-old-space-size=64',
-			'--env-file-if-exists=.env',
+			// Collects garbage more often, to leave room for the site itself on a small server.
+			'--smol',
+			'--env-file=.env',
 			'scripts/render-static.js',
 			'--s3'
 		],

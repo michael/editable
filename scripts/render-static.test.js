@@ -1,5 +1,5 @@
-// Publishes a new site to a bucket in memory, with the server from `pnpm build:renderer`.
-// Run by `pnpm test:publish`, which builds it first. The tests build on each other, in order.
+// Publishes a new site to a bucket in memory, with the server from `bun run build:renderer`.
+// Run by `bun run test:publish`, which builds it first. The tests build on each other, in order.
 
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -9,7 +9,7 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { after, before, test } from 'node:test';
+import { afterAll, beforeAll, test } from 'bun:test';
 
 const folder = mkdtempSync(join(tmpdir(), 'editable-publish-test-'));
 // As if it were in static/ when the renderer was built.
@@ -107,13 +107,13 @@ function add_page(db, document_id, title, href) {
 
 const manifest_keys = () => [...bucket.keys()].filter((key) => key.startsWith('.published'));
 
-before(async () => {
+beforeAll(async () => {
 	writeFileSync(static_file, 'static');
 	s3.listen(0, '127.0.0.1');
 	await once(s3, 'listening');
 });
 
-after(() => {
+afterAll(() => {
 	s3.close();
 	rmSync(static_file, { force: true });
 	rmSync(folder, { recursive: true, force: true });

@@ -4,11 +4,11 @@
 // and after a push (in-container, against the live volume). Standalone: no
 // #lib imports, so it runs against the built image too.
 //
-// Usage: node --disable-warning=ExperimentalWarning check-assets.js [--list-entries] <db_path> <assets_dir>
+// Usage: bun check-assets.js [--list-entries] <db_path> <assets_dir>
 // Exit codes: 0 = all present, 1 = missing references, 2 = bad usage.
 
 import { referenced_assets } from './asset-references.js';
-import { DatabaseSync } from 'node:sqlite';
+import { open_database } from './open-database.js';
 import { existsSync, lstatSync } from 'node:fs';
 import { extname, join } from 'node:path';
 
@@ -21,7 +21,7 @@ if (!db_path || !assets_dir) {
 	process.exit(2);
 }
 
-const db = new DatabaseSync(db_path, { readOnly: true });
+const db = open_database(db_path);
 const referenced = referenced_assets(db);
 
 const missing = [...referenced].filter((asset_id) => !existsSync(join(assets_dir, asset_id)));
