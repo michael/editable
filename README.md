@@ -793,6 +793,7 @@ Deploy your local site to a public URL in a few steps. Pick where it runs:
 
 - [Fly.io](#deploy-to-flyio) is the recommended default, and the repository ships ready-made for it. A machine can suspend when idle (`auto_stop_machines = "suspend"` in `fly.toml`) and wakes in well under a second, so a personal site costs next to nothing to run. TLS, anycast routing, and volume snapshots are included.
 - [A VPS](#deploy-to-a-vps-experimental) has a fixed monthly price and no platform dependency, but runs, and bills, around the clock. One command sets up the server, including TLS.
+- [Cloudflare Workers](#deploy-to-cloudflare-workers-experimental) needs no server and fits a small site into the free plan, but the commands for backups and syncing don't work with it yet.
 
 Any other platform that supports Docker works with the included `Dockerfile`; without Docker, all you need is Node.js.
 
@@ -973,6 +974,36 @@ pnpm vps:env set ALIAS_DOMAINS="www.my-site.example.com,alias.example.com"
 Caddy then terminates TLS for all of them and the app redirects each to `ORIGIN`, so visitors and search engines end up on one address and you don't get a separate login per domain. Point each name's DNS at the server **before** setting it — Caddy verifies every name when it requests the certificate.
 
 **Doing it by hand instead:** the script is optional — `docker-compose.yml` runs on any docker host. Clone your site on the server, `cp .env.example .env` and set `ADMIN_PASSWORD`, `ORIGIN="https://my-site.example.com"`, and `LANGUAGES`, then `docker compose up -d --build`. The app listens on `127.0.0.1:3000`; put a reverse proxy with TLS in front (with Caddy that's the whole config: `my-site.example.com { reverse_proxy 127.0.0.1:3000 }`). Ship updates with `git pull && docker compose up -d --build`. For the data commands, a hand-managed setup has nothing to auto-discover, so set the explicit keys alongside `DEPLOY_HOST` in your local `.env`: `RESTART_CMD="docker restart editable"`, `REMOTE_EXEC="docker exec editable"`, and `HOST_DATA_DIR` pointing at the `./data` bind mount as an absolute path (without the script, the container keeps the default name `editable`).
+
+### Deploy to Cloudflare Workers (experimental)
+
+Run your site on [Cloudflare Workers](https://workers.cloudflare.com), without a server. The whole site, content and uploads, lives in one [Durable Object](https://developers.cloudflare.com/durable-objects/), which has a SQLite database of its own and sleeps while nobody visits.
+
+Try it on your machine first. This needs no account, and keeps its content in `.wrangler`, apart from `data`:
+
+```sh
+pnpm cloudflare:dev
+```
+
+Then sign in to Cloudflare, and open `wrangler.jsonc`. Set the `name` of your site and `LANGUAGES`, and add the address you will open it at to `vars`, such as `"ORIGIN": "https://my-site.my-account.workers.dev"`:
+
+```sh
+pnpm dlx wrangler@4 login
+```
+
+Set the admin password, then deploy. Run the second command again for every update:
+
+```sh
+pnpm dlx wrangler@4 secret put ADMIN_PASSWORD
+pnpm cloudflare:deploy
+```
+
+What to know before you choose it:
+
+- **On the free plan, limits stop the site instead of costing money.** It includes 100,000 requests a day and 1 GB for content and uploads. On the paid plan, a site can hold 10 GB, and usage beyond what is included is billed.
+- **It starts as a new site.** The `pnpm data:*` commands, automated backups, and publishing as a static site don't work with it yet, so there is no way to bring an existing site along.
+- **Cloudflare can restore the database** to any point of the last 30 days, but offers this only to code running in the Durable Object, and Editable has no command for it yet.
+- **Keep the class name:** your content belongs to `Site` in `wrangler.jsonc`, so don't rename or remove it.
 
 ### Add your license key
 

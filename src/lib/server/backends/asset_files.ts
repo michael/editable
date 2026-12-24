@@ -7,7 +7,7 @@ import { pipeline } from 'node:stream/promises';
 import { mirror_delete, mirror_file } from '../s3.js';
 import type { AssetData, Backend } from '../backend.js';
 
-type AssetFunctions = Pick<
+export type AssetFunctions = Pick<
 	Backend,
 	'write_asset' | 'read_asset' | 'asset_size' | 'delete_asset' | 'touch_asset' | 'list_assets'
 >;

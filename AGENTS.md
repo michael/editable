@@ -70,6 +70,10 @@ Svedit is a Svelte 5 rich content editor built around a graph-based document mod
 - Node components support editing, viewing, and static builds at once. Branch on `svedit.editable` and never on the build.
 - `StaticApp.svelte` provides only the part of the app context that viewing needs, and its session has no commands. Use anything else only while editing.
 
+## Cloudflare Workers
+
+`pnpm build:cloudflare` builds the same server for Cloudflare in `build-cloudflare`, with `scripts/cloudflare-adapter.js`. One Durable Object runs the whole site (`scripts/cloudflare-worker.js`), and `vite.config.ts` only swaps `server_backend.ts` for `server_backend.cloudflare.ts`. Its backend shares `sqlite_records` and the SQLite migrations, so migrations use nothing of `db` but `exec` and `prepare`, and queries bind at most 100 parameters. There is no file system, and no process to spawn. A restarted object may find its modules still loaded, so never keep its storage in a module.
+
 ## Scrollable editor layouts
 
 - Give wrappers that scroll editable node arrays `relative` positioning, as in `Nav.svelte`. Svedit's absolutely positioned node gaps and markers need a containing block that moves with the scrolling content. Keep the `Node` elements themselves static.

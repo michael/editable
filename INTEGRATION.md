@@ -29,6 +29,8 @@ const versions = await backend.save_documents({
 
 Editable comes with one backend, `sqlite_backend`: records in `data/db.sqlite3` and asset files in `data/assets`, which deployments, backups, Litestream, and the `pnpm data:*` commands work with. The deployment's own backend comes from `create_backend` in `src/app/create_backend.ts`; a host serving several sites passes one per site (see [Hosting several sites](#hosting-several-sites)).
 
+The Cloudflare build (`pnpm build:cloudflare`) swaps `src/app/server_backend.ts`, so the default `create_backend` returns `durable_object_backend` there: the same records and migrations in a Durable Object's SQLite database, with asset files as rows next to them. A backend of your own from `create_backend` is used as it is.
+
 ### The backend interface
 
 `src/lib/server/backend.ts` defines the interface and its record types. All functions are asynchronous:

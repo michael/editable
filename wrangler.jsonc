@@ -1,0 +1,13 @@
+{
+	"$schema": "https://unpkg.com/wrangler@4/config-schema.json",
+	"name": "editable",
+	"main": "build-cloudflare/worker.js",
+	"compatibility_date": "2026-12-01",
+	"compatibility_flags": ["nodejs_compat"],
+	"assets": { "directory": "build-cloudflare/client" },
+	"durable_objects": { "bindings": [{ "name": "SITE", "class_name": "Site" }] },
+	// The site's content. Removing this entry or renaming the class affects the stored site.
+	"exports": { "Site": { "type": "durable-object", "storage": "sqlite" } },
+	"vars": { "NODE_ENV": "production", "LANGUAGES": "en" },
+	"observability": { "enabled": true }
+}
