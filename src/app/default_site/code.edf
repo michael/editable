@@ -87,10 +87,10 @@
 				</body>
 			</prose>
 			<code_block language="bash">
-				<content>pnpm data:backup   # snapshot your local database
-pnpm data:pull     # copy the live site to your computer
-pnpm data:push     # replace the live site with your local state
-pnpm data:reset    # start over with this demo content</content>
+				<content>bun run data:backup   # snapshot your local database
+bun run data:pull     # copy the live site to your computer
+bun run data:push     # replace the live site with your local state
+bun run data:reset    # start over with this demo content</content>
 			</code_block>
 			<double_feature layout="outlined">
 				<start>
@@ -146,7 +146,7 @@ pnpm data:reset    # start over with this demo content</content>
 					<accordion_item>
 						<title>How do I back up my content?</title>
 						<body>
-							<paragraph><code>pnpm data:backup</code> takes a snapshot, and automated backups let you roll the live site back to a point in time. See <link href="https://editable.website/manual#backup-sync--recovery" target="_blank">Backup, sync &amp; recovery</link> in the manual.</paragraph>
+							<paragraph><code>bun run data:backup</code> takes a snapshot, and automated backups let you roll the live site back to a point in time. See <link href="https://editable.website/manual#backup-sync--recovery" target="_blank">Backup, sync &amp; recovery</link> in the manual.</paragraph>
 						</body>
 					</accordion_item>
 					<accordion_item>
@@ -176,7 +176,7 @@ pnpm data:reset    # start over with this demo content</content>
 					<accordion_item>
 						<title>Can AI assistants edit my content?</title>
 						<body>
-							<paragraph>Yes. Connect an AI assistant over MCP, and it can read and write your pages. On your computer, an agent with a shell needs no connection at all: <code>pnpm content</code> reads and writes your local site. Every page is also served as Markdown, so AI agents read your site cleanly. See <link href="https://editable.website/manual#edit-with-ai-agents" target="_blank">Edit with AI agents</link> in the manual.</paragraph>
+							<paragraph>Yes. Connect an AI assistant over MCP, and it can read and write your pages. On your computer, an agent with a shell needs no connection at all: <code>bun run content</code> reads and writes your local site. Every page is also served as Markdown, so AI agents read your site cleanly. See <link href="https://editable.website/manual#edit-with-ai-agents" target="_blank">Edit with AI agents</link> in the manual.</paragraph>
 						</body>
 					</accordion_item>
 				</items>

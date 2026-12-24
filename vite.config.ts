@@ -1,11 +1,11 @@
 /// <reference types="vitest/config" />
-import adapter from '@sveltejs/adapter-node';
+import adapter from '@sveltejs/adapter-bun';
 import tailwindcss from '@tailwindcss/vite';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig, type Plugin } from 'vite';
 import { resolve } from 'node:path';
 
-// `SVEDIT_ROOT=../svedit pnpm dev` uses the source of the Svedit checkout at that path, so changes
+// `SVEDIT_ROOT=../svedit bun run dev` uses the source of the Svedit checkout at that path, so changes
 // there show up live. Otherwise Svedit comes from npm.
 const svedit_root = process.env.SVEDIT_ROOT;
 const svedit_alias = svedit_root
@@ -39,7 +39,15 @@ export default defineConfig(({ mode }) => {
 			is_static && static_pages,
 			tailwindcss(),
 			sveltekit({
-				adapter: adapter(is_static ? { out: 'build-renderer', precompress: false } : {}),
+				adapter: adapter(
+					is_static
+						? { out: 'build-renderer' }
+						: {
+								precompress: true,
+								// Uploads may stall longer than Bun's 10 seconds; 255 is its maximum.
+								serverOptions: { idleTimeout: 255 }
+							}
+				),
 				// Published scripts load from absolute paths, since 404.html is served at any depth.
 				paths: { relative: !is_static },
 				// OAuth clients post token requests as forms without an Origin header,

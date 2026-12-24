@@ -103,9 +103,7 @@ if (process.env.BUCKET_NAME) {
 		});
 		if (existsSync(DB_PATH)) {
 			console.log('[backup] Database restored — downloading referenced assets…');
-			spawnSync('node', ['--disable-warning=ExperimentalWarning', script('./restore-assets.js')], {
-				stdio: 'inherit'
-			});
+			spawnSync(process.execPath, [script('./restore-assets.js')], { stdio: 'inherit' });
 		} else {
 			console.log('[backup] Nothing to restore (empty bucket) — starting fresh.');
 		}
@@ -118,5 +116,5 @@ if (process.env.BUCKET_NAME) {
 	start_replication();
 
 	// 4. Reconciliation sweep — upload-only, must not delay the server.
-	spawn('node', [script('./mirror-sweep.js')], { stdio: 'inherit' });
+	spawn(process.execPath, [script('./mirror-sweep.js')], { stdio: 'inherit' });
 }

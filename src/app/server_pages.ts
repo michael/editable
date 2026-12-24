@@ -18,7 +18,7 @@ import {
 	with_asset_cleanup
 } from './server_documents.js';
 
-// Changing a page's URL and deleting a page, for the editor, the MCP server, and `pnpm content`.
+// Changing a page's URL and deleting a page, for the editor, the MCP server, and `bun run content`.
 
 function create_page_url_error_result(code: string, message: string) {
 	return {

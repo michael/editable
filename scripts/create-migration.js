@@ -1,8 +1,8 @@
 // Create a migration in its backend's folder, src/app/migrations/<backend>:
 //
-//   pnpm migration:create <name>                      for the SQLite backend
-//   pnpm migration:create <name> --backend <backend>  for another backend
-//   pnpm migration:create <name> --after <id>         dated right after another migration,
+//   bun run migration:create <name>                      for the SQLite backend
+//   bun run migration:create <name> --backend <backend>  for another backend
+//   bun run migration:create <name> --after <id>         dated right after another migration,
 //                                                     in any backend's folder
 //
 // --editable uses Editable's namespace instead of the project's own.
@@ -29,7 +29,7 @@ for (let index = 0; index < args.length; index++) {
 	else name = argument;
 }
 
-if (!name) fail('Usage: pnpm migration:create <name> [--backend <backend>] [--after <id>]');
+if (!name) fail('Usage: bun run migration:create <name> [--backend <backend>] [--after <id>]');
 if (!/^[a-z][a-z0-9]*$/.test(backend)) fail(`Invalid backend name: ${backend}`);
 const slug = name
 	.trim()

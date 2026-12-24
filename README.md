@@ -8,19 +8,15 @@ From zero to a live-editable site in less than five minutes.
 
 ### Prerequisites
 
-You need [Git](https://git-scm.com/downloads), [pnpm](https://pnpm.io/installation), and Node.js 26. Already have them? Skip to **Install**.
+You need [Git](https://git-scm.com/downloads) and [Bun](https://bun.com/docs/installation) 1.5 or newer. Already have them? Skip to **Install**.
 
-Starting from scratch? Install pnpm:
-
-```sh
-curl -fsSL https://get.pnpm.io/install.sh | sh -
-```
-
-If `pnpm` is not found, open a new terminal first. Then install Node.js 26:
+Starting from scratch? Install Bun:
 
 ```sh
-pnpm runtime set node 26 -g
+curl -fsSL https://bun.com/install | bash
 ```
+
+If `bun` is not found, open a new terminal first.
 
 ### Install
 
@@ -29,7 +25,7 @@ The `stable` branch is the latest tested release. `main` may contain unfinished 
 ```sh
 git clone --branch stable https://github.com/michael/editable.git my-site
 cd my-site
-pnpm install
+bun install
 cp .env.example .env
 ```
 
@@ -43,7 +39,7 @@ LANGUAGES='en'
 And run the development server:
 
 ```sh
-pnpm dev
+bun run dev
 ```
 
 Open [http://localhost:5173](http://localhost:5173), press `⌘` or `Ctrl` + `E`, and log in with your `ADMIN_PASSWORD` to edit the site live. You can also log in at [/login](http://localhost:5173/login).
@@ -157,13 +153,13 @@ If your page is dark, add `color-scheme: dark` to color set 1 in `src/app.css`. 
 To reset your local database to the initial default site content (asks for confirmation and backs up your current database first; assets stay in place, and the fresh content appears on the next dev server start):
 
 ```sh
-pnpm data:reset
+bun run data:reset
 ```
 
 New sites start with the content in `src/app/default_site`, one EDF file per document: `banner.edf`, `nav.edf`, and `footer.edf` are shared by every page, and each other file is a page named by its URL, with `index.edf` the home page. To make them your own, for example for a starter kit, edit your local site and export it:
 
 ```sh
-pnpm content export-default
+bun run content export-default
 ```
 
 The export leaves out ids and values equal to their defaults, so `git diff` shows only what you changed. Uploaded images and videos are not included, so the default content can't use them yet.
@@ -204,7 +200,7 @@ Pass those paths to primitives and use the same paths to read values when layout
 </script>
 ```
 
-The `Nodes['hero']` annotation types the node against the schema, so `hero.` autocompletes its properties and a misspelled property fails `pnpm check`.
+The `Nodes['hero']` annotation types the node against the schema, so `hero.` autocompletes its properties and a misspelled property fails `bun run check`.
 
 `session.get` follows node references for you, so the last expression returns the media node rather than its stored id. Components do not need to know whether they are on a page, inside another block, or nested several arrays deep.
 
@@ -783,7 +779,7 @@ hero: function (tr) {
 
 ### 4. Try it
 
-Run `pnpm dev`, press `⌘` + `E` and log in. Select a top-level block on a page and cycle node types with `Ctrl` + `Shift` + `↑` / `↓` until it becomes a hero, or insert one fresh at a node gap. `Ctrl` + `Shift` + `←` / `→` flips between your two layouts, paste an image onto the media slot, and `⌘` + `S` saves — undo, selection, and copy/paste all work without any additional code, because they operate on the schema, not on your component.
+Run `bun run dev`, press `⌘` + `E` and log in. Select a top-level block on a page and cycle node types with `Ctrl` + `Shift` + `↑` / `↓` until it becomes a hero, or insert one fresh at a node gap. `Ctrl` + `Shift` + `←` / `→` flips between your two layouts, paste an image onto the media slot, and `⌘` + `S` saves — undo, selection, and copy/paste all work without any additional code, because they operate on the schema, not on your component.
 
 From here it's just iteration: add calls to action, give editors control over the image size, add a third layout, or ask your AI assistant to do it — the three-file pattern above is all the context it needs. The [Primitives](#primitives) chapter makes those extensions while unpacking the primitives used inside the component.
 
@@ -794,7 +790,7 @@ Deploy your local site to a public URL in a few steps. Pick where it runs:
 - [Fly.io](#deploy-to-flyio) is the recommended default, and the repository ships ready-made for it. A machine can suspend when idle (`auto_stop_machines = "suspend"` in `fly.toml`) and wakes in well under a second, so a personal site costs next to nothing to run. TLS, anycast routing, and volume snapshots are included.
 - [A VPS](#deploy-to-a-vps-experimental) has a fixed monthly price and no platform dependency, but runs, and bills, around the clock. One command sets up the server, including TLS.
 
-Any other platform that supports Docker works with the included `Dockerfile`; without Docker, all you need is Node.js.
+Any other platform that supports Docker works with the included `Dockerfile`; without Docker, all you need is Bun.
 
 Visitors see your changes as soon as you save them. To decide yourself when changes go live, [publish as a static site](#publish-as-a-static-site-optional) afterwards.
 
@@ -906,7 +902,7 @@ Editable runs on any amd64 host with Docker — a DigitalOcean droplet, a Hetzne
 Create the server with your ssh key installed, point your domain's A record at its IP, then:
 
 ```sh
-pnpm vps:deploy root@203.0.113.10 my-site.example.com
+bun run vps:deploy root@203.0.113.10 my-site.example.com
 ```
 
 The first run provisions the server — Docker, [Caddy](https://caddyserver.com) as the TLS-terminating reverse proxy, swap on machines with less than 2 GB RAM — copies `LANGUAGES` from your local `.env` (it stops if that is unset), asks you for an admin password, builds the Docker image locally, streams it over ssh, and starts the site. The server never needs access to your git repository or the memory to run a build. Your content lives in `/data` on the server — the same path Fly.io mounts and the same path inside the container; deploys replace the container and never touch that folder.
@@ -920,13 +916,13 @@ DEPLOY_HOST="root@203.0.113.10"            # who you ssh in as
 With `DEPLOY_HOST` set, no command needs the server address anymore. Ship an update — build, stream, replace the container, health-check:
 
 ```sh
-pnpm vps:deploy
+bun run vps:deploy
 ```
 
 See what's running and what you can roll back to — each image tag is a git commit, and the last three are kept on the server (a deploy from a working tree with uncommitted changes is tagged `<sha>-dirty` to keep experiments distinguishable from committed states):
 
 ```sh
-pnpm vps:status
+bun run vps:status
 
 # → Running: editable:939761c (Up 5 minutes) — https://my-site.example.com
 #
@@ -938,26 +934,26 @@ pnpm vps:status
 Follow the app's logs, the way `fly logs` does (Ctrl-C to stop):
 
 ```sh
-pnpm vps:logs
-pnpm vps:logs --tail 500        # more history before following
-pnpm vps:logs --no-follow       # print and exit
+bun run vps:logs
+bun run vps:logs --tail 500        # more history before following
+bun run vps:logs --no-follow       # print and exit
 ```
 
 Roll back a bad deploy by starting a previous image:
 
 ```sh
-pnpm vps:deploy --tag <sha>
+bun run vps:deploy --tag <sha>
 ```
 
-And every `pnpm data:*` command ([Backup, sync & recovery](#backup-sync--recovery)) targets the VPS too (`fly.toml` is ignored; remove or comment `DEPLOY_HOST` to target Fly.io again). Pull, push, backups, restores, point-in-time recovery — the whole toolbox behaves the same, including disaster recovery from the backup bucket on a fresh volume.
+And every `bun run data:*` command ([Backup, sync & recovery](#backup-sync--recovery)) targets the VPS too (`fly.toml` is ignored; remove or comment `DEPLOY_HOST` to target Fly.io again). Pull, push, backups, restores, point-in-time recovery — the whole toolbox behaves the same, including disaster recovery from the backup bucket on a fresh volume.
 
 The server keeps its own `.env` (the equivalent of `fly secrets`) — inspect and change it with the `env` command:
 
 ```sh
-pnpm vps:env                            # show it (secrets masked)
-pnpm vps:env set BUCKET_NAME=my-backup AWS_REGION=auto
-pnpm vps:env set ADMIN_PASSWORD      # no value = prompted, kept out of shell history
-pnpm vps:env unset BUCKET_NAME
+bun run vps:env                            # show it (secrets masked)
+bun run vps:env set BUCKET_NAME=my-backup AWS_REGION=auto
+bun run vps:env set ADMIN_PASSWORD      # no value = prompted, kept out of shell history
+bun run vps:env unset BUCKET_NAME
 ```
 
 `set` and `unset` restart the app and refresh the Caddy config, so the change takes effect immediately — no deploy needed, including for `ORIGIN` and `ALIAS_DOMAINS`. For [automated backups](#automated-backups-optional), the `BUCKET_*` / `AWS_*` secrets belong in the server's `.env` — the first deploy copies them from your local `.env` if present; after that, changes are explicit via `vps:env`.
@@ -967,7 +963,7 @@ pnpm vps:env unset BUCKET_NAME
 `ORIGIN` is the one canonical address of your site. Any other domain pointing at the server — `www.`, a second hostname — needs to be named so Caddy can get a certificate for it:
 
 ```sh
-pnpm vps:env set ALIAS_DOMAINS="www.my-site.example.com,alias.example.com"
+bun run vps:env set ALIAS_DOMAINS="www.my-site.example.com,alias.example.com"
 ```
 
 Caddy then terminates TLS for all of them and the app redirects each to `ORIGIN`, so visitors and search engines end up on one address and you don't get a separate login per domain. Point each name's DNS at the server **before** setting it — Caddy verifies every name when it requests the certificate.
@@ -976,7 +972,7 @@ Caddy then terminates TLS for all of them and the app redirects each to `ORIGIN`
 
 ### Add your license key
 
-Editable is free for non-commercial websites. A commercial website needs a [license](https://editable.website/#pricing) for its domain. Until a license key is set, editors see a short hint about licensing in edit mode. Set the key as a secret, on a VPS with `pnpm vps:env set`, or in `.env` to hide the hint locally:
+Editable is free for non-commercial websites. A commercial website needs a [license](https://editable.website/#pricing) for its domain. Until a license key is set, editors see a short hint about licensing in edit mode. Set the key as a secret, on a VPS with `bun run vps:env set`, or in `.env` to hide the hint locally:
 
 ```sh
 fly secrets set LICENSE_KEY="EDITABLE_V2_…"
@@ -1027,7 +1023,7 @@ The public site is kept in an S3 bucket. [Cloudflare R2](https://developers.clou
 3. **Show the home page** at `/`. Open the domain in Cloudflare, then **Rules → Overview → Create rule → URL Rewrite Rule**. Choose **Custom filter expression** and enter `http.host eq "www.example.com" and http.request.uri.path eq "/"`. Set **Path** to **Rewrite to → Static**, `/index.html`, and deploy the rule.
 4. **Create an access key** under **R2 object storage → Manage API Tokens**, with the permission **Object Read & Write** for this bucket only. Keep the page open, since the secret is shown once.
 
-Then add these secrets to the site you edit. `ORIGIN` stays the URL you edit at, and the endpoint is listed as **S3 API** next to the API tokens. On a VPS, set them with `pnpm vps:env set`:
+Then add these secrets to the site you edit. `ORIGIN` stays the URL you edit at, and the endpoint is listed as **S3 API** next to the API tokens. On a VPS, set them with `bun run vps:env set`:
 
 ```sh
 fly secrets set \
@@ -1066,7 +1062,7 @@ Cloudflare then checks for changed and deleted pages once a minute, so a publish
 - **After you deploy changed code, publish once more** to bring it to the public site. The toolbar counts only changed content, so it doesn't remind you.
 - **Delete pages in Editable, then publish.** A file you remove from the bucket by hand is not uploaded again until it changes.
 - **Unused media** is deleted by the first publish after `ASSET_GRACE_PERIOD_DAYS` (default 7), and CDNs drop it within another day. To take a file down at once, delete it from the bucket and clear it from the CDN.
-- **To try publishing locally,** run `pnpm build:renderer` first, and again after you change code.
+- **To try publishing locally,** run `bun run build:renderer` first, and again after you change code.
 
 ### Use another host
 
@@ -1075,10 +1071,10 @@ Other S3-compatible storage works too, if it or the CDN in front of it serves `i
 Without a bucket, a command writes the same site to a folder, which you can upload to any static host:
 
 ```sh
-ORIGIN="https://www.example.com" pnpm build:static
+ORIGIN="https://www.example.com" bun run build:static
 ```
 
-The site is written to `build-static`, with `ORIGIN` as its public URL. It reads the content in `data`, so run it where that content is, or after `pnpm data:pull`.
+The site is written to `build-static`, with `ORIGIN` as its public URL. It reads the content in `data`, so run it where that content is, or after `bun run data:pull`.
 
 The page at `/about` is the file `about.html`, so the host has to serve it at that URL, and `404.html` for unknown ones. Cloudflare Pages, Netlify, and GitHub Pages do so by themselves. The site has to be at the root of a domain.
 
@@ -1107,27 +1103,27 @@ Copy your site between computer and server, and restore backups.
 
 Your whole site is in one folder, `data/`: an SQLite database (`db.sqlite3`) and uploaded assets (`assets/`). Locally it defaults to `./data`; on Fly.io it's a persistent volume at `/data`; on a VPS it's `/data` on the host, bind-mounted into the container at the same path. The data commands move that folder between your machine, your deployment, and — optionally — a backup bucket. The complete toolbox:
 
-- **pnpm data:pull** — Copy the live site's data to your machine
-- **pnpm data:push [--yes]** — Replace the live site's data with your local state — guarded, undoable
-- **pnpm data:backup [--remote]** — Snapshot the local database; remote backups are kept on the server and mirrored locally
-- **pnpm data:backups [--remote]** — List local snapshots; add --remote to list server snapshots
-- **pnpm data:restore &lt;name> [--remote] [--yes]** — Restore the local database from a snapshot; add --remote to restore the deployed database
-- **pnpm data:cloud-snapshots** — List points in time you can restore to — requires automated backups
-- **pnpm data:restore-cloud [--at &lt;timestamp>] [--yes]** — Roll the live site back to a point in time — requires automated backups
-- **pnpm data:pull-cloud [--at &lt;timestamp>]** — Rebuild your local data folder from the bucket — requires automated backups
-- **pnpm data:translations [--remote]** — List stored translation languages and document counts, including disabled languages; defaults to local data
-- **pnpm data:purge-translations &lt;language> [--remote] [--yes]** — Back up the database, then permanently delete one language's translations without restarting; defaults to local data
-- **pnpm data:verify [--remote]** — Health-check the local database and assets; add --remote to check the deployment
-- **pnpm data:reset [--yes]** — Reset your local database to fresh default site content, keeping assets
-- **pnpm litestream:install** — One-time local setup for data:pull-cloud — requires automated backups
+- **bun run data:pull** — Copy the live site's data to your machine
+- **bun run data:push [--yes]** — Replace the live site's data with your local state — guarded, undoable
+- **bun run data:backup [--remote]** — Snapshot the local database; remote backups are kept on the server and mirrored locally
+- **bun run data:backups [--remote]** — List local snapshots; add --remote to list server snapshots
+- **bun run data:restore &lt;name> [--remote] [--yes]** — Restore the local database from a snapshot; add --remote to restore the deployed database
+- **bun run data:cloud-snapshots** — List points in time you can restore to — requires automated backups
+- **bun run data:restore-cloud [--at &lt;timestamp>] [--yes]** — Roll the live site back to a point in time — requires automated backups
+- **bun run data:pull-cloud [--at &lt;timestamp>]** — Rebuild your local data folder from the bucket — requires automated backups
+- **bun run data:translations [--remote]** — List stored translation languages and document counts, including disabled languages; defaults to local data
+- **bun run data:purge-translations &lt;language> [--remote] [--yes]** — Back up the database, then permanently delete one language's translations without restarting; defaults to local data
+- **bun run data:verify [--remote]** — Health-check the local database and assets; add --remote to check the deployment
+- **bun run data:reset [--yes]** — Reset your local database to fresh default site content, keeping assets
+- **bun run litestream:install** — One-time local setup for data:pull-cloud — requires automated backups
 
 Maintenance commands (`backup`, `backups`, `restore`, `verify`, `translations`, and `purge-translations`) operate locally by default; add `--remote` for the configured deployment. `pull` and `push` retain their remote-to-local and local-to-remote directions. `reset` remains local only; cloud commands retain their existing destinations. Local backups go into `data-backups/`, which also holds remote backup mirrors. Local restore requires stopping the dev server and verifies the snapshot and its referenced assets before replacing the database; local backup, verification, and translation maintenance can run while the server is active.
 
-Disabling a language in `LANGUAGES` preserves its translations and media references. Original node deletions and page slug changes continue to update stored translations, even when multilingual support is completely disabled. To permanently remove a language, deploy the maintenance scripts, then run `pnpm data:translations --remote` and `pnpm data:purge-translations es --remote`. The purge asks for confirmation, takes a backup, and deletes the language's maps and rebuilds affected asset references in a single transaction on the live server. It does not replace the database or restart the app; concurrent writes may briefly wait for the transaction. Media files remain on disk and become eligible for normal cleanup after the configured grace period if nothing else references them. With `--remote`, the command uses the same Fly.io or VPS target as pull and push. Avoid editing that language during a purge: an open draft will become stale, but a fresh save can create translations again if the language remains enabled.
+Disabling a language in `LANGUAGES` preserves its translations and media references. Original node deletions and page slug changes continue to update stored translations, even when multilingual support is completely disabled. To permanently remove a language, deploy the maintenance scripts, then run `bun run data:translations --remote` and `bun run data:purge-translations es --remote`. The purge asks for confirmation, takes a backup, and deletes the language's maps and rebuilds affected asset references in a single transaction on the live server. It does not replace the database or restart the app; concurrent writes may briefly wait for the transaction. Media files remain on disk and become eligible for normal cleanup after the configured grace period if nothing else references them. With `--remote`, the command uses the same Fly.io or VPS target as pull and push. Avoid editing that language during a purge: an open draft will become stale, but a fresh save can create translations again if the language remains enabled.
 
-For your local database, run `pnpm data:translations` or `pnpm data:purge-translations es`. These use `DATA_DIR` from your shell environment (default `./data`), require no deployment connection, and can run while the dev server is active. A local purge first saves a consistent snapshot in `data-backups/local-<timestamp>-<id>.sqlite3` and uses the same transaction and media grace-period behavior as the live command.
+For your local database, run `bun run data:translations` or `bun run data:purge-translations es`. These use `DATA_DIR` from your shell environment (default `./data`), require no deployment connection, and can run while the dev server is active. A local purge first saves a consistent snapshot in `data-backups/local-<timestamp>-<id>.sqlite3` and uses the same transaction and media grace-period behavior as the live command.
 
-Arguments in brackets are optional; pnpm forwards them directly to the script, without an extra `--` separator. The cloud commands require [Automated backups](#automated-backups-optional). Commands that connect to a deployment read the target app from `fly.toml`; only append `-a <app>` if no app name is set there, or to override it. Remote restores print a summary of the restored state (documents, last edited, assets). Both local and remote restores back up the state they replace first. `pnpm data:help` prints this reference, with arguments, in the terminal.
+Arguments in brackets are optional; Bun forwards them directly to the script, without an extra `--` separator. The cloud commands require [Automated backups](#automated-backups-optional). Commands that connect to a deployment read the target app from `fly.toml`; only append `-a <app>` if no app name is set there, or to override it. Remote restores print a summary of the restored state (documents, last edited, assets). Both local and remote restores back up the state they replace first. `bun run data:help` prints this reference, with arguments, in the terminal.
 
 Pull the live site down to work on it locally, or push a local state up to production. Both directions sync the database and any missing assets.
 
@@ -1149,11 +1145,11 @@ Assets are content-addressed and immutable, so they only ever need to be added, 
 Every push prints an undo command. To roll back:
 
 ```bash
-pnpm data:backups --remote # list the live site's snapshots
-pnpm data:restore <name> --remote # roll the live site back to one (name from the listing; file extension optional)
+bun run data:backups --remote # list the live site's snapshots
+bun run data:restore <name> --remote # roll the live site back to one (name from the listing; file extension optional)
 ```
 
-Snapshots are taken automatically before every push and restore, and on demand with `pnpm data:backup --remote` — each lives on the server (last 10 kept) and is mirrored to `data-backups/` on your machine (kept forever, prune by hand). `restore --remote` finds it in either place.
+Snapshots are taken automatically before every push and restore, and on demand with `bun run data:backup --remote` — each lives on the server (last 10 kept) and is mirrored to `data-backups/` on your machine (kept forever, prune by hand). `restore --remote` finds it in either place.
 
 A rollback restores only the database; it re-points at the same immutable asset pool, which is why `ASSET_GRACE_PERIOD_DAYS` (see [Deploy](#deploy)) defines how far back you can safely go.
 
@@ -1199,9 +1195,9 @@ All automatic uploads run only in the deployed app: local development never writ
 **Point-in-time restore to production.** Roll the live database back to an earlier restore point, shipped through the same guarded swap as a push (pre-restore backup, integrity validation, verification). List the available restore points, then pick one:
 
 ```sh
-pnpm data:cloud-snapshots                              # what moments can I restore to?
-pnpm data:restore-cloud                                # latest bucket state
-pnpm data:restore-cloud --at "2026-07-10T15:00:00Z"    # a specific moment
+bun run data:cloud-snapshots                              # what moments can I restore to?
+bun run data:restore-cloud                                # latest bucket state
+bun run data:restore-cloud --at "2026-07-10T15:00:00Z"    # a specific moment
 ```
 
 `--at` takes the UTC timestamps exactly as `data:cloud-snapshots` shows them.
@@ -1219,19 +1215,19 @@ Rebuild your local `data/` folder from nothing but the bucket — a new laptop, 
 One-time setup — install Litestream into the project (pinned to the same version the server runs, so local restores always read the exact format the server writes) and put the bucket credentials into your `.env` (see `.env.example`; read them from the machine with `fly ssh console -C env`). Local restores only ever read, so consider using read-only credentials here — most providers let you create a second, read-only access key for the bucket; how (and whether) is up to you:
 
 ```sh
-pnpm litestream:install
+bun run litestream:install
 ```
 
 Then:
 
 ```sh
-pnpm data:cloud-snapshots                           # list restore points
-pnpm data:pull-cloud                                # latest bucket state
-pnpm data:pull-cloud --at "2026-07-10T15:00:00Z"    # a specific moment
-pnpm dev                                            # inspect the restored state
+bun run data:cloud-snapshots                           # list restore points
+bun run data:pull-cloud                                # latest bucket state
+bun run data:pull-cloud --at "2026-07-10T15:00:00Z"    # a specific moment
+bun run dev                                            # inspect the restored state
 ```
 
-When you've found the state you want live, restore production to it with `pnpm data:restore-cloud --at <timestamp>`.
+When you've found the state you want live, restore production to it with `bun run data:restore-cloud --at <timestamp>`.
 
 ## Upgrading
 
@@ -1240,12 +1236,12 @@ New Editable releases are one `git pull` away.
 Because your site keeps Editable as the `upstream` remote (see [Your site is your repo](#your-site-is-your-repo)), improvements flow in with ordinary git. The ritual, in order:
 
 ```sh
-pnpm data:backup --remote   # snapshot the live database first
+bun run data:backup --remote   # snapshot the live database first
 git fetch upstream          # download available Editable releases
 git merge upstream/stable   # merge the latest Editable release
-pnpm install                # update dependencies (including svedit)
-pnpm data:pull              # bring your live content local
-pnpm dev                    # test the new code against your real content
+bun install                # update dependencies (including svedit)
+bun run data:pull              # bring your live content local
+bun run dev                    # test the new code against your real content
 fly deploy                  # ship it
 git push                    # your repo now holds the upgraded state
 ```
@@ -1269,7 +1265,7 @@ When a site opens, it runs the migrations it has not run yet, in id order and al
 Create a project migration with:
 
 ```sh
-pnpm migration:create add-redirects
+bun run migration:create add-redirects
 ```
 
 This creates a timestamped `custom` migration for the SQLite backend. Its filename is its permanent ID:
@@ -1286,7 +1282,7 @@ export default {
 } satisfies Migration;
 ```
 
-`up` receives its backend's storage, for SQLite the [node:sqlite](https://nodejs.org/api/sqlite.html) handle as `db`, next to the content helpers and `documents`. One migration can change both, such as a new table and the content that moves into it.
+`up` receives its backend's storage, for SQLite the [node:sqlite](https://nodejs.org/api/sqlite.html) handle, which Bun implements, as `db`, next to the content helpers and `documents`. One migration can change both, such as a new table and the content that moves into it.
 
 Adding a custom content type usually needs no migration because documents are stored as they are. Write one when existing documents must be transformed or the storage must change.
 
@@ -1334,7 +1330,7 @@ Migrations may only change the site's data; filesystem, network, and other exter
 Migrations run in id order, so a migration's place in the chain is its timestamp. `--after <id>` dates a new migration one millisecond after another, for a fix-up that must run right after it:
 
 ```sh
-pnpm migration:create reconcile-heading --after 20261009T120000000Z_editable_site_banner
+bun run migration:create reconcile-heading --after 20261009T120000000Z_editable_site_banner
 ```
 
 A migration that must run before another is placed right after the one preceding that. This works because migrations that arrive together are all pending when a site upgrades. One dated before a migration a site already ran still runs, but later, and the log warns about it.
@@ -1365,7 +1361,7 @@ Let Claude and other AI agents write and update your pages for you.
 
 Editable is a remote [MCP](https://modelcontextprotocol.io) server at `https://your-site.example.com/mcp`. Agents can list, read, create, and edit pages and the shared banner, navigation, and footer.
 
-Back up your site before an agent edits it: `pnpm data:backup` for your local site, `pnpm data:backup --remote` for the live one (see [Backup, sync & recovery](#backup-sync--recovery)).
+Back up your site before an agent edits it: `bun run data:backup` for your local site, `bun run data:backup --remote` for the live one (see [Backup, sync & recovery](#backup-sync--recovery)).
 
 ### Connect a client
 
@@ -1381,19 +1377,19 @@ The client registers itself with your site and opens a browser window where you 
 
 ### Edit your local site
 
-For your local site, an agent with a shell needs no connection at all: `pnpm content` reads and writes the site in this folder's `data`, whichever dev server is running, or none. It runs the same checks as the tools below.
+For your local site, an agent with a shell needs no connection at all: `bun run content` reads and writes the site in this folder's `data`, whichever dev server is running, or none. It runs the same checks as the tools below.
 
 ```sh
-pnpm content pages
-pnpm content read / home.xml          # prints the version write needs
-pnpm content write home.xml --version <version>
-pnpm content create about.xml --slug about
-pnpm content url /about about-us        # the old URL redirects
-pnpm content delete /about-us
-pnpm content image house.webp house-w*.webp --alt "The house in spring"
+bun run content pages
+bun run content read / home.xml          # prints the version write needs
+bun run content write home.xml --version <version>
+bun run content create about.xml --slug about
+bun run content url /about about-us        # the old URL redirects
+bun run content delete /about-us
+bun run content image house.webp house-w*.webp --alt "The house in spring"
 ```
 
-`image` stores an image the agent encoded as the editor would: a WebP original with its resized variants, or an SVG with `--width` and `--height`. It checks the files and prints the `<image/>` element to use in a document. Run `pnpm content --help` for every command and the encoding rules.
+`image` stores an image the agent encoded as the editor would: a WebP original with its resized variants, or an SVG with `--width` and `--height`. It checks the files and prints the `<image/>` element to use in a document. Run `bun run content --help` for every command and the encoding rules.
 
 ### Tools
 

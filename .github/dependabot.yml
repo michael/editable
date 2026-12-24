@@ -1,7 +1,6 @@
-# Pull requests for new releases of the Dockerfile's images: Node.js, such as
-# security releases, and Litestream. For Node.js, bump devEngines in package.json
-# to match, then run pnpm install so the lockfile pins the same runtime for
-# development. For Litestream, rerun pnpm litestream:install locally.
+# Pull requests for new releases of the Dockerfile's images: Bun and Litestream.
+# For Bun, bump packageManager in package.json to match, so development and CI
+# run the same release. For Litestream, rerun bun run litestream:install locally.
 version: 2
 updates:
   - package-ecosystem: 'docker'
@@ -9,6 +8,6 @@ updates:
     schedule:
       interval: 'daily'
     ignore:
-      # A new major Node.js line is a decision of its own, not a routine update.
-      - dependency-name: 'node'
+      # A new major Bun release is a decision of its own, not a routine update.
+      - dependency-name: 'oven/bun'
         update-types: ['version-update:semver-major']

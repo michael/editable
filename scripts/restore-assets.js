@@ -10,11 +10,11 @@
 // `data.sh pull-cloud`, and by `data.sh restore-cloud` against the staged
 // database. Standalone: no #lib imports.
 //
-// Usage: node --disable-warning=ExperimentalWarning restore-assets.js [db_path]
+// Usage: bun restore-assets.js [db_path]
 // db_path defaults to $DATA_DIR/db.sqlite3; assets always go to $DATA_DIR/assets.
 
 import { referenced_assets } from './asset-references.js';
-import { DatabaseSync } from 'node:sqlite';
+import { open_database } from './open-database.js';
 import { existsSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join, dirname, extname, resolve, sep } from 'node:path';
@@ -43,7 +43,7 @@ if (!s3_enabled()) {
 }
 
 // Same reference walk as check-assets.js.
-const db = new DatabaseSync(DB_PATH, { readOnly: true });
+const db = open_database(DB_PATH);
 const referenced = referenced_assets(db);
 const document_count = db.prepare('SELECT count(*) AS count FROM documents').get().count;
 

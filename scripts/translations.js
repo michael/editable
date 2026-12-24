@@ -1,6 +1,6 @@
-import { DatabaseSync } from 'node:sqlite';
 import { utimesSync } from 'node:fs';
 import { join, basename } from 'node:path';
+import { open_database } from './open-database.js';
 import { list_translations, purge_translations } from './translation-maintenance.js';
 
 const [db_path, action, language, confirmation, ...extra] = process.argv.slice(2);
@@ -15,7 +15,7 @@ if (
 	console.error('Usage: translations.js <db_path> list | <db_path> purge <language> --yes');
 	process.exit(2);
 }
-const db = new DatabaseSync(db_path, { readOnly: action === 'list' });
+const db = open_database(db_path);
 try {
 	db.exec('PRAGMA busy_timeout = 10000');
 	if (action === 'list') {

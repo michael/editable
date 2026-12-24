@@ -5,7 +5,7 @@
 #
 # Deployments are reached through a driver: 'fly' (Fly.io, the default) or
 # 'ssh' (any VPS reachable over plain ssh, running the app via docker compose
-# or bare node). All provider-specific behavior funnels through five
+# or bare bun). All provider-specific behavior funnels through five
 # primitives — ensure_running, remote, sftp_get, sftp_put, restart_app —
 # everything else is identical across providers.
 #
@@ -20,7 +20,7 @@
 #     locally) so it can be undone, validates before and after, and swaps the
 #     DB at boot with no live connection open.
 #
-# Usage: ./scripts/data.sh help (or pnpm data:help) prints the command reference.
+# Usage: ./scripts/data.sh help (or bun run data:help) prints the command reference.
 #
 # Fly driver: the target app is read from fly.toml (app = '...'), same as the
 # fly CLI. Override with -a <app> or the FLY_APP environment variable (-a wins).
@@ -28,11 +28,11 @@
 # Ssh driver: configured via environment variables or .env (environment wins).
 # For a server managed by scripts/vps-deploy.sh, DEPLOY_HOST is the only key
 # needed — the rest is discovered from the server. The explicit keys are for
-# other setups (bare node, hand-managed compose) and always override:
+# other setups (bare bun, hand-managed compose) and always override:
 #   DEPLOY_HOST      user@host to ssh into (setting this selects the driver)
 #   RESTART_CMD      how to restart the app, e.g. 'docker restart editable'
 #   REMOTE_EXEC      command prefix to enter the app context, e.g.
-#                    'docker exec editable' (empty = bare node on the host)
+#                    'docker exec editable' (empty = bare bun on the host)
 #   REMOTE_APP_DIR   app dir inside the exec context (default /app)
 #   REMOTE_DATA_DIR  data dir inside the exec context (default /data)
 #   HOST_DATA_DIR    data dir as visible to scp on the host — set when it's a
@@ -127,7 +127,7 @@ REMOTE_EXEC="${REMOTE_EXEC:-}"
 # A vps-deploy.sh-managed server needs only DEPLOY_HOST — the marker file at
 # /srv/editable/.deploy_env names the container and host data path, the way
 # fly.toml resolves the rest for the fly driver. Explicit values always win,
-# and without the marker (bare node, hand-managed compose) nothing changes
+# and without the marker (bare bun, hand-managed compose) nothing changes
 # and the explicit keys below stay required.
 SSH_CONFIG_DISCOVERED=false
 discover_ssh_config() {
@@ -216,10 +216,10 @@ remote_retry() {
 verify_remote() {
 	local ctx="$1" out
 	out="$(remote_retry integrity)" ||
-		die "Could not reach '$APP' to verify (the machine may still be coming up) — the data operation itself succeeded; verify later with: pnpm data:verify --remote"
+		die "Could not reach '$APP' to verify (the machine may still be coming up) — the data operation itself succeeded; verify later with: bun run data:verify --remote"
 	printf '%s' "$out" | grep -qx 'ok' || die "Remote integrity_check failed — $ctx"
 	out="$(remote_retry check-assets)" ||
-		die "Could not reach '$APP' to verify assets — the data operation itself succeeded; verify later with: pnpm data:verify --remote"
+		die "Could not reach '$APP' to verify assets — the data operation itself succeeded; verify later with: bun run data:verify --remote"
 	printf '%s' "$out" | grep -q '^OK:' || die "Remote references missing assets — $ctx"
 }
 
@@ -284,7 +284,7 @@ snapshot_local_db() {
 	[ -f "$DATA_DIR_LOCAL/db.sqlite3" ] || die "No local database at $DATA_DIR_LOCAL/db.sqlite3"
 	sqlite3 "$DATA_DIR_LOCAL/db.sqlite3" "VACUUM INTO '$dest'"
 	[ "$(sqlite3 "$dest" 'PRAGMA integrity_check')" = "ok" ] || die "Local snapshot failed integrity_check"
-	node --disable-warning=ExperimentalWarning "$SCRIPT_DIR/check-assets.js" \
+	bun "$SCRIPT_DIR/check-assets.js" \
 		"$dest" "$DATA_DIR_LOCAL/assets" || die "Local snapshot references missing assets"
 }
 
@@ -318,7 +318,7 @@ cmd_push() {
 	# Push only the snapshot's working set (referenced originals and their
 	# variant directories). Unreferenced local history must not be copied to a
 	# deployment merely because it is still inside the local grace period.
-	node --disable-warning=ExperimentalWarning "$SCRIPT_DIR/check-assets.js" \
+	bun "$SCRIPT_DIR/check-assets.js" \
 		--list-entries "$TMP/push.db" "$DATA_DIR_LOCAL/assets" | sort >"$TMP/local_assets"
 	# The listing must provably succeed — a failed connection must not read
 	# as an empty asset list (pull would silently miss media). list-assets
@@ -346,14 +346,14 @@ cmd_push() {
 	restart_app
 
 	info "Verifying…"
-	verify_remote "restore with: pnpm data:restore $ts --remote"
+	verify_remote "restore with: bun run data:restore $ts --remote"
 
 	echo
 	echo "✓ Pushed to '$APP'. Undo with:"
 	if [ "$DRIVER" = "fly" ]; then
-		echo "    pnpm data:restore $ts --remote -a $APP"
+		echo "    bun run data:restore $ts --remote -a $APP"
 	else
-		echo "    pnpm data:restore $ts --remote"
+		echo "    bun run data:restore $ts --remote"
 	fi
 }
 
@@ -400,7 +400,7 @@ cmd_pull() {
 
 	# Never install a database whose media isn't actually here.
 	info "Validating pulled database against local assets…"
-	node --disable-warning=ExperimentalWarning "$SCRIPT_DIR/check-assets.js" \
+	bun "$SCRIPT_DIR/check-assets.js" \
 		"$TMP/pull.db" "$DATA_DIR_LOCAL/assets" ||
 		die "Pulled database references assets that are missing locally — nothing was installed"
 
@@ -431,7 +431,7 @@ cmd_restore_remote() {
 			*) [ -z "$name" ] || die "Specify only one backup"; name="$arg" ;;
 		esac
 	done
-	[ -n "$name" ] || die "Usage: pnpm data:restore <name> [--remote] [--yes]   (see: pnpm data:backups --remote)"
+	[ -n "$name" ] || die "Usage: bun run data:restore <name> [--remote] [--yes]   (see: bun run data:backups --remote)"
 	name="${name%.sqlite3}"
 	[[ "$name" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || die "Invalid backup name"
 
@@ -468,7 +468,7 @@ cmd_restore_remote() {
 	info "Verifying…"
 	local out
 	out="$(remote_retry integrity)" ||
-		die "Could not reach '$APP' to verify (the machine may still be coming up) — the restore itself succeeded; verify later with: pnpm data:verify --remote"
+		die "Could not reach '$APP' to verify (the machine may still be coming up) — the restore itself succeeded; verify later with: bun run data:verify --remote"
 	printf '%s' "$out" | grep -qx 'ok' || die "Remote integrity_check failed"
 	out="$(remote_retry check-assets)" || out=""
 	printf '%s' "$out" | grep -q '^OK:' ||
@@ -491,7 +491,7 @@ cmd_restore_cloud() {
 				at="${1:-}"
 				[ -n "$at" ] || die "--at requires an RFC3339 timestamp (e.g. 2026-07-10T15:00:00Z)"
 				;;
-			*) die "Unknown argument: $1   (usage: pnpm data:restore-cloud [--at <timestamp>] [--yes])" ;;
+			*) die "Unknown argument: $1   (usage: bun run data:restore-cloud [--at <timestamp>] [--yes])" ;;
 		esac
 		shift
 	done
@@ -528,7 +528,7 @@ cmd_restore_cloud() {
 	restart_app
 
 	info "Verifying…"
-	verify_remote "roll back with: pnpm data:restore $ts --remote"
+	verify_remote "roll back with: bun run data:restore $ts --remote"
 
 	echo
 	echo "✓ Restored '$APP' from the bucket${at:+ (as of $at)}: $(remote summary 2>/dev/null | tr '\n' ' ' | sed 's/ $//')."
@@ -545,15 +545,15 @@ cmd_pull_cloud() {
 				at="${1:-}"
 				[ -n "$at" ] || die "--at requires an RFC3339 timestamp (e.g. 2026-07-12T13:00:00Z)"
 				;;
-			*) die "Unknown argument: $1   (usage: pnpm data:pull-cloud [--at <timestamp>])" ;;
+			*) die "Unknown argument: $1   (usage: bun run data:pull-cloud [--at <timestamp>])" ;;
 		esac
 		shift
 	done
 
-	# Prefer the project-local, version-pinned binary (pnpm litestream:install).
+	# Prefer the project-local, version-pinned binary (bun run litestream:install).
 	PATH="$SCRIPT_DIR/../node_modules/.bin:$PATH"
 	command -v litestream >/dev/null 2>&1 ||
-		die "litestream is not installed — run: pnpm litestream:install"
+		die "litestream is not installed — run: bun run litestream:install"
 
 	# Bucket credentials from the environment, falling back to .env.
 	if [ -z "${BUCKET_NAME:-}" ] && [ -f .env ]; then
@@ -583,7 +583,7 @@ cmd_pull_cloud() {
 	# Assets first, against the not-yet-installed database: if a referenced
 	# asset can't be produced, nothing is installed and local data/ is untouched.
 	info "Downloading referenced assets…"
-	node --disable-warning=ExperimentalWarning "$SCRIPT_DIR/restore-assets.js" "$TMP/cloud.db" ||
+	bun "$SCRIPT_DIR/restore-assets.js" "$TMP/cloud.db" ||
 		die "Could not restore all referenced assets — nothing was installed"
 
 	if [ -f "$DATA_DIR_LOCAL/db.sqlite3" ]; then
@@ -622,14 +622,14 @@ cmd_reset() {
 	rm -f "$DATA_DIR_LOCAL/db.sqlite3" "$DATA_DIR_LOCAL/db.sqlite3-wal" "$DATA_DIR_LOCAL/db.sqlite3-shm"
 
 	echo
-	echo "✓ Local database cleared. Start the dev server (pnpm dev) to get a freshly seeded site."
+	echo "✓ Local database cleared. Start the dev server (bun run dev) to get a freshly seeded site."
 	if [ -f "$BACKUP_DIR_LOCAL/local-$ts.sqlite3" ]; then
 		echo "  Previous database: $BACKUP_DIR_LOCAL/local-$ts.sqlite3"
 	fi
 }
 
 cmd_backup() {
-	[ "$#" -eq 0 ] || die "Usage: pnpm data:backup [--remote]"
+	[ "$#" -eq 0 ] || die "Usage: bun run data:backup [--remote]"
 	if [ "$TARGET_REMOTE" = true ]; then cmd_backup_remote; return; fi
 	[ -f "$DATA_DIR_LOCAL/db.sqlite3" ] || die "No local database at $DATA_DIR_LOCAL/db.sqlite3"
 	mkdir -p "$BACKUP_DIR_LOCAL"
@@ -640,7 +640,7 @@ cmd_backup() {
 }
 
 cmd_backups() {
-	[ "$#" -eq 0 ] || die "Usage: pnpm data:backups [--remote]"
+	[ "$#" -eq 0 ] || die "Usage: bun run data:backups [--remote]"
 	if [ "$TARGET_REMOTE" = true ]; then cmd_backups_remote; return; fi
 	echo "Local backups in $BACKUP_DIR_LOCAL (includes remote mirrors):"
 	local backup
@@ -651,11 +651,11 @@ cmd_backups() {
 }
 
 cmd_verify() {
-	[ "$#" -eq 0 ] || die "Usage: pnpm data:verify [--remote]"
+	[ "$#" -eq 0 ] || die "Usage: bun run data:verify [--remote]"
 	if [ "$TARGET_REMOTE" = true ]; then cmd_verify_remote; return; fi
 	[ -f "$DATA_DIR_LOCAL/db.sqlite3" ] || die "No local database at $DATA_DIR_LOCAL/db.sqlite3"
 	[ "$(sqlite3 "$DATA_DIR_LOCAL/db.sqlite3" 'PRAGMA integrity_check')" = "ok" ] || die "Local integrity_check failed"
-	node --disable-warning=ExperimentalWarning "$SCRIPT_DIR/check-assets.js" "$DATA_DIR_LOCAL/db.sqlite3" "$DATA_DIR_LOCAL/assets"
+	bun "$SCRIPT_DIR/check-assets.js" "$DATA_DIR_LOCAL/db.sqlite3" "$DATA_DIR_LOCAL/assets"
 	echo "✓ Local database and assets are healthy ($DATA_DIR_LOCAL)."
 }
 
@@ -670,7 +670,7 @@ cmd_restore() {
 		esac
 	done
 	name="${name%.sqlite3}"
-	[[ "$name" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || die "Usage: pnpm data:restore <name> [--remote] [--yes] (see: pnpm data:backups)"
+	[[ "$name" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || die "Usage: bun run data:restore <name> [--remote] [--yes] (see: bun run data:backups)"
 	[ -f "$BACKUP_DIR_LOCAL/$name.sqlite3" ] || die "Backup '$name' not found in $BACKUP_DIR_LOCAL/"
 	if command -v lsof >/dev/null 2>&1 && lsof "$DATA_DIR_LOCAL/db.sqlite3" >/dev/null 2>&1; then
 		die "Local database is open — stop the dev server before restoring."
@@ -678,7 +678,7 @@ cmd_restore() {
 	# Stage a consistent snapshot and verify it before replacing local data.
 	sqlite3 "$BACKUP_DIR_LOCAL/$name.sqlite3" "VACUUM INTO '$TMP/restore.db'"
 	[ "$(sqlite3 "$TMP/restore.db" 'PRAGMA integrity_check')" = "ok" ] || die "Backup failed integrity_check"
-	node --disable-warning=ExperimentalWarning "$SCRIPT_DIR/check-assets.js" "$TMP/restore.db" "$DATA_DIR_LOCAL/assets"
+	bun "$SCRIPT_DIR/check-assets.js" "$TMP/restore.db" "$DATA_DIR_LOCAL/assets"
 	[ "$yes" = "--yes" ] || confirm "Restore your local database ($DATA_DIR_LOCAL/db.sqlite3) from '$name'?"
 	if [ -f "$DATA_DIR_LOCAL/db.sqlite3" ]; then cmd_backup; fi
 	mkdir -p "$DATA_DIR_LOCAL"
@@ -700,11 +700,11 @@ cmd_backup_remote() {
 }
 
 cmd_translations() {
-	[ "$#" -eq 0 ] || die "Usage: pnpm data:translations [--remote]"
+	[ "$#" -eq 0 ] || die "Usage: bun run data:translations [--remote]"
 	if [ "$TARGET_REMOTE" = false ]; then
 		[ -f "$DATA_DIR_LOCAL/db.sqlite3" ] || die "No local database at $DATA_DIR_LOCAL/db.sqlite3"
 		info "Local translations ($DATA_DIR_LOCAL/db.sqlite3)"
-		node --disable-warning=ExperimentalWarning "$SCRIPT_DIR/translations.js" "$DATA_DIR_LOCAL/db.sqlite3" list
+		bun "$SCRIPT_DIR/translations.js" "$DATA_DIR_LOCAL/db.sqlite3" list
 		return
 	fi
 	need_app translations
@@ -723,12 +723,12 @@ cmd_purge_translations() {
 		esac
 	done
 	[[ "$language" =~ ^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$ ]] ||
-		die "Usage: pnpm data:purge-translations <language> [--remote] [--yes]"
+		die "Usage: bun run data:purge-translations <language> [--remote] [--yes]"
 	if [ "$remote_mode" = false ]; then
 		cmd_translations
 		[ "$yes" = "--yes" ] || confirm "Permanently delete all '$language' translations in your local database ($DATA_DIR_LOCAL/db.sqlite3)?"
 		cmd_backup
-		node --disable-warning=ExperimentalWarning "$SCRIPT_DIR/translations.js" "$DATA_DIR_LOCAL/db.sqlite3" purge "$language" --yes
+		bun "$SCRIPT_DIR/translations.js" "$DATA_DIR_LOCAL/db.sqlite3" purge "$language" --yes
 		return
 	fi
 	need_app purge-translations
@@ -754,7 +754,7 @@ cmd_verify_remote() {
 	need_app verify
 	ensure_running
 	info "Verifying '$APP'…"
-	verify_remote "list restore points with: pnpm data:backups --remote"
+	verify_remote "list restore points with: bun run data:backups --remote"
 	echo "✓ '$APP' is healthy: $(remote summary 2>/dev/null | tr '\n' ' ' | sed 's/ $//')."
 }
 
@@ -768,22 +768,22 @@ cmd_cloud_snapshots() {
 
 usage() {
 	cat <<'EOF'
-Data commands (via pnpm; arguments are forwarded directly):
+Data commands (via Bun; arguments are forwarded directly):
 
-  pnpm data:pull                            copy the live site's data to your machine
-  pnpm data:push [--yes]                    replace the live site's data with your local state
-  pnpm data:backup [--remote]               snapshot the local or remote database
-  pnpm data:backups [--remote]              list local or remote snapshots
-  pnpm data:restore <name> [--remote] [--yes] restore a local or remote snapshot
-  pnpm data:cloud-snapshots                 list restore points in the backup bucket
-  pnpm data:restore-cloud [--at <ts>] [--yes] roll the live site back to a point in time
-  pnpm data:pull-cloud [--at <ts>]          rebuild local data/ from the backup bucket
-  pnpm data:translations [--remote]         list stored languages (local by default)
-  pnpm data:purge-translations <lang> [--remote] [--yes]
+  bun run data:pull                            copy the live site's data to your machine
+  bun run data:push [--yes]                    replace the live site's data with your local state
+  bun run data:backup [--remote]               snapshot the local or remote database
+  bun run data:backups [--remote]              list local or remote snapshots
+  bun run data:restore <name> [--remote] [--yes] restore a local or remote snapshot
+  bun run data:cloud-snapshots                 list restore points in the backup bucket
+  bun run data:restore-cloud [--at <ts>] [--yes] roll the live site back to a point in time
+  bun run data:pull-cloud [--at <ts>]          rebuild local data/ from the backup bucket
+  bun run data:translations [--remote]         list stored languages (local by default)
+  bun run data:purge-translations <lang> [--remote] [--yes]
                                            back up, then purge a language without restarting
-  pnpm data:verify [--remote]               health-check the local or remote database + assets
-  pnpm data:reset [--yes]                   reset local database to fresh demo content (assets stay)
-  pnpm litestream:install                   one-time local setup for the cloud commands
+  bun run data:verify [--remote]               health-check the local or remote database + assets
+  bun run data:reset [--yes]                   reset local database to fresh demo content (assets stay)
+  bun run litestream:install                   one-time local setup for the cloud commands
 
 Maintenance commands default to local data/. Add --remote to target a deployment.
 The remote target comes from fly.toml (Fly.io, override with: -a <app>) or from
