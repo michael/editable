@@ -979,32 +979,27 @@ Caddy then terminates TLS for all of them and the app redirects each to `ORIGIN`
 
 Run your site on [Cloudflare Workers](https://workers.cloudflare.com), without a server. The whole site, content and uploads, lives in one [Durable Object](https://developers.cloudflare.com/durable-objects/), which has a SQLite database of its own and sleeps while nobody visits.
 
-Try it on your machine first. This needs no account, and keeps its content in `.wrangler`, apart from `data`:
+You work on your site as always, with `pnpm dev` and your local `data` folder. Only the deployed site uses the Durable Object.
 
-```sh
-pnpm cloudflare:dev
-```
-
-Then sign in to Cloudflare, and open `wrangler.jsonc`. Set the `name` of your site and `LANGUAGES`, and add the address you will open it at to `vars`, such as `"ORIGIN": "https://my-site.my-account.workers.dev"`:
+Open `wrangler.jsonc`. Set the `name` of your site and `LANGUAGES`, and add the address you will open it at to `vars`, such as `"ORIGIN": "https://my-site.my-account.workers.dev"`. Then sign in to Cloudflare, set the admin password, and deploy:
 
 ```sh
 pnpm dlx wrangler@4 login
-```
-
-Set the admin password, then deploy. Run the second command again for every update:
-
-```sh
 pnpm dlx wrangler@4 secret put ADMIN_PASSWORD
 pnpm cloudflare:deploy
 ```
 
-To copy your site between your computer and Cloudflare, add its address to your local `.env`. [Backup, sync & recovery](#backup-sync--recovery) then works with it:
+Run `pnpm cloudflare:deploy` again whenever you change the code. It leaves the content of the live site alone.
+
+The deployed site starts with the default content. To move content between it and your computer, add its address to your **local** `.env`, so the data commands know which site to talk to:
 
 ```sh
 DEPLOY_HOST="https://my-site.my-account.workers.dev"
 ```
 
-`pnpm data:push` replaces the live site with your local one, and `pnpm data:pull` brings it back. Both use your Cloudflare sign-in: while they run, the site accepts a random token, set as the secret `DATA_TOKEN` and removed at the end. Backups of the live site are kept only on your computer, in `data-backups/`.
+Now `pnpm data:push` replaces the content of the live site with your local content, and `pnpm data:pull` replaces your local content with that of the live site. Both back up what they replace to `data-backups/` on your computer, the only place where backups of the live site are kept. See [Backup, sync & recovery](#backup-sync--recovery) for all commands.
+
+The data commands use your Cloudflare sign-in. While one runs, the site accepts a random token, set as the secret `DATA_TOKEN` and removed at the end.
 
 What to know before you choose it:
 
@@ -1012,6 +1007,7 @@ What to know before you choose it:
 - **Automated backups and publishing as a static site** don't work with it yet, and `pnpm data:purge-translations` only works locally. Purge there and push.
 - **Cloudflare can restore the database** to any point of the last 30 days, but offers this only to code running in the Durable Object, and Editable has no command for it yet.
 - **Keep the class name:** your content belongs to `Site` in `wrangler.jsonc`, so don't rename or remove it.
+- **To check the Cloudflare build before deploying,** run `pnpm cloudflare:dev`. It runs the site in Cloudflare's runtime on your machine, with separate content in `.wrangler`. You don't need it for everyday work.
 
 ### Add your license key
 
