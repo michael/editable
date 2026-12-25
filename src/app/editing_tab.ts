@@ -5,7 +5,7 @@ import { browser } from '$app/env';
 // said before; it is stored only while the page unloads, so a duplicated tab gets its own.
 const key = 'ew-tab';
 
-export const editing_tab = (browser && sessionStorage.getItem(key)) || crypto.randomUUID();
+export const editing_tab = browser ? sessionStorage.getItem(key) || crypto.randomUUID() : '';
 
 if (browser) {
 	sessionStorage.removeItem(key);

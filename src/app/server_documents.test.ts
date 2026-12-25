@@ -34,18 +34,20 @@ vi.mock('./services.js', async () => {
 import * as services from './services.js';
 const { backend, sqlite } = services as unknown as typeof services & { sqlite: DatabaseSync };
 import { apply_migrations } from './migrations.js';
-import {
-	default_page_document,
-	default_banner_document,
-	default_nav_document,
-	default_footer_document
-} from './default_site.js';
+import { create_default_site } from './default_site.js';
 import {
 	combine_page_document,
 	get_doc_from_db,
 	persist_document,
 	VersionConflictError
 } from './server_documents.js';
+
+const {
+	pages: [{ document: default_page_document }],
+	banner: default_banner_document,
+	nav: default_nav_document,
+	footer: default_footer_document
+} = create_default_site();
 
 const page_id = default_page_document.document_id;
 const banner_id = default_banner_document.document_id;
