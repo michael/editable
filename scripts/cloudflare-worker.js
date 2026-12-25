@@ -2,8 +2,17 @@
 // Durable Object runs the whole site, like the one process elsewhere: its SQLite database holds
 // the content and uploads, and requests see each other's writes at once.
 /* global FixedLengthStream */
+import { createHash, timingSafeEqual } from 'node:crypto';
 import { DurableObject } from 'cloudflare:workers';
 import { server } from './server.js';
+
+/** Whether a request comes from `pnpm data:push` or `data:pull`, which set DATA_TOKEN while they run. */
+function is_transfer(request, { DATA_TOKEN }) {
+	if (!DATA_TOKEN || !new URL(request.url).pathname.startsWith('/_data/')) return false;
+	const digest = (text) => createHash('sha256').update(text).digest();
+	const authorization = request.headers.get('authorization') ?? '';
+	return timingSafeEqual(digest(authorization), digest(`Bearer ${DATA_TOKEN}`));
+}
 
 export class Site extends DurableObject {
 	constructor(ctx, env) {
@@ -15,6 +24,7 @@ export class Site extends DurableObject {
 	}
 
 	async fetch(request) {
+		if (is_transfer(request, this.env) && globalThis.site_transfer) return this.transfer(request);
 		const response = await server.respond(request, {
 			getClientAddress: () => request.headers.get('cf-connecting-ip') ?? ''
 		});
@@ -25,6 +35,25 @@ export class Site extends DurableObject {
 		// Fails when the visitor leaves early.
 		response.body.pipeTo(writable).catch(() => {});
 		return new Response(readable, response);
+	}
+
+	async transfer(request) {
+		try {
+			if (request.method === 'GET' || !request.url.endsWith('/_data/records'))
+				return await globalThis.site_transfer(request);
+			// Replacing the records keeps other requests out. An error thrown in there would reset the object.
+			const body = await request.text();
+			const replace = () =>
+				globalThis.site_transfer(new Request(request.url, { method: 'PUT', body }));
+			const result = await this.ctx.blockConcurrencyWhile(() =>
+				replace().catch((error) => ({ error }))
+			);
+			if (result.error) throw result.error;
+			return result;
+		} catch (error) {
+			console.error('Data transfer failed:', error);
+			return new Response(error.cause?.message ?? error.message, { status: 500 });
+		}
 	}
 }
 

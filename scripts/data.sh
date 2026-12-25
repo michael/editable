@@ -3,9 +3,9 @@
 # Sync, back up, and recover the editable-website data folder (SQLite DB +
 # content-addressed assets) between your local machine and a deployment.
 #
-# Deployments are reached through a driver: 'fly' (Fly.io, the default) or
-# 'ssh' (any VPS reachable over plain ssh, running the app via docker compose
-# or bare node). All provider-specific behavior funnels through five
+# Deployments are reached through a driver: 'fly' (Fly.io, the default), 'ssh'
+# (any VPS reachable over plain ssh, running the app via docker compose or bare
+# node), or 'cloudflare' (Cloudflare Workers). All provider-specific behavior funnels through five
 # primitives — ensure_running, remote, sftp_get, sftp_put, restart_app —
 # everything else is identical across providers.
 #
@@ -38,7 +38,15 @@
 #   HOST_DATA_DIR    data dir as visible to scp on the host — set when it's a
 #                    docker bind mount (default: REMOTE_DATA_DIR)
 #   DEPLOY_NAME      label for backups and messages (default: the host)
-#   DEPLOY_DRIVER    'fly' or 'ssh' — set explicitly to override the inference
+#   DEPLOY_DRIVER    'fly', 'ssh', or 'cloudflare' — set explicitly to override
+#                    the inference
+#
+# Cloudflare driver: selected by a URL as DEPLOY_HOST, the site's address. The
+# Worker is the one in wrangler.jsonc, or DEPLOY_NAME or -a <name>. Its data is
+# reached with a random DATA_TOKEN, a secret set for the time a command runs.
+# What a server keeps on disk is kept in a temporary folder here, so backups
+# exist only in data-backups/. Against `pnpm cloudflare:dev`, set DATA_TOKEN
+# yourself, for both.
 #
 set -euo pipefail
 
@@ -49,12 +57,14 @@ APP="${FLY_APP:-}"
 ASSET_RE='^[a-f0-9]{64}(\.|$)'
 
 # Strip -a <app> from anywhere in the arg list (like fly's own commands).
+APP_ARG=""
 ARGS=()
 while [ $# -gt 0 ]; do
 	case "$1" in
 		-a)
 			[ $# -ge 2 ] || { echo "Error: -a requires an app name" >&2; exit 2; }
 			APP="$2"
+			APP_ARG="$2"
 			shift
 			;;
 		*) ARGS+=("$1") ;;
@@ -111,10 +121,14 @@ fi
 
 DRIVER="${DEPLOY_DRIVER:-}"
 if [ -z "$DRIVER" ]; then
-	if [ -n "${DEPLOY_HOST:-}" ]; then DRIVER=ssh; else DRIVER=fly; fi
+	case "${DEPLOY_HOST:-}" in
+		http://* | https://*) DRIVER=cloudflare ;;
+		?*) DRIVER=ssh ;;
+		*) DRIVER=fly ;;
+	esac
 fi
-[ "$DRIVER" = "fly" ] || [ "$DRIVER" = "ssh" ] || {
-	echo "Error: Unknown DEPLOY_DRIVER '$DRIVER' (expected 'fly' or 'ssh')" >&2
+[ "$DRIVER" = "fly" ] || [ "$DRIVER" = "ssh" ] || [ "$DRIVER" = "cloudflare" ] || {
+	echo "Error: Unknown DEPLOY_DRIVER '$DRIVER' (expected 'fly', 'ssh', or 'cloudflare')" >&2
 	exit 2
 }
 
@@ -156,7 +170,21 @@ if [ "$DRIVER" = "ssh" ]; then
 fi
 
 TMP="$(mktemp -d)"
-trap 'rm -rf "$TMP"' EXIT
+TOKEN_SET=false
+cleanup() {
+	rm -rf "$TMP"
+	[ "$TOKEN_SET" = false ] || wrangler secret delete DATA_TOKEN --name "$APP" </dev/null >/dev/null 2>&1 ||
+		echo "Warning: could not remove the secret DATA_TOKEN from '$APP'. Remove it with: pnpm dlx wrangler@4 secret delete DATA_TOKEN --name $APP" >&2
+}
+trap cleanup EXIT
+
+wrangler() { pnpm dlx wrangler@4 "$@"; }
+
+if [ "$DRIVER" = "cloudflare" ]; then
+	APP="${APP_ARG:-${DEPLOY_NAME:-$(sed -n -E 's/^[[:space:]]*"name":[[:space:]]*"([A-Za-z0-9-]+)".*/\1/p' "$SCRIPT_DIR/../wrangler.jsonc" | sed -n '1p')}}"
+	REMOTE_DATA="$TMP/remote"
+	mkdir -p "$REMOTE_DATA/assets"
+fi
 
 die() { echo "Error: $*" >&2; exit 1; }
 info() { echo "→ $*"; }
@@ -165,12 +193,25 @@ info() { echo "→ $*"; }
 plural() { [ "$1" -eq 1 ] && echo "$1 $2" || echo "$1 ${3:-${2}s}"; }
 
 need_app() {
+	if [ "$DRIVER" != "fly" ]; then
+		case "${DEPLOY_HOST:-}" in
+			http://* | https://*) ;;
+			*.workers.dev | *.workers.dev/) die "DEPLOY_HOST is missing its https:// — set DEPLOY_HOST='https://$DEPLOY_HOST'" ;;
+		esac
+	fi
 	discover_ssh_config
-	if [ "$DRIVER" = "ssh" ]; then
+	local provider
+	if [ "$DRIVER" = "cloudflare" ]; then
+		provider="Cloudflare"
+		[ -n "$APP" ] && [ -n "$DEPLOY_HOST" ] || die "No site configured — set DEPLOY_HOST='https://…' in .env and the name in wrangler.jsonc"
+	elif [ "$DRIVER" = "ssh" ]; then
+		provider="VPS"
 		[ -n "${DEPLOY_HOST:-}" ] || die "No deploy host configured — set DEPLOY_HOST='user@host' in .env or the environment"
 	else
+		provider="Fly.io"
 		[ -n "$APP" ] || die "No app configured — set app = 'my-site' in fly.toml, or pass -a <app>"
 	fi
+	info "$provider: $APP"
 }
 
 confirm() {
@@ -182,6 +223,18 @@ confirm() {
 
 MID=""
 ensure_running() {
+	if [ "$DRIVER" = "cloudflare" ]; then
+		if [ -z "${DATA_TOKEN:-}" ]; then
+			info "Opening '$APP' for a data transfer…"
+			DATA_TOKEN="$(node -p 'crypto.randomBytes(32).toString("hex")')"
+			# Set first, so an interrupted command removes the secret too.
+			TOKEN_SET=true
+			printf '%s' "$DATA_TOKEN" | wrangler secret put DATA_TOKEN --name "$APP" >"$TMP/wrangler.log" 2>&1 ||
+				{ cat "$TMP/wrangler.log" >&2; die "Could not set the secret DATA_TOKEN on '$APP' (signed in? pnpm dlx wrangler@4 login)"; }
+		fi
+		cloudflare_data wait
+		return
+	fi
 	if [ "$DRIVER" = "ssh" ]; then
 		# A VPS is always on — just confirm it's reachable before starting work.
 		ssh -o ConnectTimeout=10 "$DEPLOY_HOST" true >/dev/null 2>&1 ||
@@ -227,13 +280,39 @@ verify_remote() {
 # the app context on generic hosts (e.g. 'docker exec editable'); the env
 # prefix runs inside that context, so DATA_DIR always names the in-app path.
 remote() {
-	if [ "$DRIVER" = "ssh" ]; then
+	if [ "$DRIVER" = "cloudflare" ]; then
+		remote_cloudflare "$@"
+	elif [ "$DRIVER" = "ssh" ]; then
 		# shellcheck disable=SC2029
 		ssh "$DEPLOY_HOST" "${REMOTE_EXEC:+$REMOTE_EXEC }env DATA_DIR='$REMOTE_DATA' sh $REMOTE_APP_DIR/scripts/remote-db.sh $*"
 	else
 		fly ssh console -a "$APP" --machine "$MID" -C "sh $REMOTE_APP_DIR/scripts/remote-db.sh $*"
 	fi
 }
+
+cloudflare_data() {
+	SITE_URL="$DEPLOY_HOST" DATA_TOKEN="$DATA_TOKEN" DATA_DIR="$REMOTE_DATA" \
+		node --disable-warning=ExperimentalWarning "$SCRIPT_DIR/cloudflare-data.js" "$@"
+}
+
+# The helper's commands for a site without files: records and assets come from
+# the site, and the helper does the rest in the temporary folder.
+remote_cloudflare() {
+	case "$1" in
+		backup) cloudflare_data export "$REMOTE_DATA/backups/$2.sqlite3" ;;
+		snapshot) cloudflare_data export "$2" ;;
+		list-assets | check-assets) cloudflare_data "$1" ;;
+		tar-assets) cloudflare_data get-assets && run_remote_helper tar-assets ;;
+		extract-assets) run_remote_helper extract-assets && cloudflare_data put-assets ;;
+		integrity | summary | translations)
+			rm -f "$REMOTE_DATA/db.sqlite3"
+			cloudflare_data export "$REMOTE_DATA/db.sqlite3" && run_remote_helper "$1"
+			;;
+		prepare | clean-incoming | promote-stage | list-backups | prune-backups) run_remote_helper "$@" ;;
+		*) die "'$1' is not available on Cloudflare" ;;
+	esac
+}
+run_remote_helper() { DATA_DIR="$REMOTE_DATA" sh "$SCRIPT_DIR/remote-db.sh" "$@"; }
 
 # Translate an in-app data path to the path scp sees on the host — they only
 # differ when the data dir is a docker bind mount (HOST_DATA_DIR).
@@ -245,14 +324,18 @@ host_path() {
 }
 
 sftp_get() {
-	if [ "$DRIVER" = "ssh" ]; then
+	if [ "$DRIVER" = "cloudflare" ]; then
+		cp "$1" "$2"
+	elif [ "$DRIVER" = "ssh" ]; then
 		scp -q "$DEPLOY_HOST:$(host_path "$1")" "$2"
 	else
 		fly ssh sftp get -a "$APP" --machine "$MID" "$1" "$2"
 	fi
 }
 sftp_put() {
-	if [ "$DRIVER" = "ssh" ]; then
+	if [ "$DRIVER" = "cloudflare" ]; then
+		cp "$1" "$2"
+	elif [ "$DRIVER" = "ssh" ]; then
 		scp -q "$1" "$DEPLOY_HOST:$(host_path "$2")"
 	else
 		fly ssh sftp put -a "$APP" --machine "$MID" "$1" "$2"
@@ -261,7 +344,11 @@ sftp_put() {
 
 # Restart the app so the boot-time promote swaps in a staged database.
 restart_app() {
-	if [ "$DRIVER" = "ssh" ]; then
+	if [ "$DRIVER" = "cloudflare" ]; then
+		# Nothing to restart: the site takes the database in one transaction, or stays as it is.
+		cloudflare_data import "$REMOTE_DATA/incoming/db.sqlite3" ||
+			die "'$APP' did not accept the database and is unchanged"
+	elif [ "$DRIVER" = "ssh" ]; then
 		[ -n "${RESTART_CMD:-}" ] ||
 			die "Set RESTART_CMD (e.g. 'docker restart editable' or 'systemctl restart editable') so the staged database can be swapped in"
 		# shellcheck disable=SC2029
@@ -342,7 +429,7 @@ cmd_push() {
 	sftp_put "$TMP/push.db" "$REMOTE_DATA/incoming/db.sqlite3.part"
 	remote promote-stage
 
-	info "Restarting to swap in the new database…"
+	info "Swapping in the new database…"
 	restart_app
 
 	info "Verifying…"
@@ -350,7 +437,7 @@ cmd_push() {
 
 	echo
 	echo "✓ Pushed to '$APP'. Undo with:"
-	if [ "$DRIVER" = "fly" ]; then
+	if [ "$DRIVER" != "ssh" ]; then
 		echo "    pnpm data:restore $ts --remote -a $APP"
 	else
 		echo "    pnpm data:restore $ts --remote"
@@ -462,7 +549,7 @@ cmd_restore_remote() {
 		die "Backup '$name' not found on volume or in $BACKUP_DIR_LOCAL/"
 	fi
 
-	info "Restarting to swap in the restored database…"
+	info "Swapping in the restored database…"
 	restart_app
 
 	info "Verifying…"
@@ -482,6 +569,7 @@ cmd_restore_remote() {
 # ---- restore-cloud: point-in-time restore from the backup bucket -----------
 cmd_restore_cloud() {
 	need_app restore-cloud
+	[ "$DRIVER" != "cloudflare" ] || die "Automated backups are not available on Cloudflare"
 	local at="" yes=""
 	while [ $# -gt 0 ]; do
 		case "$1" in
@@ -524,7 +612,7 @@ cmd_restore_cloud() {
 
 	remote promote-stage
 
-	info "Restarting to swap in the restored database…"
+	info "Swapping in the restored database…"
 	restart_app
 
 	info "Verifying…"
@@ -732,6 +820,7 @@ cmd_purge_translations() {
 		return
 	fi
 	need_app purge-translations
+	[ "$DRIVER" != "cloudflare" ] || die "Not available on Cloudflare. Pull, purge locally, and push instead."
 	ensure_running
 	info "Remote translations on '$APP'"
 	remote translations
@@ -744,6 +833,11 @@ cmd_purge_translations() {
 
 cmd_backups_remote() {
 	need_app backups
+	if [ "$DRIVER" = "cloudflare" ]; then
+		echo "Backups of '$APP' in $BACKUP_DIR_LOCAL:"
+		(cd "$BACKUP_DIR_LOCAL" 2>/dev/null && ls -1t "$APP"-*.sqlite3 2>/dev/null) || true
+		return
+	fi
 	ensure_running
 	echo "Remote backups on '$APP':"
 	remote list-backups
@@ -760,6 +854,7 @@ cmd_verify_remote() {
 
 cmd_cloud_snapshots() {
 	need_app cloud-snapshots
+	[ "$DRIVER" != "cloudflare" ] || die "Automated backups are not available on Cloudflare"
 	ensure_running
 	echo "Restore points for '$APP', oldest first — restore one with restore-cloud/pull-cloud --at <timestamp>."
 	echo "Older points get consolidated over time: recent history is fine-grained, old history coarser."
@@ -787,7 +882,8 @@ Data commands (via pnpm; arguments are forwarded directly):
 
 Maintenance commands default to local data/. Add --remote to target a deployment.
 The remote target comes from fly.toml (Fly.io, override with: -a <app>) or from
-DEPLOY_HOST in .env (any VPS over plain ssh — see README → Deploy to a VPS).
+DEPLOY_HOST in .env (any VPS over plain ssh, or the https:// address of a site on
+Cloudflare Workers — see README → Deploy).
 Local backups start with local-. Remote snapshot names (<name>) look like my-site-20260712T143535Z-3f2a (file extension optional) — list them with data:backups.
 Timestamps (<ts>) are RFC3339 UTC, e.g. 2026-07-12T14:35:35Z — list them with data:cloud-snapshots.
 See README → Backup, sync & recovery for details.

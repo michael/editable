@@ -4,7 +4,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { open_sqlite, sqlite_backend } from './sqlite_backend.js';
-import { durable_object_backend, type DurableObjectStorage } from './durable_object_backend.js';
+import { durable_object_backend } from './durable_object_backend.js';
+import { fake_durable_object_storage } from './fake_durable_object_storage.js';
 import { test_backend } from './backend_tests.js';
 import { asset_files } from './asset_files.js';
 import { mirror_delete } from '../s3.js';
@@ -44,45 +45,8 @@ const sqlite = () => {
 
 test_backend('sqlite', sqlite);
 
-/** A Durable Object's storage on node:sqlite, whose transactions nest like savepoints. */
-function durable_object_storage(): DurableObjectStorage {
-	const db = open_sqlite(join(temp_dir(), 'object.sqlite3'));
-	return {
-		sql: {
-			exec(sql, ...params) {
-				// Only statements without parameters may come several at once.
-				if (!params.length && /;\s*\S/.test(sql)) db.exec(sql);
-				const rows = /;\s*\S/.test(sql) ? [] : db.prepare(sql).all(...(params as string[]));
-				return { toArray: () => rows };
-			}
-		},
-		transactionSync(work) {
-			db.exec('SAVEPOINT step');
-			try {
-				const result = work();
-				db.exec('RELEASE step');
-				return result;
-			} catch (error) {
-				db.exec('ROLLBACK TO step; RELEASE step');
-				throw error;
-			}
-		},
-		async transaction(work) {
-			db.exec('BEGIN');
-			try {
-				const result = await work();
-				db.exec('COMMIT');
-				return result;
-			} catch (error) {
-				db.exec('ROLLBACK');
-				throw error;
-			}
-		}
-	};
-}
-
 const durable_object = () => {
-	const storage = durable_object_storage();
+	const storage = fake_durable_object_storage(join(temp_dir(), 'object.sqlite3'));
 	return migrated(durable_object_backend(() => storage));
 };
 

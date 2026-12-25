@@ -14,16 +14,15 @@ export type DurableObjectStorage = {
 const CHUNK_BYTES = 1024 * 1024;
 
 /**
- * Records and asset files in the SQLite database of a Cloudflare Durable
- * Object, with the SQLite backend's migrations. The storage is asked for on
- * every use, since a restarted object gets a new one while modules live on.
+ * The SQLite database of a Durable Object. The storage is asked for on every
+ * use, since a restarted object gets a new one while modules live on.
  */
-export function durable_object_backend(get_storage: () => DurableObjectStorage): Backend {
+export function sqlite_on(get_storage: () => DurableObjectStorage): SqliteDatabase {
 	const query = (sql: string, ...params: unknown[]) =>
 		get_storage()
 			.sql.exec(sql, ...params)
 			.toArray();
-	const db: SqliteDatabase = {
+	return {
 		exec: (sql) => void query(sql),
 		prepare: (sql) => ({
 			get: (...params) => query(sql, ...params)[0],
@@ -31,6 +30,14 @@ export function durable_object_backend(get_storage: () => DurableObjectStorage):
 			run: (...params) => query(sql, ...params)
 		})
 	};
+}
+
+/**
+ * Records and asset files in the SQLite database of a Cloudflare Durable
+ * Object, with the SQLite backend's migrations.
+ */
+export function durable_object_backend(get_storage: () => DurableObjectStorage): Backend {
+	const db = sqlite_on(get_storage);
 	const transactions: SqliteTransactions = {
 		atomically: (work) => get_storage().transactionSync(work),
 		atomically_async: (work) => get_storage().transaction(work)

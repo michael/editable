@@ -793,7 +793,7 @@ Deploy your local site to a public URL in a few steps. Pick where it runs:
 
 - [Fly.io](#deploy-to-flyio) is the recommended default, and the repository ships ready-made for it. A machine can suspend when idle (`auto_stop_machines = "suspend"` in `fly.toml`) and wakes in well under a second, so a personal site costs next to nothing to run. TLS, anycast routing, and volume snapshots are included.
 - [A VPS](#deploy-to-a-vps-experimental) has a fixed monthly price and no platform dependency, but runs, and bills, around the clock. One command sets up the server, including TLS.
-- [Cloudflare Workers](#deploy-to-cloudflare-workers-experimental) needs no server and fits a small site into the free plan, but the commands for backups and syncing don't work with it yet.
+- [Cloudflare Workers](#deploy-to-cloudflare-workers-experimental) needs no server and fits a small site into the free plan.
 
 Any other platform that supports Docker works with the included `Dockerfile`; without Docker, all you need is Node.js.
 
@@ -998,10 +998,18 @@ pnpm dlx wrangler@4 secret put ADMIN_PASSWORD
 pnpm cloudflare:deploy
 ```
 
+To copy your site between your computer and Cloudflare, add its address to your local `.env`. [Backup, sync & recovery](#backup-sync--recovery) then works with it:
+
+```sh
+DEPLOY_HOST="https://my-site.my-account.workers.dev"
+```
+
+`pnpm data:push` replaces the live site with your local one, and `pnpm data:pull` brings it back. Both use your Cloudflare sign-in: while they run, the site accepts a random token, set as the secret `DATA_TOKEN` and removed at the end. Backups of the live site are kept only on your computer, in `data-backups/`.
+
 What to know before you choose it:
 
 - **On the free plan, limits stop the site instead of costing money.** It includes 100,000 requests a day and 1 GB for content and uploads. On the paid plan, a site can hold 10 GB, and usage beyond what is included is billed.
-- **It starts as a new site.** The `pnpm data:*` commands, automated backups, and publishing as a static site don't work with it yet, so there is no way to bring an existing site along.
+- **Automated backups and publishing as a static site** don't work with it yet, and `pnpm data:purge-translations` only works locally. Purge there and push.
 - **Cloudflare can restore the database** to any point of the last 30 days, but offers this only to code running in the Durable Object, and Editable has no command for it yet.
 - **Keep the class name:** your content belongs to `Site` in `wrangler.jsonc`, so don't rename or remove it.
 
@@ -1158,7 +1166,7 @@ Disabling a language in `LANGUAGES` preserves its translations and media referen
 
 For your local database, run `pnpm data:translations` or `pnpm data:purge-translations es`. These use `DATA_DIR` from your shell environment (default `./data`), require no deployment connection, and can run while the dev server is active. A local purge first saves a consistent snapshot in `data-backups/local-<timestamp>-<id>.sqlite3` and uses the same transaction and media grace-period behavior as the live command.
 
-Arguments in brackets are optional; pnpm forwards them directly to the script, without an extra `--` separator. The cloud commands require [Automated backups](#automated-backups-optional). Commands that connect to a deployment read the target app from `fly.toml`; only append `-a <app>` if no app name is set there, or to override it. Remote restores print a summary of the restored state (documents, last edited, assets). Both local and remote restores back up the state they replace first. `pnpm data:help` prints this reference, with arguments, in the terminal.
+Arguments in brackets are optional; pnpm forwards them directly to the script, without an extra `--` separator. The cloud commands require [Automated backups](#automated-backups-optional). On Cloudflare Workers, `DEPLOY_HOST` in `.env` names the site. Other commands that connect to a deployment read the target app from `fly.toml`; only append `-a <app>` if no app name is set there, or to override it. Remote restores print a summary of the restored state (documents, last edited, assets). Both local and remote restores back up the state they replace first. `pnpm data:help` prints this reference, with arguments, in the terminal.
 
 Pull the live site down to work on it locally, or push a local state up to production. Both directions sync the database and any missing assets.
 
