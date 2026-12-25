@@ -6,8 +6,13 @@
 	"compatibility_flags": ["nodejs_compat"],
 	"assets": { "directory": "build-cloudflare/client" },
 	"durable_objects": { "bindings": [{ "name": "SITE", "class_name": "Site" }] },
-	// The site's content. Removing this entry or renaming the class affects the stored site.
-	"exports": { "Site": { "type": "durable-object", "storage": "sqlite" } },
+	"exports": {
+		// The site's content. Removing this entry or renaming the class affects the stored site.
+		"Site": { "type": "durable-object", "storage": "sqlite" },
+		// Uploads are cached close to visitors, pages never.
+		"Assets": { "type": "worker", "cache": { "enabled": true } },
+		"default": { "type": "worker", "cache": { "enabled": false } }
+	},
 	"vars": { "NODE_ENV": "production", "LANGUAGES": "en" },
 	"observability": { "enabled": true }
 }

@@ -1006,6 +1006,7 @@ What to know before you choose it:
 - **On the free plan, limits stop the site instead of costing money.** It includes 100,000 requests a day and 1 GB for content and uploads. On the paid plan, a site can hold 10 GB, and usage beyond what is included is billed.
 - **Automated backups and publishing as a static site** don't work with it yet, and `pnpm data:purge-translations` only works locally. Purge there and push.
 - **Cloudflare can restore the database** to any point of the last 30 days, but offers this only to code running in the Durable Object, and Editable has no command for it yet.
+- **Images are cached close to your visitors,** pages never are, so edits show up at once. Videos usually come from the site itself. A deleted upload can stay reachable at its own address until its cached copy expires.
 - **Keep the class name:** your content belongs to `Site` in `wrangler.jsonc`, so don't rename or remove it.
 - **To check the Cloudflare build before deploying,** run `pnpm cloudflare:dev`. It runs the site in Cloudflare's runtime on your machine, with separate content in `.wrangler`. You don't need it for everyday work.
 
@@ -1020,6 +1021,8 @@ fly secrets set LICENSE_KEY="EDITABLE_V2_…"
 Editable does not check the key itself. To see whether a key is valid, paste it into [editable.website/verify-license](https://editable.website/verify-license).
 
 ### Cache assets with Cloudflare
+
+This is for sites on Fly.io or a VPS. A site on Cloudflare Workers already caches its images, and cache rules don't affect it.
 
 Cloudflare provides a free CDN and reduces bandwidth and file-serving work on your web server. Delegate your domain's nameservers to Cloudflare, and enable the proxy (orange cloud) for the DNS records that point to your site. Then add a **Cache Rule** for `/assets/`:
 
