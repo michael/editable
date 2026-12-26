@@ -1158,7 +1158,7 @@ Your whole site is in one folder, `data/`: an SQLite database (`db.sqlite3`) and
 
 - **pnpm data:pull** — Copy the live site's data to your machine
 - **pnpm data:push [--yes]** — Replace the live site's data with your local state — guarded, undoable
-- **pnpm data:backup [--remote]** — Snapshot the local database; remote backups are kept on the server and mirrored locally
+- **pnpm data:backup [--remote]** — Snapshot the local database, or the live one with --remote
 - **pnpm data:backups [--remote]** — List local snapshots; add --remote to list server snapshots
 - **pnpm data:restore &lt;name> [--remote] [--yes]** — Restore the local database from a snapshot; add --remote to restore the deployed database
 - **pnpm data:cloud-snapshots** — List points in time you can restore to — requires automated backups
@@ -1191,7 +1191,7 @@ Assets are content-addressed and immutable, so they only ever need to be added, 
 `push` is guarded so a bad push can't quietly break production:
 
 - The local database is validated (integrity check plus every referenced asset present) before anything is sent.
-- The current remote database is backed up first — on the volume **and** mirrored to `data-backups/` locally — before the new one is applied.
+- The current remote database is backed up first, before the new one is applied.
 - The new database is swapped in at boot, when no connection is open, so the live database can never be corrupted mid-write.
 - After the swap, the remote database is re-validated; if it fails, you're told the exact restore command.
 
@@ -1202,7 +1202,7 @@ pnpm data:backups --remote # list the live site's snapshots
 pnpm data:restore <name> --remote # roll the live site back to one (name from the listing; file extension optional)
 ```
 
-Snapshots are taken automatically before every push and restore, and on demand with `pnpm data:backup --remote` — each lives on the server (last 10 kept) and is mirrored to `data-backups/` on your machine (kept forever, prune by hand). `restore --remote` finds it in either place.
+Snapshots are taken automatically before every push and restore, and on demand with `pnpm data:backup --remote` — each lives on the server (last 10 kept) and is mirrored to `data-backups/` on your machine (kept forever, prune by hand). `restore --remote` finds it in either place. On Cloudflare Workers, backups are kept only in `data-backups/` on the computer that made them, so keep that folder safe.
 
 A rollback restores only the database; it re-points at the same immutable asset pool, which is why `ASSET_GRACE_PERIOD_DAYS` (see [Deploy](#deploy)) defines how far back you can safely go.
 

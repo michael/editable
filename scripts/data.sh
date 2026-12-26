@@ -804,7 +804,9 @@ cmd_backup_remote() {
 	remote backup "$ts" >/dev/null
 	sftp_get "$REMOTE_DATA/backups/$ts.sqlite3" "$BACKUP_DIR_LOCAL/$ts.sqlite3"
 	remote prune-backups "$KEEP_BACKUPS"
-	echo "✓ Backup '$ts' (remote volume + $BACKUP_DIR_LOCAL/$ts.sqlite3)"
+	local place="remote volume + "
+	[ "$DRIVER" != "cloudflare" ] || place=""
+	echo "✓ Backup '$ts' ($place$BACKUP_DIR_LOCAL/$ts.sqlite3)"
 }
 
 cmd_translations() {
