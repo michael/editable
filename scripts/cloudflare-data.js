@@ -66,7 +66,9 @@ const commands = {
 			if (response?.status === 200) return;
 			await new Promise((resolve) => setTimeout(resolve, 2000));
 		}
-		throw new Error(`${SITE_URL} does not accept data transfers. Is this version deployed there?`);
+		throw new Error(
+			`${SITE_URL} does not accept data transfers. Is this version deployed there, and is it the site named above?`
+		);
 	},
 
 	async export() {

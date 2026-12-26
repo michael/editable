@@ -236,11 +236,14 @@ ensure_running() {
 	if [ "$DRIVER" = "cloudflare" ]; then
 		if [ -z "${DATA_TOKEN:-}" ]; then
 			info "Opening '$APP' for a data transfer…"
+			# Setting a secret would create a site that does not exist.
+			wrangler secret list --name "$APP" </dev/null >"$TMP/wrangler.log" 2>&1 ||
+				{ cat "$TMP/wrangler.log" >&2; die "Could not open '$APP' (signed in? pnpm dlx wrangler@4 login)"; }
 			DATA_TOKEN="$(node -p 'crypto.randomBytes(32).toString("hex")')"
 			# Set first, so an interrupted command removes the secret too.
 			TOKEN_SET=true
 			printf '%s' "$DATA_TOKEN" | wrangler secret put DATA_TOKEN --name "$APP" >"$TMP/wrangler.log" 2>&1 ||
-				{ cat "$TMP/wrangler.log" >&2; die "Could not set the secret DATA_TOKEN on '$APP' (signed in? pnpm dlx wrangler@4 login)"; }
+				{ cat "$TMP/wrangler.log" >&2; die "Could not set the secret DATA_TOKEN on '$APP'"; }
 		fi
 		cloudflare_data wait
 		return

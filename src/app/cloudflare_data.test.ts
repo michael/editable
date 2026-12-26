@@ -67,10 +67,18 @@ beforeEach(async () => {
 	vi.spyOn(console, 'log').mockImplementation(() => {});
 	directory = mkdtempSync(join(tmpdir(), 'cloudflare-data-'));
 	mkdirSync(join(directory, 'bin'));
-	// Stands in for `pnpm dlx wrangler@4 secret put|delete`; the token arrives on stdin.
+	// Stands in for `pnpm dlx wrangler@4 secret list|put|delete … --name <site>`; the token arrives on stdin.
 	writeFileSync(
 		join(directory, 'bin', 'pnpm'),
-		`#!/bin/bash\necho "$4 $5 $7" >>'${directory}/wrangler.log'\n[ "$4" = put ] && cat >'${directory}/token' || rm '${directory}/token'\n`,
+		`#!/bin/bash
+name="\${@: -1}"
+echo "$4 $name" >>'${directory}/wrangler.log'
+case "$4" in
+	list) [ "$name" = my-site ] || { echo "Worker \\"$name\\" not found." >&2; exit 1; } ;;
+	put) cat >'${directory}/token' ;;
+	delete) rm '${directory}/token' ;;
+esac
+`,
 		{ mode: 0o755 }
 	);
 	const storage = fake_durable_object_storage(join(directory, 'object.sqlite3'));
@@ -184,7 +192,12 @@ it('opens the site with a new token each time, and closes it again, also after a
 	rmSync(join(directory, 'local', 'db.sqlite3'));
 	expect(await run('verify', '--remote')).toContain('→ Cloudflare: my-site\n');
 	await expect(run('restore', 'missing', '--remote', '--yes')).rejects.toThrow('not found');
-	expect(wrangler_calls()).toBe('put DATA_TOKEN my-site\ndelete DATA_TOKEN my-site\n'.repeat(3));
+	expect(wrangler_calls()).toBe('list my-site\nput my-site\ndelete my-site\n'.repeat(3));
 	expect(tokens.size).toBe(3);
 	expect(existsSync(join(directory, 'token'))).toBe(false);
+});
+
+it('changes nothing when the named site does not exist', async () => {
+	await expect(run('verify', '--remote', '-a', 'other')).rejects.toThrow('"other" not found');
+	expect(wrangler_calls()).toBe('list other\n');
 });
