@@ -95,7 +95,7 @@ it('accepts SVG token uploads as they are, and refuses other files sent as SVG',
 	});
 });
 
-it('rejects uploads without an admin session or a valid token', async () => {
+it('rejects uploads without an editor session or a valid token', async () => {
 	const body = webp_bytes(10, 10);
 	await expect(
 		(upload_original as any)({ request: request(body, { authorization: '' }), locals: {} })

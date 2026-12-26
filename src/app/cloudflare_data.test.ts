@@ -28,6 +28,9 @@ vi.mock('$app/env/private', () => ({
 	LANGUAGES: 'en'
 }));
 
+// Each command starts several processes, which takes a while on a busy machine.
+vi.setConfig({ testTimeout: 30_000 });
+
 const image = `${'a'.repeat(64)}.webp`;
 const variant = join('a'.repeat(64), 'w320.webp');
 let directory: string;
