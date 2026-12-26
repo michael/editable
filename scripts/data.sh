@@ -41,7 +41,8 @@
 #   DEPLOY_DRIVER    'fly', 'ssh', or 'cloudflare' — set explicitly to override
 #                    the inference
 #
-# Cloudflare driver: selected by a URL as DEPLOY_HOST, the site's address. The
+# Cloudflare driver: selected by an ORIGIN in wrangler.jsonc, the site's address,
+# or by a URL as DEPLOY_HOST, which wins, such as for a site running locally. The
 # Worker is the one in wrangler.jsonc, or DEPLOY_NAME or -a <name>. Its data is
 # reached with a random DATA_TOKEN, a secret set for the time a command runs.
 # What a server keeps on disk is kept in a temporary folder here, so backups
@@ -119,7 +120,16 @@ if [ -f "$SCRIPT_DIR/../.env" ]; then
 	done <"$SCRIPT_DIR/../.env"
 fi
 
+# A string from wrangler.jsonc, skipping lines that are commented out.
+wrangler_value() {
+	sed -n -E "/^[[:space:]]*\/\//d; s/^(.*[{,[:space:]])?\"$1\":[[:space:]]*\"([^\"]*)\".*/\2/p" "$SCRIPT_DIR/../wrangler.jsonc" 2>/dev/null | sed -n '1p' || true
+}
+
 DRIVER="${DEPLOY_DRIVER:-}"
+if [ -z "${DEPLOY_HOST:-}" ] && { [ -z "$DRIVER" ] || [ "$DRIVER" = "cloudflare" ]; }; then
+	DEPLOY_HOST="$(wrangler_value ORIGIN)"
+	[ -z "$DEPLOY_HOST" ] || DRIVER=cloudflare
+fi
 if [ -z "$DRIVER" ]; then
 	case "${DEPLOY_HOST:-}" in
 		http://* | https://*) DRIVER=cloudflare ;;
@@ -181,7 +191,7 @@ trap cleanup EXIT
 wrangler() { pnpm dlx wrangler@4 "$@"; }
 
 if [ "$DRIVER" = "cloudflare" ]; then
-	APP="${APP_ARG:-${DEPLOY_NAME:-$(sed -n -E 's/^[[:space:]]*"name":[[:space:]]*"([A-Za-z0-9-]+)".*/\1/p' "$SCRIPT_DIR/../wrangler.jsonc" | sed -n '1p')}}"
+	APP="${APP_ARG:-${DEPLOY_NAME:-$(wrangler_value name)}}"
 	REMOTE_DATA="$TMP/remote"
 	mkdir -p "$REMOTE_DATA/assets"
 fi
@@ -203,7 +213,7 @@ need_app() {
 	local provider
 	if [ "$DRIVER" = "cloudflare" ]; then
 		provider="Cloudflare"
-		[ -n "$APP" ] && [ -n "$DEPLOY_HOST" ] || die "No site configured — set DEPLOY_HOST='https://…' in .env and the name in wrangler.jsonc"
+		[[ -n "$APP" && "$DEPLOY_HOST" =~ ^https?:// ]] || die "No site configured — set the name and \"ORIGIN\": \"https://…\" in wrangler.jsonc"
 	elif [ "$DRIVER" = "ssh" ]; then
 		provider="VPS"
 		[ -n "${DEPLOY_HOST:-}" ] || die "No deploy host configured — set DEPLOY_HOST='user@host' in .env or the environment"
@@ -881,9 +891,9 @@ Data commands (via pnpm; arguments are forwarded directly):
   pnpm litestream:install                   one-time local setup for the cloud commands
 
 Maintenance commands default to local data/. Add --remote to target a deployment.
-The remote target comes from fly.toml (Fly.io, override with: -a <app>) or from
-DEPLOY_HOST in .env (any VPS over plain ssh, or the https:// address of a site on
-Cloudflare Workers — see README → Deploy).
+The remote target comes from DEPLOY_HOST in .env (any VPS over plain ssh), else from
+ORIGIN in wrangler.jsonc (Cloudflare Workers), else from fly.toml (Fly.io, override
+with: -a <app>) — see README → Deploy.
 Local backups start with local-. Remote snapshot names (<name>) look like my-site-20260712T143535Z-3f2a (file extension optional) — list them with data:backups.
 Timestamps (<ts>) are RFC3339 UTC, e.g. 2026-07-12T14:35:35Z — list them with data:cloud-snapshots.
 See README → Backup, sync & recovery for details.

@@ -991,13 +991,7 @@ pnpm cloudflare:deploy
 
 Run `pnpm cloudflare:deploy` again whenever you change the code. It leaves the content of the live site alone.
 
-The deployed site starts with the default content. To move content between it and your computer, add its address to your **local** `.env`, so the data commands know which site to talk to:
-
-```sh
-DEPLOY_HOST="https://my-site.my-account.workers.dev"
-```
-
-Now `pnpm data:push` replaces the content of the live site with your local content, and `pnpm data:pull` replaces your local content with that of the live site. Both back up what they replace to `data-backups/` on your computer, the only place where backups of the live site are kept. See [Backup, sync & recovery](#backup-sync--recovery) for all commands.
+The deployed site starts with the default content. To move content between it and your computer, use the data commands, which find the site through `ORIGIN` in `wrangler.jsonc`: `pnpm data:push` replaces the content of the live site with your local content, and `pnpm data:pull` replaces your local content with that of the live site. Both back up what they replace to `data-backups/` on your computer, the only place where backups of the live site are kept. See [Backup, sync & recovery](#backup-sync--recovery) for all commands.
 
 The data commands use your Cloudflare sign-in. While one runs, the site accepts a random token, set as the secret `DATA_TOKEN` and removed at the end.
 
@@ -1165,7 +1159,7 @@ Disabling a language in `LANGUAGES` preserves its translations and media referen
 
 For your local database, run `pnpm data:translations` or `pnpm data:purge-translations es`. These use `DATA_DIR` from your shell environment (default `./data`), require no deployment connection, and can run while the dev server is active. A local purge first saves a consistent snapshot in `data-backups/local-<timestamp>-<id>.sqlite3` and uses the same transaction and media grace-period behavior as the live command.
 
-Arguments in brackets are optional; pnpm forwards them directly to the script, without an extra `--` separator. The cloud commands require [Automated backups](#automated-backups-optional). On Cloudflare Workers, `DEPLOY_HOST` in `.env` names the site. Other commands that connect to a deployment read the target app from `fly.toml`; only append `-a <app>` if no app name is set there, or to override it. Remote restores print a summary of the restored state (documents, last edited, assets). Both local and remote restores back up the state they replace first. `pnpm data:help` prints this reference, with arguments, in the terminal.
+Arguments in brackets are optional; pnpm forwards them directly to the script, without an extra `--` separator. The cloud commands require [Automated backups](#automated-backups-optional). Commands that connect to a deployment use `DEPLOY_HOST` in `.env` if it is set, then `ORIGIN` in `wrangler.jsonc` for a site on Cloudflare Workers. Otherwise they read the target app from `fly.toml`; only append `-a <app>` if no app name is set there, or to override it. Remote restores print a summary of the restored state (documents, last edited, assets). Both local and remote restores back up the state they replace first. `pnpm data:help` prints this reference, with arguments, in the terminal.
 
 Pull the live site down to work on it locally, or push a local state up to production. Both directions sync the database and any missing assets.
 

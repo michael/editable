@@ -1,7 +1,7 @@
 import { beforeEach, afterEach, expect, it } from 'vitest';
 import { DatabaseSync } from 'node:sqlite';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, writeFileSync, readdirSync, rmSync } from 'node:fs';
+import { copyFileSync, mkdtempSync, mkdirSync, writeFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import initial_schema from '#app/migrations/sqlite/20260803T131059242Z_editable_initial_schema.js';
@@ -141,6 +141,46 @@ it('points out a Cloudflare address without https://', () => {
 	});
 	expect(result.status).toBe(1);
 	expect(result.stderr).toContain("set DEPLOY_HOST='https://my-site.my-account.workers.dev'");
+});
+
+it('finds a site on Cloudflare through wrangler.jsonc, unless DEPLOY_HOST names another', () => {
+	// Copied, since the script reads the files next to it. This stand-in shows where it would connect.
+	mkdirSync(join(directory, 'scripts'));
+	const script = join(directory, 'scripts', 'data.sh');
+	copyFileSync(script_path, script);
+	writeFileSync(
+		join(directory, 'scripts', 'cloudflare-data.js'),
+		'console.log(process.env.SITE_URL); process.exitCode = 1;'
+	);
+	const { env, ...rest } = options();
+	const target = (vars: string, deploy = {}) => {
+		writeFileSync(
+			join(directory, 'wrangler.jsonc'),
+			`{\n\t"name": "my-site",\n\t// "ORIGIN": "https://commented.out",\n\t"vars": { "LANGUAGES": "en"${vars} }\n}`
+		);
+		const { stdout, stderr } = spawnSync('bash', [script, 'verify', '--remote'], {
+			...rest,
+			env: {
+				...env,
+				DEPLOY_DRIVER: '',
+				DEPLOY_HOST: '',
+				DEPLOY_NAME: '',
+				FLY_APP: '',
+				DATA_TOKEN: 'token',
+				...deploy
+			}
+		});
+		return stdout + stderr;
+	};
+	const origin = ', "ORIGIN": "https://my-site.example.com"';
+	expect(target(origin)).toBe('→ Cloudflare: my-site\nhttps://my-site.example.com\n');
+	expect(target(origin, { DEPLOY_HOST: 'http://localhost:8787' })).toContain(
+		'http://localhost:8787'
+	);
+	expect(target(origin, { DEPLOY_HOST: 'root@203.0.113.10' })).toContain('VPS: 203.0.113.10');
+	expect(target(origin, { DEPLOY_DRIVER: 'fly' })).toContain('No app configured');
+	expect(target('')).toContain('No app configured');
+	expect(target(', "ORIGIN": "my-site.example.com"')).toContain('No site configured');
 });
 
 it('refuses a local restore while the database is open', () => {
