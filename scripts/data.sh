@@ -100,8 +100,10 @@ esac
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # Fall back to the app declared in fly.toml (-a and FLY_APP take precedence).
-if [ -z "$APP" ] && [ -f "$SCRIPT_DIR/../fly.toml" ]; then
-	APP="$(sed -n -E "s/^app[[:space:]]*=[[:space:]]*[\"']?([A-Za-z0-9-]+).*/\1/p" "$SCRIPT_DIR/../fly.toml" | sed -n '1p')"
+FLY_TOML_APP=""
+if [ -f "$SCRIPT_DIR/../fly.toml" ]; then
+	FLY_TOML_APP="$(sed -n -E "s/^app[[:space:]]*=[[:space:]]*[\"']?([A-Za-z0-9-]+).*/\1/p" "$SCRIPT_DIR/../fly.toml" | sed -n '1p')"
+	APP="${APP:-$FLY_TOML_APP}"
 fi
 
 # ---- deploy driver -----------------------------------------------------------
@@ -120,15 +122,19 @@ if [ -f "$SCRIPT_DIR/../.env" ]; then
 	done <"$SCRIPT_DIR/../.env"
 fi
 
-# A string from wrangler.jsonc, skipping lines that are commented out.
+# A string from wrangler.jsonc, on a line of its own or in vars, unless it is commented out.
 wrangler_value() {
-	sed -n -E "/^[[:space:]]*\/\//d; s/^(.*[{,[:space:]])?\"$1\":[[:space:]]*\"([^\"]*)\".*/\2/p" "$SCRIPT_DIR/../wrangler.jsonc" 2>/dev/null | sed -n '1p' || true
+	sed -n -E "/^[[:space:]]*\/\//d; s/^([[:space:]]*|.*\"vars\".*)\"$1\":[[:space:]]*\"([^\"]*)\".*/\2/p" "$SCRIPT_DIR/../wrangler.jsonc" 2>/dev/null | sed -n '1p' || true
 }
 
 DRIVER="${DEPLOY_DRIVER:-}"
+AMBIGUOUS=false
 if [ -z "${DEPLOY_HOST:-}" ] && { [ -z "$DRIVER" ] || [ "$DRIVER" = "cloudflare" ]; }; then
 	DEPLOY_HOST="$(wrangler_value ORIGIN)"
-	[ -z "$DEPLOY_HOST" ] || DRIVER=cloudflare
+	if [ -n "$DEPLOY_HOST" ]; then
+		[ -n "$DRIVER" ] || [ -z "$FLY_TOML_APP" ] || AMBIGUOUS=true
+		DRIVER=cloudflare
+	fi
 fi
 if [ -z "$DRIVER" ]; then
 	case "${DEPLOY_HOST:-}" in
@@ -203,6 +209,7 @@ info() { echo "→ $*"; }
 plural() { [ "$1" -eq 1 ] && echo "$1 $2" || echo "$1 ${3:-${2}s}"; }
 
 need_app() {
+	[ "$AMBIGUOUS" = false ] || die "Both fly.toml and wrangler.jsonc name a site — comment out the one you don't use, or set DEPLOY_DRIVER to 'fly' or 'cloudflare'"
 	if [ "$DRIVER" != "fly" ]; then
 		case "${DEPLOY_HOST:-}" in
 			http://* | https://*) ;;
@@ -894,8 +901,8 @@ Data commands (via pnpm; arguments are forwarded directly):
 
 Maintenance commands default to local data/. Add --remote to target a deployment.
 The remote target comes from DEPLOY_HOST in .env (any VPS over plain ssh), else from
-ORIGIN in wrangler.jsonc (Cloudflare Workers), else from fly.toml (Fly.io, override
-with: -a <app>) — see README → Deploy.
+ORIGIN in wrangler.jsonc (Cloudflare Workers) or app in fly.toml (Fly.io, override
+with: -a <app>), whichever is filled in — see README → Deploy.
 Local backups start with local-. Remote snapshot names (<name>) look like my-site-20260712T143535Z-3f2a (file extension optional) — list them with data:backups.
 Timestamps (<ts>) are RFC3339 UTC, e.g. 2026-07-12T14:35:35Z — list them with data:cloud-snapshots.
 See README → Backup, sync & recovery for details.

@@ -1,6 +1,9 @@
 {
 	"$schema": "https://unpkg.com/wrangler@4/config-schema.json",
-	"name": "editable",
+	// Your site's name at Cloudflare. Uncomment and set it before the first deploy (see README → Deploy),
+	// then commit. Every deploy and data command in this checkout targets this site.
+	// "name": "my-site",
+
 	"main": "build-cloudflare/worker.js",
 	"compatibility_date": "2026-12-01",
 	"compatibility_flags": ["nodejs_compat"],
@@ -13,6 +16,12 @@
 		"Assets": { "type": "worker", "cache": { "enabled": true } },
 		"default": { "type": "worker", "cache": { "enabled": false } }
 	},
-	"vars": { "NODE_ENV": "production", "LANGUAGES": "en" },
+	"vars": {
+		"NODE_ENV": "production",
+		// The address you open the site at.
+		// "ORIGIN": "https://my-site.my-account.workers.dev",
+		// The site's language, such as "de"; several for translations, original first ("en,de").
+		"LANGUAGES": "en"
+	},
 	"observability": { "enabled": true }
 }

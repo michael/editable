@@ -153,10 +153,10 @@ it('finds a site on Cloudflare through wrangler.jsonc, unless DEPLOY_HOST names 
 		'console.log(process.env.SITE_URL); process.exitCode = 1;'
 	);
 	const { env, ...rest } = options();
-	const target = (vars: string, deploy = {}) => {
+	const target = (vars: string, deploy = {}, name = '"name": "my-site",') => {
 		writeFileSync(
 			join(directory, 'wrangler.jsonc'),
-			`{\n\t"name": "my-site",\n\t// "ORIGIN": "https://commented.out",\n\t"vars": { "LANGUAGES": "en"${vars} }\n}`
+			`{\n\t${name}\n\t"bindings": [{ "name": "SITE" }],\n\t// "ORIGIN": "https://commented.out",\n\t"vars": { "LANGUAGES": "en"${vars} }\n}`
 		);
 		const { stdout, stderr } = spawnSync('bash', [script, 'verify', '--remote'], {
 			...rest,
@@ -180,6 +180,12 @@ it('finds a site on Cloudflare through wrangler.jsonc, unless DEPLOY_HOST names 
 	expect(target(origin, { DEPLOY_HOST: 'root@203.0.113.10' })).toContain('VPS: 203.0.113.10');
 	expect(target(origin, { DEPLOY_DRIVER: 'fly' })).toContain('No app configured');
 	expect(target('')).toContain('No app configured');
+	writeFileSync(join(directory, 'fly.toml'), 'app = "my-fly-site"\n');
+	expect(target(origin)).toContain('Both fly.toml and wrangler.jsonc name a site');
+	expect(target(origin, { DEPLOY_DRIVER: 'cloudflare' })).toContain('https://my-site.example.com');
+	expect(target(origin, { DEPLOY_HOST: 'root@203.0.113.10' })).toContain('VPS: 203.0.113.10');
+	rmSync(join(directory, 'fly.toml'));
+	expect(target(origin, {}, '// "name": "my-site",')).toContain('set the name');
 	expect(target(', "ORIGIN": "my-site.example.com"')).toContain('No site configured');
 });
 
