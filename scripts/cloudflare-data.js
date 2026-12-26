@@ -2,7 +2,7 @@
 // copy, so this talks to its transfer endpoint (src/lib/server/backends/durable_object_transfer.ts)
 // and keeps what a server would have on disk in a temporary folder, laid out the same way.
 //
-// Usage: node cloudflare-data.js <command> [path]   with SITE_URL, DATA_TOKEN, and DATA_DIR set
+// Usage: node cloudflare-data.js <command> [argument]   with SITE_URL, DATA_TOKEN, and DATA_DIR set
 //   wait               until the site accepts the token
 //   export <db_path>   write the site's records to a new SQLite file
 //   import <db_path>   replace the site's records with a SQLite file's
@@ -10,6 +10,7 @@
 //   get-assets         download the entries named in incoming/asset-list to assets/
 //   put-assets         upload everything in assets/
 //   check-assets       whether the site has every asset the records in db.sqlite3 use
+//   purge-translations <language>
 
 import { createReadStream, createWriteStream, openAsBlob } from 'node:fs';
 import { mkdir, readFile, readdir, stat } from 'node:fs/promises';
@@ -21,7 +22,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { dump_records, load_records } from '../src/lib/server/backends/sqlite_dump.ts';
 import { referenced_assets } from './asset-references.js';
 
-const [command, db_path] = process.argv.slice(2);
+const [command, argument] = process.argv.slice(2);
 const { SITE_URL, DATA_TOKEN, DATA_DIR } = process.env;
 const assets_dir = join(DATA_DIR, 'assets');
 
@@ -70,7 +71,7 @@ const commands = {
 
 	async export() {
 		const dump = await (await transfer('records')).text();
-		const db = new DatabaseSync(db_path);
+		const db = new DatabaseSync(argument);
 		db.exec('BEGIN');
 		load_records(db, dump);
 		db.exec('COMMIT');
@@ -78,7 +79,7 @@ const commands = {
 	},
 
 	async import() {
-		const db = new DatabaseSync(db_path, { readOnly: true });
+		const db = new DatabaseSync(argument, { readOnly: true });
 		await transfer('records', { method: 'PUT', body: dump_records(db) });
 	},
 
@@ -120,6 +121,11 @@ const commands = {
 		const missing = referenced.filter((asset_id) => !present.has(asset_id));
 		if (missing.length) throw new Error(`Missing referenced assets: ${missing.join(', ')}`);
 		console.log(`OK: all ${referenced.length} referenced assets present`);
+	},
+
+	async 'purge-translations'() {
+		const count = await (await transfer(`translations/${argument}`, { method: 'DELETE' })).json();
+		console.log(`OK: purged ${argument} translations from ${count} document(s)`);
 	}
 };
 

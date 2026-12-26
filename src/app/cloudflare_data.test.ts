@@ -55,11 +55,13 @@ const run = (...args: string[]) =>
 
 const wrangler_calls = () => readFileSync(join(directory, 'wrangler.log'), 'utf8');
 
-function local_database(work: (db: DatabaseSync) => void) {
-	const db = new DatabaseSync(join(directory, 'local', 'db.sqlite3'));
+function database(path: string, work: (db: DatabaseSync) => void) {
+	const db = new DatabaseSync(join(directory, path));
 	work(db);
 	db.close();
 }
+const local_database = (work: (db: DatabaseSync) => void) => database('local/db.sqlite3', work);
+const site_database = (work: (db: DatabaseSync) => void) => database('object.sqlite3', work);
 
 beforeEach(async () => {
 	vi.spyOn(console, 'log').mockImplementation(() => {});
@@ -135,6 +137,35 @@ it('pulls a site from Cloudflare, pushes it back changed, and undoes the push', 
 	);
 	await run('restore', backup, '--remote', '--yes');
 	expect(await backend.list_documents()).toEqual(documents);
+});
+
+it('purges a language on the site and leaves the rest of it alone', async () => {
+	const [{ document_id }] = await backend.list_documents();
+	const node = { content: { nodes: { i: { type: 'image', src: image } } } };
+	await backend.write_asset(image, new TextEncoder().encode('image'));
+	site_database((db) => {
+		const add = db.prepare(
+			"INSERT INTO translations (document_id, language, value, updated_at) VALUES (?, ?, ?, 'now')"
+		);
+		add.run(document_id, 'de', '{}');
+		add.run(document_id, 'es', JSON.stringify({ node }));
+		db.prepare('INSERT INTO asset_refs VALUES (?, ?)').run(image, document_id);
+		db.exec('UPDATE asset_files SET last_used = 0');
+	});
+	const documents = await backend.list_documents();
+	expect(await run('purge-translations', 'es', '--remote', '--yes')).toContain(
+		'OK: purged es translations from 1 document(s)'
+	);
+	expect((await backend.list_translations()).map(({ language }) => language)).toEqual(['de']);
+	expect(await backend.list_documents()).toEqual(documents);
+	// The image nobody uses anymore stays for the grace period.
+	const [asset] = await backend.list_assets();
+	expect(asset.last_used).toBeGreaterThan(0);
+	expect((await backend.list_asset_refs()).flatMap(({ asset_ids }) => asset_ids)).not.toContain(
+		image
+	);
+	expect(readdirSync(join(directory, 'data-backups'))).toHaveLength(1);
+	await expect(run('purge-translations', 'ES', '--remote', '--yes')).rejects.toThrow('canonical');
 });
 
 it('leaves the site as it was when a push is refused', async () => {

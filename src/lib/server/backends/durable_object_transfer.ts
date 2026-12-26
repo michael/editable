@@ -1,4 +1,5 @@
 import type { Backend } from '../backend.js';
+import { purge_language } from '../purge_language.js';
 import { sqlite_on, type DurableObjectStorage } from './durable_object_backend.js';
 import { dump_records, load_records } from './sqlite_dump.js';
 
@@ -9,6 +10,7 @@ import { dump_records, load_records } from './sqlite_dump.js';
  * - GET and PUT /_data/records: every record, see sqlite_dump.ts
  * - GET /_data/assets: the asset files, as [asset_id, variant] pairs
  * - GET and PUT /_data/assets/<asset_id>[/<variant>]: one of them
+ * - DELETE /_data/translations/<language>: all of them, answered with the number of documents
  */
 export function durable_object_transfer(
 	get_storage: () => DurableObjectStorage,
@@ -18,8 +20,8 @@ export function durable_object_transfer(
 	const db = sqlite_on(get_storage);
 
 	return async (request: Request): Promise<Response> => {
-		const [, , kind, asset_id, variant] = new URL(request.url).pathname.split('/');
-		const route = `${request.method} ${kind}${asset_id ? '/id' : ''}`;
+		const [, , kind, id, variant] = new URL(request.url).pathname.split('/');
+		const route = `${request.method} ${kind}${id ? '/id' : ''}`;
 
 		if (route === 'GET records') return new Response(dump_records(db));
 		if (route === 'PUT records') {
@@ -40,11 +42,12 @@ export function durable_object_transfer(
 					.map((file) => Object.values(file as object))
 			);
 		if (route === 'GET assets/id') {
-			const file = await backend.read_asset(asset_id, { variant });
+			const file = await backend.read_asset(id, { variant });
 			return new Response(file, { status: file ? 200 : 404 });
 		}
 		if (route === 'PUT assets/id' && request.body)
-			return Response.json(await backend.write_asset(asset_id, request.body, variant));
+			return Response.json(await backend.write_asset(id, request.body, variant));
+		if (route === 'DELETE translations/id') return Response.json(await purge_language(backend, id));
 		return new Response('Not found', { status: 404 });
 	};
 }

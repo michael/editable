@@ -311,7 +311,7 @@ remote_cloudflare() {
 	case "$1" in
 		backup) cloudflare_data export "$REMOTE_DATA/backups/$2.sqlite3" ;;
 		snapshot) cloudflare_data export "$2" ;;
-		list-assets | check-assets) cloudflare_data "$1" ;;
+		list-assets | check-assets | purge-translations) cloudflare_data "$@" ;;
 		tar-assets) cloudflare_data get-assets && run_remote_helper tar-assets ;;
 		extract-assets) run_remote_helper extract-assets && cloudflare_data put-assets ;;
 		integrity | summary | translations)
@@ -830,7 +830,6 @@ cmd_purge_translations() {
 		return
 	fi
 	need_app purge-translations
-	[ "$DRIVER" != "cloudflare" ] || die "Not available on Cloudflare. Pull, purge locally, and push instead."
 	ensure_running
 	info "Remote translations on '$APP'"
 	remote translations

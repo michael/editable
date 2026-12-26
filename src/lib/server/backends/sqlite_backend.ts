@@ -16,8 +16,8 @@ import {
 	type SlugRecord,
 	type TranslationKey,
 	type TranslationRecord
-} from '../backend.js';
-import { asset_files, type AssetFunctions } from './asset_files.js';
+} from '../backend.ts';
+import { asset_files, type AssetFunctions } from './asset_files.ts';
 
 /** What sqlite_backend is built on, and what its migrations receive next to the content helpers. */
 export type SqliteStorage = {

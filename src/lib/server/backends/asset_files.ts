@@ -4,7 +4,7 @@ import { mkdir, readdir, rm, stat, unlink, utimes } from 'node:fs/promises';
 import { dirname, extname, join } from 'node:path';
 import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
-import { mirror_delete, mirror_file } from '../s3.js';
+import { mirror_delete, mirror_file } from '../s3.ts';
 import type { AssetData, Backend } from '../backend.js';
 
 export type AssetFunctions = Pick<
