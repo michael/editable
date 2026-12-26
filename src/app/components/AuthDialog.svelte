@@ -140,8 +140,10 @@
 				<button
 					type="button"
 					class="inline-flex h-9 shrink-0 items-center justify-center rounded-(--button-border-radius) border border-(--stroke) bg-(--background) px-5 text-sm leading-5 whitespace-nowrap text-(--foreground) transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) enabled:cursor-pointer enabled:hover:bg-(--muted) enabled:active:bg-(--foreground)/10 disabled:cursor-default disabled:opacity-40 sm:h-11.5"
-					onclick={open_login_step}>Login as admin</button
+					onclick={open_login_step}
 				>
+					Login as admin
+				</button>
 			</div>
 		</div>
 	{:else}

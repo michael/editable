@@ -138,14 +138,16 @@
 							class="rounded-sm text-(--foreground) underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing)"
 							href={origin}
 							target="_blank"
-							rel="noopener">{host}</a
-						>.
+							rel="noopener"
+						>
+							{host}
+						</a>.
 					{/if}
 				</p>
 			</div>
 
 			{#if !running && !succeeded}
-				{@const count = changes?.length}
+				{const count = $derived(changes?.length)}
 				<div class="flex flex-col gap-2 text-sm leading-6">
 					<h3 id="ew-publish-changes" class="m-0 text-sm leading-6 font-medium">
 						{#if count}
@@ -189,16 +191,18 @@
 			<div class="flex flex-wrap justify-end gap-3">
 				<button type="button" class={tw_secondary_button} onclick={close}>Close</button>
 				{#if succeeded}
-					<a class="{tw_primary_button} no-underline" href={origin} target="_blank" rel="noopener"
-						>View live site</a
-					>
+					<a class="{tw_primary_button} no-underline" href={origin} target="_blank" rel="noopener">
+						View live site
+					</a>
 				{:else}
 					<button
 						bind:this={publish_button_ref}
 						type="submit"
 						class={tw_primary_button}
-						disabled={running}>{running ? 'Publishing…' : 'Publish'}</button
+						disabled={running}
 					>
+						{running ? 'Publishing…' : 'Publish'}
+					</button>
 				{/if}
 			</div>
 		</form>

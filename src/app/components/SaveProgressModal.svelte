@@ -37,9 +37,10 @@
 		transition:fade={{ duration: 150 }}
 	>
 		<div
-			class="max-w-md min-w-72 border border-(--stroke) bg-(--background) px-8 py-6 text-center shadow-[0_1px_2px_rgb(0_0_0/0.12),0_4px_16px_rgb(0_0_0/0.08)]"
-			class:rounded-full={done}
-			class:rounded-2xl={!done}
+			class={[
+				'max-w-md min-w-72 border border-(--stroke) bg-(--background) px-8 py-6 text-center shadow-[0_1px_2px_rgb(0_0_0/0.12),0_4px_16px_rgb(0_0_0/0.08)]',
+				done ? 'rounded-full' : 'rounded-2xl'
+			]}
 		>
 			{#if done}
 				<p class="text-sm font-medium text-(--foreground)">{message}</p>
@@ -47,8 +48,7 @@
 				<div class="flex flex-col items-center gap-4">
 					<div class="h-8 w-8" aria-hidden="true">
 						<svg
-							class="h-full w-full -rotate-90"
-							class:animate-spin={progress === null}
+							class={['h-full w-full -rotate-90', progress === null && 'animate-spin']}
 							viewBox="0 0 36 36"
 							fill="none"
 						>

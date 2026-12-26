@@ -34,7 +34,7 @@
 							? 'gap-grid'
 							: 'gap-x-grid gap-y-16'
 				]}
-				use:reveal
+				{@attach reveal()}
 			>
 				<DoubleFeatureItem path={[...path, 'start']} />
 				<DoubleFeatureItem path={[...path, 'end']} />

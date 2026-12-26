@@ -59,9 +59,9 @@
 			{#if change.slug === null}
 				<!-- The slug moves to its own line when a long address leaves too little room. -->
 				<label class="flex flex-wrap items-baseline text-base">
-					<span class="font-mono wrap-anywhere text-(--muted-foreground)"
-						>{site.origin.replace(/^https?:\/\//, '')}{site.base}/</span
-					><input
+					<span class="font-mono wrap-anywhere text-(--muted-foreground)">
+						{site.origin.replace(/^https?:\/\//, '')}{site.base}/
+					</span><input
 						type="text"
 						bind:value={new_slug}
 						class="min-w-40 flex-1 border-0 border-b border-(--stroke) bg-transparent p-0 font-mono text-base text-inherit outline-none focus:border-(--editing) focus:ring-0"
@@ -82,8 +82,9 @@
 							value={true}
 							class="m-0 size-4 shrink-0 cursor-pointer border-(--stroke) text-(--editing) focus:ring-(--editing)"
 						/>
-						<span class="wrap-anywhere">No, keep <span class="font-mono">/{change.slug}</span></span
-						>
+						<span class="wrap-anywhere">
+							No, keep <span class="font-mono">/{change.slug}</span>
+						</span>
 					</label>
 					<label
 						class={[
@@ -120,16 +121,20 @@
 					type="button"
 					class="inline-flex h-9 shrink-0 items-center justify-center rounded-(--button-border-radius) border border-(--stroke) bg-(--background) px-5 text-sm leading-5 whitespace-nowrap text-(--foreground) transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) enabled:cursor-pointer enabled:hover:bg-(--muted) enabled:active:bg-(--foreground)/10 disabled:cursor-default disabled:opacity-40 sm:h-11.5"
 					disabled={saving}
-					onclick={onclose}>Cancel</button
+					onclick={onclose}
 				>
+					Cancel
+				</button>
 				<!-- The dialog focuses Save when it opens, so Enter confirms the suggestion. -->
 				<!-- svelte-ignore a11y_autofocus -->
 				<button
 					type="submit"
 					autofocus
 					class="inline-flex h-9 shrink-0 items-center justify-center rounded-(--button-border-radius) border border-transparent bg-(--editing) px-5 text-sm leading-5 whitespace-nowrap text-(--editing-foreground) transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) enabled:cursor-pointer enabled:hover:bg-[color-mix(in_srgb,var(--editing),var(--editing-foreground)_20%)] enabled:active:bg-[color-mix(in_srgb,var(--editing),var(--editing-foreground)_30%)] disabled:cursor-default disabled:opacity-40 sm:h-11.5"
-					disabled={saving}>{change.slug === null ? 'Create' : 'Save'}</button
+					disabled={saving}
 				>
+					{change.slug === null ? 'Create' : 'Save'}
+				</button>
 			</div>
 		</form>
 	{/if}

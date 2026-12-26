@@ -10,9 +10,10 @@
 <Node class="ew-accordion-item border-b border-(--stroke) [--row:0]" {path}>
 	<details class="py-2 md:py-3">
 		<summary
-			class="list-none outline-2 outline-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing)"
-			class:pointer-events-none={svedit.editable}
-			class:cursor-pointer={!svedit.editable}
+			class={[
+				'list-none outline-2 outline-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing)',
+				svedit.editable ? 'pointer-events-none' : 'cursor-pointer'
+			]}
 		>
 			<div class="flex items-center justify-between gap-4">
 				<div class="min-w-0">

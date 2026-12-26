@@ -117,7 +117,7 @@
 {/snippet}
 
 <Node class="ew-prose text-(--foreground)" {path}>
-	{@const layouts = {
+	{const layouts = {
 		'narrow-left': narrow_left,
 		'narrow-center': narrow_center,
 		'narrow-right': narrow_right,

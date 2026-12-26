@@ -1120,7 +1120,7 @@
 	/>
 	{#if url_change}
 		<!-- Loaded only when a save asks for a URL. -->
-		{@const UrlChangeDialog = (await import('./UrlChangeDialog.svelte')).default}
+		{const UrlChangeDialog = $derived((await import('./UrlChangeDialog.svelte')).default)}
 		<UrlChangeDialog
 			change={url_change}
 			onanswer={answer_url_change}
@@ -1129,7 +1129,7 @@
 	{/if}
 	{#if !editable && changed_elsewhere.length > 0}
 		<!-- Loaded only when the page changed elsewhere. -->
-		{@const PageUpdateNotice = (await import('./PageUpdateNotice.svelte')).default}
+		{const PageUpdateNotice = $derived((await import('./PageUpdateNotice.svelte')).default)}
 		<PageUpdateNotice onload={load_latest} />
 	{/if}
 </div>

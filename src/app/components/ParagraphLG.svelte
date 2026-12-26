@@ -12,7 +12,7 @@
 </script>
 
 <Node class="ew-paragraph-lg" {path}>
-	<div use:reveal>
+	<div {@attach reveal()}>
 		<TextProperty
 			tag="p"
 			class={`body-lg ${layout === 'muted' ? 'text-(--muted-foreground)' : ''}`}

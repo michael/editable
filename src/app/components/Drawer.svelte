@@ -231,10 +231,7 @@
 <dialog
 	bind:this={dialog_ref}
 	aria-label={label}
-	class="drawer-dialog"
-	class:mounted={is_mounted}
-	class:closing={is_closing}
-	class:dragging={is_dragging}
+	class={['drawer-dialog', { mounted: is_mounted, closing: is_closing, dragging: is_dragging }]}
 	oncancel={handle_dialog_cancel}
 	onclick={handle_backdrop_click}
 >
@@ -245,8 +242,7 @@
 			: undefined}
 	>
 		<div
-			class="drawer"
-			class:auto-dragging={drawer_height_mode === 'auto' && is_dragging}
+			class={['drawer', drawer_height_mode === 'auto' && is_dragging && 'auto-dragging']}
 			ontransitionend={handle_drawer_transition_end}
 			style={drawer_height_mode === 'auto' && is_dragging
 				? `--auto-drag-offset: ${drag_offset_y}px;`
@@ -266,10 +262,12 @@
 			</div>
 
 			<div
-				class:drawer-panel-auto={drawer_height_mode === 'auto'}
-				class="drawer-panel focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--editing)"
+				class={[
+					'drawer-panel focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--editing)',
+					drawer_height_mode === 'auto' && 'drawer-panel-auto'
+				]}
 			>
-				<div class="drawer-content" class:drawer-content-centered={center_content}>
+				<div class={['drawer-content', center_content && 'drawer-content-centered']}>
 					{@render children?.({ close })}
 				</div>
 			</div>

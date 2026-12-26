@@ -29,7 +29,7 @@
 		href={render_as_link ? node.href : undefined}
 		target={render_as_link && node.target !== '_self' ? node.target : undefined}
 		class="group/gallery-link flex items-center gap-5 outline-2 outline-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) sm:gap-7"
-		use:reveal
+		{@attach reveal()}
 	>
 		<div
 			class="aspect-square w-20 shrink-0 overflow-hidden sm:w-24 md:w-20 xl:w-24"
@@ -63,7 +63,7 @@
 		href={render_as_link ? node.href : undefined}
 		target={render_as_link && node.target !== '_self' ? node.target : undefined}
 		class="group/gallery-link flex flex-col items-center gap-3 text-center outline-2 outline-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing)"
-		use:reveal
+		{@attach reveal()}
 	>
 		<div class="aspect-4/3 w-full overflow-hidden rounded-(--image-border-radius)">
 			<MediaProperty path={[...path, 'media']} />

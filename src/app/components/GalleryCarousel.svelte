@@ -96,8 +96,10 @@
 			stroke-width="2"
 			stroke-linecap="round"
 			stroke-linejoin="round"
-			aria-hidden="true"><path d={direction < 0 ? 'm14 7-5 5 5 5' : 'm10 7 5 5-5 5'} /></svg
+			aria-hidden="true"
 		>
+			<path d={direction < 0 ? 'm14 7-5 5 5 5' : 'm10 7 5 5-5 5'} />
+		</svg>
 	</button>
 {/snippet}
 

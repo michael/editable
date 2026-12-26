@@ -637,11 +637,11 @@ Updated: ${updated_at_label}`;
 					ancestor_columns = [],
 					ancestor_is_unlisted = false
 				)}
-					{@const node_has_children = has_children(node)}
-					{@const node_is_root = is_root_node(node, depth)}
-					{@const node_is_unlisted = is_unlisted_page(node, depth, ancestor_is_unlisted)}
-					{@const current_column_continues = node_is_root ? false : !is_last}
-					{@const guide_column_count = ancestor_columns.length}
+					{const node_has_children = $derived(has_children(node))}
+					{const node_is_root = $derived(is_root_node(node, depth))}
+					{const node_is_unlisted = $derived(is_unlisted_page(node, depth, ancestor_is_unlisted))}
+					{const current_column_continues = $derived(node_is_root ? false : !is_last)}
+					{const guide_column_count = $derived(ancestor_columns.length)}
 					<div class="tree-node">
 						<div class="tree-row-shell" style={`--tree-guide-columns: ${guide_column_count};`}>
 							<div class="tree-guides" aria-hidden="true">
@@ -665,10 +665,14 @@ Updated: ${updated_at_label}`;
 							</div>
 
 							<a
-								class="tree-row"
-								class:tree-row-root={node_is_root}
-								class:tree-row-keyboard-selected={visible_results[selected_result_index]
-									?.document_id === node.document_id}
+								class={[
+									'tree-row',
+									{
+										'tree-row-root': node_is_root,
+										'tree-row-keyboard-selected':
+											visible_results[selected_result_index]?.document_id === node.document_id
+									}
+								]}
 								data-page-browser-row={node.document_id}
 								title={get_page_title_tooltip(node)}
 								href={get_resolved_page_href(node.page_href)}
@@ -687,7 +691,7 @@ Updated: ${updated_at_label}`;
 								<div class="tree-label">
 									<div class="tree-title">
 										{#each get_highlight_parts(node.title, normalized_search_query) as part, part_index (`title-${node.document_id}-${part_index}`)}
-											<span class:match-highlight={part.is_match}>{part.text}</span>
+											<span class={part.is_match && 'match-highlight'}>{part.text}</span>
 										{/each}
 									</div>
 								</div>

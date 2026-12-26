@@ -195,7 +195,9 @@
 
 	{#if !file_drag_active && (app.allow_structural_changes || is_media_selected)}
 		{#if svedit.session.selection?.type === 'property'}
-			{@const anchor_style = `position-anchor: --${serialize_path(svedit.session.selection.path)};`}
+			{const anchor_style = $derived(
+				`position-anchor: --${serialize_path(svedit.session.selection.path)};`
+			)}
 			{#if is_media_selected}
 				<div class="media-controls-overlay property-selection-overlay" style={anchor_style}></div>
 				<!-- Keep controls beside the anchored overlay to avoid Safari positioning bugs. -->
@@ -244,21 +246,23 @@
 			drawer_height_mode="auto"
 			center_content
 		>
-			{@const AuthDialog = svedit.session.config.system_components.auth_dialog}
+			{const AuthDialog = $derived(svedit.session.config.system_components.auth_dialog)}
 			<AuthDialog onedit_for_fun={app.edit_for_fun} onlogin_success={app.handle_auth_success} />
 		</Drawer>
 	{/if}
 
 	<!-- Editor-only parts load on demand, so visitors never download them. -->
 	{#if app.is_editor}
-		{@const [PagesDrawer, PageUrlDialog, PageDeleteDialog, BlockLinkDialog] = (
-			await Promise.all([
-				import('./PagesDrawer.svelte'),
-				import('./PageUrlDialog.svelte'),
-				import('./PageDeleteDialog.svelte'),
-				import('./BlockLinkDialog.svelte')
-			])
-		).map((module) => module.default)}
+		{const [PagesDrawer, PageUrlDialog, PageDeleteDialog, BlockLinkDialog] = $derived(
+			(
+				await Promise.all([
+					import('./PagesDrawer.svelte'),
+					import('./PageUrlDialog.svelte'),
+					import('./PageDeleteDialog.svelte'),
+					import('./BlockLinkDialog.svelte')
+				])
+			).map((module) => module.default)
+		)}
 		<Drawer bind:open={page_browser.state.open} label="Pages">
 			<PagesDrawer />
 		</Drawer>

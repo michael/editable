@@ -142,12 +142,14 @@
 					<span
 						class={variant_item.option_count > 1
 							? 'font-medium'
-							: 'font-normal text-(--muted-foreground)'}>{variant_item.type_label}</span
+							: 'font-normal text-(--muted-foreground)'}
 					>
+						{variant_item.type_label}
+					</span>
 					{#if variant_item.layout_label}
-						<span class="ml-1 font-mono text-xs font-normal text-(--muted-foreground)"
-							>({variant_item.layout_label})</span
-						>
+						<span class="ml-1 font-mono text-xs font-normal text-(--muted-foreground)">
+							({variant_item.layout_label})
+						</span>
 					{/if}
 				</span>
 				{#if variant_item.option_count > 1}
@@ -165,12 +167,12 @@
 					class="variant-select absolute inset-0 size-full cursor-pointer opacity-0"
 					value={variant_item.current_value}
 					aria-label="Choose variant; current variant is {variant_item.label}"
-					use:tooltip={{
+					{@attach tooltip({
 						shortcuts: [
 							{ label: 'Change type', keys: ['⌃', '⇧', ['↑', '↓']] },
 							{ label: 'Change layout', keys: ['⌃', '⇧', ['←', '→']] }
 						]
-					}}
+					})}
 					onchange={(event) => handle_variant_change(event, variant_item)}
 					onblur={restore_canvas_selection}
 					onkeydown={handle_variant_keydown}

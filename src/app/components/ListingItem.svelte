@@ -18,7 +18,7 @@
 		href={render_as_link ? node.href : undefined}
 		target={render_as_link && node.target !== '_self' ? node.target : undefined}
 		class="group/listing-link block py-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) md:py-5"
-		use:reveal
+		{@attach reveal()}
 	>
 		<div class="flex items-center justify-between gap-6">
 			<div class="min-w-2/3 flex-1">

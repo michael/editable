@@ -252,9 +252,9 @@
 									{/if}
 								</div>
 								<div class="flex flex-col gap-1 p-4">
-									<span contenteditable="false" class="text-xs text-(--muted-foreground)"
-										>{page.url.host}</span
-									>
+									<span contenteditable="false" class="text-xs text-(--muted-foreground)">
+										{page.url.host}
+									</span>
 									<TextProperty
 										path={[...path, 'title']}
 										placeholder={head_metadata.title || 'Page title'}
@@ -272,9 +272,9 @@
 								<div class="aspect-square w-16">
 									<MediaProperty path={[...path, 'nav', 'favicon']} />
 								</div>
-								<span contenteditable="false" class="text-center text-xs text-(--muted-foreground)"
-									>Site icon</span
-								>
+								<span contenteditable="false" class="text-center text-xs text-(--muted-foreground)">
+									Site icon
+								</span>
 							</div>
 							{#if page_image_is_svg}
 								<p
@@ -297,8 +297,10 @@
 									class="underline hover:text-(--foreground)"
 									href="https://editable.website/#pricing"
 									target="_blank"
-									rel="noopener">get a license</a
-								>.
+									rel="noopener"
+								>
+									get a license
+								</a>.
 							</p>
 						{/if}
 					</div>

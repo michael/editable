@@ -12,7 +12,7 @@
 </script>
 
 <Node class="ew-heading-4" {path}>
-	<div use:reveal>
+	<div {@attach reveal()}>
 		<TextProperty
 			tag="h4"
 			class={`display-5 ${layout === 'muted' ? 'text-(--muted-foreground)' : ''}`}

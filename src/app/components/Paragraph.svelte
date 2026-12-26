@@ -12,7 +12,7 @@
 </script>
 
 <Node {path}>
-	<div use:reveal>
+	<div {@attach reveal()}>
 		<TextProperty
 			tag="p"
 			class={`body-base ${layout === 'muted' ? 'text-(--muted-foreground)' : ''}`}

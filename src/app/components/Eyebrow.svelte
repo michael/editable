@@ -7,7 +7,7 @@
 </script>
 
 <Node class="ew-eyebrow" {path}>
-	<div class="inline-block bg-(--muted) px-2.5 py-1" use:reveal>
+	<div class="inline-block bg-(--muted) px-2.5 py-1" {@attach reveal()}>
 		<TextProperty
 			tag="p"
 			class="body-sm text-xs font-bold text-(--accent) uppercase"

@@ -12,7 +12,7 @@
 </script>
 
 <Node class="ew-paragraph-xl" {path}>
-	<div use:reveal>
+	<div {@attach reveal()}>
 		<TextProperty
 			tag="p"
 			class={`body-xl ${layout === 'muted' ? 'text-(--muted-foreground)' : ''}`}

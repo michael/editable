@@ -5,7 +5,6 @@ allowBuilds:
 # through; remove them once the lockfile has moved past them.
 minimumReleaseAgeExclude:
   - svedit
-  - svelte@5.58.0
   - esrap@2.4.2
   - '@svedit/core@0.16.3'
 
