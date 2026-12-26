@@ -31,12 +31,7 @@ const { sqlite, asset_exists, backend } = services as unknown as typeof services
 await apply_migrations(backend as never);
 import { apply_migrations } from './migrations.js';
 import { asset_refs_of } from './server_asset_refs.js';
-import {
-	default_page_document,
-	default_banner_document,
-	default_nav_document,
-	default_footer_document
-} from './default_site.js';
+import { create_default_site } from './default_site.js';
 import {
 	clean_translations,
 	save_translated_document,
@@ -45,6 +40,13 @@ import {
 import { property_payload, translation_properties, type TranslationMap } from './translations.js';
 import { replace_translation } from './test_helpers/translations.js';
 import { referenced_assets } from '../../scripts/asset-references.js';
+
+const {
+	pages: [{ document: default_page_document }],
+	banner: default_banner_document,
+	nav: default_nav_document,
+	footer: default_footer_document
+} = create_default_site();
 
 // With no site set by a host, the code under test uses the deployment's own.
 const { languages } = default_site;

@@ -61,11 +61,10 @@ it('seeds a new site with the default site and records every migration as applie
 	expect(await backend.get_setting('home_page_id')).not.toBeNull();
 	expect(await backend.applied_migrations()).toEqual(sqlite_ids);
 	// A new site's migrations change no content: it starts with the default site as it is.
-	expect((await backend.list_documents()).map((record) => record.document_id).sort()).toEqual(
-		initial_site()
-			.documents!.map((record) => record.document_id)
-			.sort()
-	);
+	// Only the generated ids differ, since every default site gets its own.
+	const contents = (records: { data?: unknown }[]) =>
+		records.map(({ data }) => JSON.stringify(data).replace(/\b[A-Za-z]{23}\b/g, 'id')).sort();
+	expect(contents(await backend.list_documents())).toEqual(contents(initial_site().documents!));
 	// Running again changes nothing.
 	const documents = await backend.list_documents();
 	await migrate(backend);

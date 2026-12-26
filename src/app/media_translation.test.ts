@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Session, validate_node, type Document } from 'svedit';
-import {
-	default_banner_document,
-	default_footer_document,
-	default_nav_document,
-	default_page_document
-} from './default_site.js';
+import { create_default_site } from './default_site.js';
 import { document_schema, MEDIA_DEFAULTS } from './document_schema.js';
 import {
 	delete_media,
@@ -16,6 +11,13 @@ import {
 } from './media.js';
 import { document_structure, normalized_payload, property_payload } from './translations.js';
 import { replace_translation } from './test_helpers/translations.js';
+
+const {
+	banner: default_banner_document,
+	footer: default_footer_document,
+	nav: default_nav_document,
+	pages: [{ document: default_page_document }]
+} = create_default_site();
 
 // The home page with the banner, nav, and footer stitched in, as pages reach the editor.
 // The nav's logo, its first start item.

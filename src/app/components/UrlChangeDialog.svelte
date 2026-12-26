@@ -57,13 +57,14 @@
 				{change.slug === null ? 'Create a new page' : 'Title changed. Change URL too?'}
 			</h2>
 			{#if change.slug === null}
-				<label class="flex items-baseline text-base">
+				<!-- The slug moves to its own line when a long address leaves too little room. -->
+				<label class="flex flex-wrap items-baseline text-base">
 					<span class="font-mono wrap-anywhere text-(--muted-foreground)"
 						>{site.origin.replace(/^https?:\/\//, '')}{site.base}/</span
 					><input
 						type="text"
 						bind:value={new_slug}
-						class="min-w-0 flex-1 border-0 border-b border-(--stroke) bg-transparent p-0 font-mono text-base text-inherit outline-none focus:border-(--editing) focus:ring-0"
+						class="min-w-40 flex-1 border-0 border-b border-(--stroke) bg-transparent p-0 font-mono text-base text-inherit outline-none focus:border-(--editing) focus:ring-0"
 						aria-label="Page URL"
 					/>
 				</label>

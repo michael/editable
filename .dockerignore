@@ -3,6 +3,8 @@
 /build
 /build-renderer
 /build-static
+/build-cloudflare
+/.wrangler
 /node_modules
 /data
 .dockerignore

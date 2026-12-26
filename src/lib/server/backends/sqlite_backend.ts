@@ -16,8 +16,8 @@ import {
 	type SlugRecord,
 	type TranslationKey,
 	type TranslationRecord
-} from '../backend.js';
-import { asset_files } from './asset_files.js';
+} from '../backend.ts';
+import { asset_files, type AssetFunctions } from './asset_files.ts';
 
 /** What sqlite_backend is built on, and what its migrations receive next to the content helpers. */
 export type SqliteStorage = {
@@ -25,6 +25,24 @@ export type SqliteStorage = {
 	db: DatabaseSync;
 	/** The folder asset files are kept in. */
 	asset_dir: string;
+};
+
+/** The part of DatabaseSync that other SQLite hosts provide; Editable's migrations use nothing else. */
+export type SqliteDatabase = {
+	exec(sql: string): void;
+	prepare(sql: string): {
+		get(...params: SQLInputValue[]): unknown;
+		all(...params: SQLInputValue[]): unknown[];
+		run(...params: SQLInputValue[]): unknown;
+	};
+};
+
+/** How a SQLite host runs transactions. */
+export type SqliteTransactions = {
+	/** Run a write in one transaction, or as part of the open one. */
+	atomically(work: () => void): void;
+	/** The same for a migration run, which awaits in between. */
+	atomically_async(work: () => Promise<void>): Promise<void>;
 };
 
 /** Open a SQLite file, creating its folder if needed. */
@@ -38,13 +56,49 @@ export function open_sqlite(path: string): DatabaseSync {
 
 type Row = Record<string, unknown>;
 
-/**
- * Records in SQLite and asset files in a folder. node:sqlite is synchronous,
- * so each function runs to its end before another starts, and each write is
- * one SQLite transaction. The migrations it has applied are recorded in
- * _migrations.
- */
+/** Records in a SQLite file and asset files in a folder. */
 export function sqlite_backend(storage: SqliteStorage): Backend {
+	const { db } = storage;
+	return {
+		...sqlite_records(storage, {
+			atomically(work) {
+				// Writes during a migration run take part in its transaction.
+				if (db.isTransaction) return work();
+				db.exec('BEGIN IMMEDIATE');
+				try {
+					work();
+					db.exec('COMMIT');
+				} catch (error) {
+					db.exec('ROLLBACK');
+					throw error;
+				}
+			},
+			// Migrations run at startup, before requests, so awaiting inside the transaction cannot interleave.
+			async atomically_async(work) {
+				db.exec('BEGIN IMMEDIATE');
+				try {
+					await work();
+					db.exec('COMMIT');
+				} catch (error) {
+					db.exec('ROLLBACK');
+					throw error;
+				}
+			}
+		}),
+		...asset_files(storage.asset_dir),
+		close: async () => db.close()
+	};
+}
+
+/**
+ * Everything but the assets, on any synchronous SQLite: each function runs to
+ * its end before another starts, and each write is one transaction. The
+ * migrations it has applied are recorded in _migrations.
+ */
+export function sqlite_records(
+	storage: { db: SqliteDatabase },
+	{ atomically, atomically_async }: SqliteTransactions
+): Omit<Backend, keyof AssetFunctions | 'close'> {
 	const { db } = storage;
 	db.exec(
 		'CREATE TABLE IF NOT EXISTS _migrations (id TEXT PRIMARY KEY NOT NULL, timestamp TEXT NOT NULL)'
@@ -55,19 +109,6 @@ export function sqlite_backend(storage: SqliteStorage): Backend {
 	const all = <T = Row>(sql: string, ...params: SQLInputValue[]) =>
 		db.prepare(sql).all(...params) as T[];
 	const run = (sql: string, ...params: SQLInputValue[]) => db.prepare(sql).run(...params);
-
-	function atomically(work: () => void) {
-		// Writes during a migration run take part in its transaction.
-		if (db.isTransaction) return work();
-		db.exec('BEGIN IMMEDIATE');
-		try {
-			work();
-			db.exec('COMMIT');
-		} catch (error) {
-			db.exec('ROLLBACK');
-			throw error;
-		}
-	}
 
 	const document = (row: Row) =>
 		({ ...row, data: JSON.parse(row.data as string) }) as DocumentRecord;
@@ -255,8 +296,9 @@ export function sqlite_backend(storage: SqliteStorage): Backend {
 			const where: string[] = [];
 			const params: SQLInputValue[] = [];
 			if (document_ids) {
-				where.push(`document_id IN (${document_ids.map(() => '?').join(', ')})`);
-				params.push(...document_ids);
+				// One parameter for any number of ids, since hosts limit parameters.
+				where.push('document_id IN (SELECT value FROM json_each(?))');
+				params.push(JSON.stringify(document_ids));
 			}
 			if (language) {
 				where.push('language = ?');
@@ -354,15 +396,11 @@ export function sqlite_backend(storage: SqliteStorage): Backend {
 				run('DELETE FROM oauth_tokens WHERE expires_at <= ?', now);
 			}),
 
-		...asset_files(storage.asset_dir),
-
 		applied_migrations: async () =>
 			all('SELECT id FROM _migrations ORDER BY id').map((row) => row.id as string),
-		// Migrations run at startup, before requests, so awaiting inside the transaction cannot interleave.
-		migrate: async (work) => {
-			db.exec('BEGIN IMMEDIATE');
-			try {
-				await work({
+		migrate: (work) =>
+			atomically_async(() =>
+				work({
 					storage,
 					// Only the columns documents have had since the first migration.
 					read_documents: async () =>
@@ -388,14 +426,7 @@ export function sqlite_backend(storage: SqliteStorage): Backend {
 							new Date().toISOString()
 						);
 					}
-				});
-				db.exec('COMMIT');
-			} catch (error) {
-				db.exec('ROLLBACK');
-				throw error;
-			}
-		},
-
-		close: async () => db.close()
+				})
+			)
 	};
 }

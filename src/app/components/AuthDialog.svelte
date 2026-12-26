@@ -4,7 +4,7 @@
 	export type AuthDialogProps = {
 		/** Offers editing without logging in; without it the dialog goes straight to login. */
 		onedit_for_fun?: () => void;
-		/** Call after signing in on this page; it reloads the page as an admin and closes the drawer. */
+		/** Call after signing in on this page; it reloads the page as an editor and closes the drawer. */
 		onlogin_success?: () => Promise<void> | void;
 	};
 </script>

@@ -38,14 +38,14 @@ function optional<T>(parse: (value: string | undefined) => T) {
 }
 
 const where =
-	'Set it in .env locally, via `fly secrets set` on Fly, or in the server .env on a VPS.';
+	'Set it in .env locally, via `fly secrets set` on Fly, `wrangler secret put` on Cloudflare, or in the server .env on a VPS.';
 
 export const variables = defineEnvVars({
 	LANGUAGES: {
 		description:
 			"The site's language (de), or for translations comma-separated language tags, original first (en,de).",
 		schema: required(
-			'Set the site\'s language, such as LANGUAGES="en", or several for translations, original first: in .env locally, under [env] in fly.toml on Fly, or in the server .env on a VPS.'
+			'Set the site\'s language, such as LANGUAGES="en", or several for translations, original first: in .env locally, under [env] in fly.toml on Fly, in wrangler.jsonc on Cloudflare, or in the server .env on a VPS.'
 		)
 	},
 	ADMIN_PASSWORD: {
@@ -55,7 +55,9 @@ export const variables = defineEnvVars({
 	ORIGIN: {
 		description:
 			'Public origin of the deployment, e.g. https://my-site.example.com. Used for canonical and social metadata.',
-		schema: required(where)
+		schema: required(
+			'Set it in .env locally, under [env] in fly.toml on Fly, in wrangler.jsonc on Cloudflare, or in the server .env on a VPS.'
+		)
 	},
 	NODE_ENV: {
 		description: 'Used to decide whether session cookies are marked secure.',

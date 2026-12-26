@@ -1,5 +1,6 @@
 /// <reference types="vitest/config" />
 import adapter from '@sveltejs/adapter-node';
+import cloudflare_adapter from './scripts/cloudflare-adapter.js';
 import tailwindcss from '@tailwindcss/vite';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig, type Plugin } from 'vite';
@@ -22,6 +23,12 @@ const static_alias = {
 	'#app/components/App.svelte': resolve('src/app/components/StaticApp.svelte')
 };
 
+// The cloudflare mode builds a Worker, which keeps the site in a Durable Object instead of DATA_DIR.
+const cloudflare_alias = {
+	'#app/server_backend.js': resolve('src/app/server_backend.cloudflare.ts'),
+	'./server_backend.js': resolve('src/app/server_backend.cloudflare.ts')
+};
+
 // Pages that only make sense with a server stay empty there, so the editor's code is not deployed.
 const static_pages: Plugin = {
 	name: 'static-pages',
@@ -32,14 +39,23 @@ const static_pages: Plugin = {
 
 export default defineConfig(({ mode }) => {
 	const is_static = mode === 'static';
+	const is_cloudflare = mode === 'cloudflare';
 
 	return {
-		resolve: { alias: { ...svedit_alias, ...(is_static && static_alias) } },
+		resolve: {
+			alias: {
+				...svedit_alias,
+				...(is_static && static_alias),
+				...(is_cloudflare && cloudflare_alias)
+			}
+		},
 		plugins: [
 			is_static && static_pages,
 			tailwindcss(),
 			sveltekit({
-				adapter: adapter(is_static ? { out: 'build-renderer', precompress: false } : {}),
+				adapter: is_cloudflare
+					? cloudflare_adapter()
+					: adapter(is_static ? { out: 'build-renderer', precompress: false } : {}),
 				// Published scripts load from absolute paths, since 404.html is served at any depth.
 				paths: { relative: !is_static },
 				// OAuth clients post token requests as forms without an Origin header,

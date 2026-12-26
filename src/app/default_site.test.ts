@@ -2,16 +2,18 @@ import { expect, test, vi } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
 import { validate_document } from 'svedit';
 import { document_schema } from './document_schema.js';
-import {
-	default_banner_document,
-	default_footer_document,
-	default_nav_document,
-	default_pages
-} from './default_site.js';
+import { create_default_site } from './default_site.js';
 import { collect_asset_ids } from '#lib/asset_references.js';
 import { export_default_site } from './default_site_export.js';
 import { migrate } from './migrations.js';
 import * as services from './services.js';
+
+const {
+	banner: default_banner_document,
+	footer: default_footer_document,
+	nav: default_nav_document,
+	pages: default_pages
+} = create_default_site();
 
 vi.mock('$app/env/private', () => ({ ORIGIN: 'https://example.com', LANGUAGES: 'en' }));
 vi.mock('./services.js', async () => {

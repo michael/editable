@@ -93,13 +93,13 @@
 			}}
 		>
 			<h3 class="m-0 text-base font-medium">Edit URL</h3>
-			<label class="flex items-baseline text-base">
+			<label class="flex flex-wrap items-baseline text-base">
 				<span class="font-mono wrap-anywhere text-(--muted-foreground)"
 					>{(app.origin || 'example.com').replace(/^https?:\/\//, '')}{site.base}/</span
 				><input
 					type="text"
 					bind:value={page_url_value}
-					class="min-w-0 flex-1 border-0 border-b border-(--stroke) bg-transparent p-0 font-mono text-base text-(--foreground) outline-none focus:border-(--editing) focus:ring-0"
+					class="min-w-40 flex-1 border-0 border-b border-(--stroke) bg-transparent p-0 font-mono text-base text-(--foreground) outline-none focus:border-(--editing) focus:ring-0"
 					aria-label="Page URL"
 					placeholder="your-page-url"
 				/>

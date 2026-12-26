@@ -72,7 +72,7 @@
 	<!-- Desktop nav (visible also during mobile editing). The side columns keep their content width, so
 	a full nav scrolls sideways instead of wrapping or overlapping. -->
 	<div
-		class="relative mx-auto max-w-7xl overflow-x-auto overflow-y-hidden focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--editing)"
+		class="relative mx-auto max-w-7xl scrollbar-none overflow-x-auto overflow-y-hidden focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--editing)"
 		class:max-lg:hidden={!svedit.editable}
 	>
 		<div

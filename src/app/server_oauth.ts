@@ -141,7 +141,7 @@ async function grant_of(
 const find_grant = async (token: string, kind: TokenKind) =>
 	grant_of(await backend.get_oauth_token(hash(token)), kind);
 
-/** Record an admin's approval and return the authorization code for the client. */
+/** Record an editor's approval and return the authorization code for the client. */
 export async function approve_client(input: {
 	client_id: string;
 	redirect_uri: string;
@@ -267,18 +267,18 @@ export async function revoke_all_grants() {
 }
 
 /**
- * Allow an asset upload from an admin session or with an upload token from
+ * Allow an asset upload from an editor's session or with an upload token from
  * prepare_image_upload. Token uploads come from agents, so the caller
  * validates their files more strictly.
  */
 export async function authorize_asset_upload(
 	request: Request,
 	locals: { user?: unknown; is_editor?: boolean }
-): Promise<'admin_session' | 'upload_token'> {
+): Promise<'editor_session' | 'upload_token'> {
 	const token = /^Bearer (\S+)$/i.exec(request.headers.get('authorization') ?? '')?.[1];
 	if (!token) {
 		require_editor(locals);
-		return 'admin_session';
+		return 'editor_session';
 	}
 	if (!(await find_grant(token, 'upload')))
 		error(401, 'The upload token is invalid or expired. Call prepare_image_upload for a new one.');
