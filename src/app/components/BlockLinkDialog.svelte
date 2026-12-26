@@ -86,9 +86,9 @@
 			<h3 class="m-0 text-base font-medium">Copy link to block</h3>
 			{#if target.can_rename}
 				<div class="flex flex-wrap items-center gap-2">
-					<span class="text-sm wrap-anywhere text-(--muted-foreground)"
-						>{location.host}{location.pathname}#</span
-					>
+					<span class="text-sm wrap-anywhere text-(--muted-foreground)">
+						{location.host}{location.pathname}#
+					</span>
 					<input
 						bind:this={input_ref}
 						type="text"

@@ -31,8 +31,9 @@
 						Colors, fonts, and corner radii come from the shared tokens in
 						<code
 							class="rounded border border-(--stroke) bg-(--muted) box-decoration-clone px-1 font-mono text-[0.9em] leading-4 font-normal wrap-anywhere subpixel-antialiased"
-							>src/app.css</code
-						>. These specimens follow the current token values.
+						>
+							src/app.css
+						</code>. These specimens follow the current token values.
 					</p>
 				</div>
 
@@ -53,13 +54,15 @@
 							<p class="body-sm">
 								<code
 									class="rounded border border-(--stroke) bg-(--muted) box-decoration-clone px-1 font-mono text-[0.9em] leading-4 font-normal wrap-anywhere subpixel-antialiased"
-									>--background</code
 								>
+									--background
+								</code>
 								/
 								<code
 									class="rounded border border-(--stroke) bg-(--muted) box-decoration-clone px-1 font-mono text-[0.9em] leading-4 font-normal wrap-anywhere subpixel-antialiased"
-									>--foreground</code
 								>
+									--foreground
+								</code>
 							</p>
 						</div>
 						<div class="space-y-3">
@@ -72,13 +75,15 @@
 							<p class="body-sm">
 								<code
 									class="rounded border border-(--stroke) bg-(--muted) box-decoration-clone px-1 font-mono text-[0.9em] leading-4 font-normal wrap-anywhere subpixel-antialiased"
-									>--muted</code
 								>
+									--muted
+								</code>
 								/
 								<code
 									class="rounded border border-(--stroke) bg-(--muted) box-decoration-clone px-1 font-mono text-[0.9em] leading-4 font-normal wrap-anywhere subpixel-antialiased"
-									>--muted-foreground</code
 								>
+									--muted-foreground
+								</code>
 							</p>
 						</div>
 						<div class="space-y-3">
@@ -90,13 +95,15 @@
 							<p class="body-sm">
 								<code
 									class="rounded border border-(--stroke) bg-(--muted) box-decoration-clone px-1 font-mono text-[0.9em] leading-4 font-normal wrap-anywhere subpixel-antialiased"
-									>--accent</code
 								>
+									--accent
+								</code>
 								/
 								<code
 									class="rounded border border-(--stroke) bg-(--muted) box-decoration-clone px-1 font-mono text-[0.9em] leading-4 font-normal wrap-anywhere subpixel-antialiased"
-									>--accent-foreground</code
 								>
+									--accent-foreground
+								</code>
 							</p>
 						</div>
 						<div class="space-y-3">
@@ -108,13 +115,15 @@
 							<p class="body-sm">
 								<code
 									class="rounded border border-(--stroke) bg-(--muted) box-decoration-clone px-1 font-mono text-[0.9em] leading-4 font-normal wrap-anywhere subpixel-antialiased"
-									>--editing</code
 								>
+									--editing
+								</code>
 								/
 								<code
 									class="rounded border border-(--stroke) bg-(--muted) box-decoration-clone px-1 font-mono text-[0.9em] leading-4 font-normal wrap-anywhere subpixel-antialiased"
-									>--editing-foreground</code
 								>
+									--editing-foreground
+								</code>
 							</p>
 						</div>
 						<div class="space-y-3">
@@ -126,13 +135,15 @@
 							<p class="body-sm">
 								<code
 									class="rounded border border-(--stroke) bg-(--muted) box-decoration-clone px-1 font-mono text-[0.9em] leading-4 font-normal wrap-anywhere subpixel-antialiased"
-									>--editing-muted</code
 								>
+									--editing-muted
+								</code>
 								/
 								<code
 									class="rounded border border-(--stroke) bg-(--muted) box-decoration-clone px-1 font-mono text-[0.9em] leading-4 font-normal wrap-anywhere subpixel-antialiased"
-									>--editing</code
 								>
+									--editing
+								</code>
 							</p>
 						</div>
 						<div class="space-y-3">
@@ -145,8 +156,9 @@
 							<p class="body-sm">
 								<code
 									class="rounded border border-(--stroke) bg-(--muted) box-decoration-clone px-1 font-mono text-[0.9em] leading-4 font-normal wrap-anywhere subpixel-antialiased"
-									>--stroke</code
 								>
+									--stroke
+								</code>
 							</p>
 						</div>
 					</div>
@@ -160,8 +172,9 @@
 						text on a solid fill, such as a primary button or a highlight, adds
 						<code
 							class="rounded border border-(--stroke) bg-(--muted) box-decoration-clone px-1 font-mono text-[0.9em] leading-4 font-normal wrap-anywhere subpixel-antialiased"
-							>ew-native-selection</code
-						>, so its caret and text selection stay visible.
+						>
+							ew-native-selection
+						</code>, so its caret and text selection stay visible.
 					</p>
 					<!-- Each specimen is one element with its color set class, background, and foreground. -->
 					<div class="grid grid-cols-1 gap-5 sm:gap-7 lg:grid-cols-3">
@@ -174,16 +187,19 @@
 							<div class="flex flex-wrap gap-2">
 								<span
 									class="inline-flex min-h-9 items-center rounded-(--button-border-radius) border border-transparent bg-(--foreground) px-3 text-sm leading-5 text-(--background)"
-									>Primary</span
 								>
+									Primary
+								</span>
 								<span
 									class="inline-flex min-h-9 items-center rounded-(--button-border-radius) border border-transparent bg-(--accent) px-3 text-sm leading-5 text-(--accent-foreground)"
-									>Accent</span
 								>
+									Accent
+								</span>
 								<span
 									class="inline-flex min-h-9 items-center rounded-(--button-border-radius) border border-(--stroke) px-3 text-sm leading-5"
-									>Secondary</span
 								>
+									Secondary
+								</span>
 							</div>
 						</div>
 						<div
@@ -197,16 +213,19 @@
 							<div class="flex flex-wrap gap-2">
 								<span
 									class="inline-flex min-h-9 items-center rounded-(--button-border-radius) border border-transparent bg-(--foreground) px-3 text-sm leading-5 text-(--background)"
-									>Primary</span
 								>
+									Primary
+								</span>
 								<span
 									class="inline-flex min-h-9 items-center rounded-(--button-border-radius) border border-transparent bg-(--accent) px-3 text-sm leading-5 text-(--accent-foreground)"
-									>Accent</span
 								>
+									Accent
+								</span>
 								<span
 									class="inline-flex min-h-9 items-center rounded-(--button-border-radius) border border-(--stroke) px-3 text-sm leading-5"
-									>Secondary</span
 								>
+									Secondary
+								</span>
 							</div>
 						</div>
 						<div
@@ -220,16 +239,19 @@
 							<div class="flex flex-wrap gap-2">
 								<span
 									class="inline-flex min-h-9 items-center rounded-(--button-border-radius) border border-transparent bg-(--foreground) px-3 text-sm leading-5 text-(--background)"
-									>Primary</span
 								>
+									Primary
+								</span>
 								<span
 									class="inline-flex min-h-9 items-center rounded-(--button-border-radius) border border-transparent bg-(--accent) px-3 text-sm leading-5 text-(--accent-foreground)"
-									>Accent</span
 								>
+									Accent
+								</span>
 								<span
 									class="inline-flex min-h-9 items-center rounded-(--button-border-radius) border border-(--stroke) px-3 text-sm leading-5"
-									>Secondary</span
 								>
+									Secondary
+								</span>
 							</div>
 						</div>
 					</div>
@@ -243,8 +265,9 @@
 							<p class="body-sm">
 								<code
 									class="rounded border border-(--stroke) bg-(--muted) box-decoration-clone px-1 font-mono text-[0.9em] leading-4 font-normal wrap-anywhere subpixel-antialiased"
-									>font-sans</code
-								> · Inter
+								>
+									font-sans
+								</code> · Inter
 							</p>
 						</div>
 						<div class="space-y-3">
@@ -252,8 +275,9 @@
 							<p class="body-sm">
 								<code
 									class="rounded border border-(--stroke) bg-(--muted) box-decoration-clone px-1 font-mono text-[0.9em] leading-4 font-normal wrap-anywhere subpixel-antialiased"
-									>font-serif</code
-								> · Libertinos Serif Display
+								>
+									font-serif
+								</code> · Libertinos Serif Display
 							</p>
 						</div>
 						<div class="space-y-3">
@@ -261,8 +285,9 @@
 							<p class="body-sm">
 								<code
 									class="rounded border border-(--stroke) bg-(--muted) box-decoration-clone px-1 font-mono text-[0.9em] leading-4 font-normal wrap-anywhere subpixel-antialiased"
-									>font-mono</code
-								> · IBM Plex Mono
+								>
+									font-mono
+								</code> · IBM Plex Mono
 							</p>
 						</div>
 					</div>
@@ -288,8 +313,9 @@
 							<p class="body-sm">
 								<code
 									class="rounded border border-(--stroke) bg-(--muted) box-decoration-clone px-1 font-mono text-[0.9em] leading-4 font-normal wrap-anywhere subpixel-antialiased"
-									>--button-border-radius</code
 								>
+									--button-border-radius
+								</code>
 							</p>
 						</div>
 						<div class="space-y-3">
@@ -325,8 +351,9 @@
 							<p class="body-sm">
 								<code
 									class="rounded border border-(--stroke) bg-(--muted) box-decoration-clone px-1 font-mono text-[0.9em] leading-4 font-normal wrap-anywhere subpixel-antialiased"
-									>--image-border-radius</code
 								>
+									--image-border-radius
+								</code>
 							</p>
 						</div>
 					</div>
@@ -339,14 +366,16 @@
 					<p class="max-w-prose body-sm text-(--muted-foreground)">
 						Center each block with <code
 							class="rounded border border-(--stroke) bg-(--muted) box-decoration-clone px-1 font-mono text-[0.9em] leading-4 font-normal wrap-anywhere subpixel-antialiased"
-							>mx-auto max-w-7xl</code
-						>, then add
+						>
+							mx-auto max-w-7xl
+						</code>, then add
 						<code
 							class="rounded border border-(--stroke) bg-(--muted) box-decoration-clone px-1 font-mono text-[0.9em] leading-4 font-normal wrap-anywhere subpixel-antialiased"
-							>px-5 sm:px-7</code
-						> inside it. The width limit is 80rem (1280px), including side padding: 1.25rem (20px) on
-						small screens and 1.75rem (28px) from the 40rem (640px) breakpoint, at the default root font
-						size.
+						>
+							px-5 sm:px-7
+						</code> inside it. The width limit is 80rem (1280px), including side padding: 1.25rem (20px)
+						on small screens and 1.75rem (28px) from the 40rem (640px) breakpoint, at the default root
+						font size.
 					</p>
 				</div>
 
@@ -386,13 +415,15 @@
 					Space the items of a grid, such as cards, images, and features side by side, with
 					<code
 						class="rounded border border-(--stroke) bg-(--muted) box-decoration-clone px-1 font-mono text-[0.9em] leading-4 font-normal wrap-anywhere subpixel-antialiased"
-						>gap-grid</code
-					>, or
+					>
+						gap-grid
+					</code>, or
 					<code
 						class="rounded border border-(--stroke) bg-(--muted) box-decoration-clone px-1 font-mono text-[0.9em] leading-4 font-normal wrap-anywhere subpixel-antialiased"
-						>gap-x-grid</code
-					> for columns only. It matches the side padding up to the 64rem (1024px) breakpoint and widens
-					to 2.5rem (40px) from there.
+					>
+						gap-x-grid
+					</code> for columns only. It matches the side padding up to the 64rem (1024px) breakpoint and
+					widens to 2.5rem (40px) from there.
 				</p>
 			</section>
 
@@ -407,14 +438,16 @@
 					<p class="max-w-prose body-sm text-(--muted-foreground)">
 						Narrow tracks use <code
 							class="rounded border border-(--stroke) bg-(--muted) box-decoration-clone px-1 font-mono text-[0.9em] leading-4 font-normal wrap-anywhere subpixel-antialiased"
-							>max-w-4xl</code
 						>
+							max-w-4xl
+						</code>
 						(56rem / 896px) inside the
 						<code
 							class="rounded border border-(--stroke) bg-(--muted) box-decoration-clone px-1 font-mono text-[0.9em] leading-4 font-normal wrap-anywhere subpixel-antialiased"
-							>max-w-7xl</code
-						> page limiter (80rem / 1280px). These are maximum widths, not fixed proportions. Both include
-						the shared side padding.
+						>
+							max-w-7xl
+						</code> page limiter (80rem / 1280px). These are maximum widths, not fixed proportions. Both
+						include the shared side padding.
 					</p>
 				</div>
 
@@ -424,8 +457,9 @@
 						<figcaption class="body-sm">
 							Narrow left · <code
 								class="rounded border border-(--stroke) bg-(--muted) box-decoration-clone px-1 font-mono text-[0.9em] leading-4 font-normal wrap-anywhere subpixel-antialiased"
-								>max-w-4xl</code
 							>
+								max-w-4xl
+							</code>
 						</figcaption>
 						<div class="-mx-5 sm:-mx-7">
 							<div class="mx-auto max-w-7xl bg-(--muted)">
@@ -444,8 +478,9 @@
 						<figcaption class="body-sm">
 							Narrow center · <code
 								class="rounded border border-(--stroke) bg-(--muted) box-decoration-clone px-1 font-mono text-[0.9em] leading-4 font-normal wrap-anywhere subpixel-antialiased"
-								>mx-auto max-w-4xl</code
 							>
+								mx-auto max-w-4xl
+							</code>
 						</figcaption>
 						<div class="-mx-5 sm:-mx-7">
 							<div class="mx-auto max-w-7xl bg-(--muted)">
@@ -464,8 +499,9 @@
 						<figcaption class="body-sm">
 							Narrow right · <code
 								class="rounded border border-(--stroke) bg-(--muted) box-decoration-clone px-1 font-mono text-[0.9em] leading-4 font-normal wrap-anywhere subpixel-antialiased"
-								>ml-auto max-w-4xl</code
 							>
+								ml-auto max-w-4xl
+							</code>
 						</figcaption>
 						<div class="-mx-5 sm:-mx-7">
 							<div class="mx-auto max-w-7xl bg-(--muted)">
@@ -545,31 +581,39 @@
 					<div class="overflow-x-auto">
 						<table class="w-full max-w-3xl text-sm leading-6">
 							<caption class="sr-only">Responsive generous and compact padding values</caption>
-							<thead
-								><tr
-									><th scope="col" class="pr-6 pb-3 text-left font-medium">Viewport width</th><th
+							<thead>
+								<tr>
+									<th scope="col" class="pr-6 pb-3 text-left font-medium">Viewport width</th><th
 										scope="col"
-										class="pr-6 pb-3 text-left font-medium">Generous</th
-									><th scope="col" class="pb-3 text-left font-medium">Compact</th></tr
-								></thead
-							>
-							<tbody
-								><tr class="border-t border-(--stroke)"
-									><th scope="row" class="py-3 pr-6 text-left font-normal">Below 640px</th><td
-										class="py-3 pr-6">3.5rem · 56px</td
-									><td class="py-3">1.5rem · 24px</td></tr
-								>
-								<tr class="border-t border-(--stroke)"
-									><th scope="row" class="py-3 pr-6 text-left font-normal">640px to 1023px</th><td
-										class="py-3 pr-6">5.25rem · 84px</td
-									><td class="py-3">1.5rem · 24px</td></tr
-								>
-								<tr class="border-t border-(--stroke)"
-									><th scope="row" class="py-3 pr-6 text-left font-normal">1024px and above</th><td
-										class="py-3 pr-6">7rem · 112px</td
-									><td class="py-3">2rem · 32px</td></tr
-								></tbody
-							>
+										class="pr-6 pb-3 text-left font-medium"
+									>
+										Generous
+									</th><th scope="col" class="pb-3 text-left font-medium">Compact</th>
+								</tr>
+							</thead>
+							<tbody>
+								<tr class="border-t border-(--stroke)">
+									<th scope="row" class="py-3 pr-6 text-left font-normal">Below 640px</th><td
+										class="py-3 pr-6"
+									>
+										3.5rem · 56px
+									</td><td class="py-3">1.5rem · 24px</td>
+								</tr>
+								<tr class="border-t border-(--stroke)">
+									<th scope="row" class="py-3 pr-6 text-left font-normal">640px to 1023px</th><td
+										class="py-3 pr-6"
+									>
+										5.25rem · 84px
+									</td><td class="py-3">1.5rem · 24px</td>
+								</tr>
+								<tr class="border-t border-(--stroke)">
+									<th scope="row" class="py-3 pr-6 text-left font-normal">1024px and above</th><td
+										class="py-3 pr-6"
+									>
+										7rem · 112px
+									</td><td class="py-3">2rem · 32px</td>
+								</tr>
+							</tbody>
 						</table>
 					</div>
 					<p class="max-w-prose body-sm text-(--muted-foreground)">
@@ -670,13 +714,15 @@
 						<p class="max-w-prose body-sm text-(--muted-foreground)">
 							A top-level block receives its section context through <code
 								class="rounded border border-(--stroke) bg-(--muted) box-decoration-clone px-1 font-mono text-[0.9em] leading-4 font-normal wrap-anywhere subpixel-antialiased"
-								>mark</code
-							>, aliased to
+							>
+								mark
+							</code>, aliased to
 							<code
 								class="rounded border border-(--stroke) bg-(--muted) box-decoration-clone px-1 font-mono text-[0.9em] leading-4 font-normal wrap-anywhere subpixel-antialiased"
-								>section</code
-							>. As in Prose.svelte, the block derives its top and bottom padding from that context.
-							No extra padding props are needed.
+							>
+								section
+							</code>. As in Prose.svelte, the block derives its top and bottom padding from that
+							context. No extra padding props are needed.
 						</p>
 					</div>
 					<div class="space-y-3">
@@ -720,49 +766,58 @@
 						<li>
 							<code
 								class="rounded border border-(--stroke) bg-(--muted) box-decoration-clone px-1 font-mono text-[0.9em] leading-4 font-normal wrap-anywhere subpixel-antialiased"
-								>section.is_start</code
-							>: the top edge is generous.
+							>
+								section.is_start
+							</code>: the top edge is generous.
 						</li>
 						<li>
 							<code
 								class="rounded border border-(--stroke) bg-(--muted) box-decoration-clone px-1 font-mono text-[0.9em] leading-4 font-normal wrap-anywhere subpixel-antialiased"
-								>section.is_end</code
-							>: the bottom edge is generous.
+							>
+								section.is_end
+							</code>: the bottom edge is generous.
 						</li>
 						<li>
 							<code
 								class="rounded border border-(--stroke) bg-(--muted) box-decoration-clone px-1 font-mono text-[0.9em] leading-4 font-normal wrap-anywhere subpixel-antialiased"
-								>section.is_middle</code
-							>: both edges are compact; the two boundary checks already cover this case.
+							>
+								section.is_middle
+							</code>: both edges are compact; the two boundary checks already cover this case.
 						</li>
 						<li>A one-block section is both the start and the end, so both edges are generous.</li>
 					</ul>
 					<p class="max-w-prose body-sm text-(--muted-foreground)">
 						The app uses shared utilities in <code
 							class="rounded border border-(--stroke) bg-(--muted) box-decoration-clone px-1 font-mono text-[0.9em] leading-4 font-normal wrap-anywhere subpixel-antialiased"
-							>src/app.css</code
 						>
+							src/app.css
+						</code>
 						for the default rhythm:
 						<code
 							class="rounded border border-(--stroke) bg-(--muted) box-decoration-clone px-1 font-mono text-[0.9em] leading-4 font-normal wrap-anywhere subpixel-antialiased"
-							>pt-block-generous</code
-						>,
+						>
+							pt-block-generous
+						</code>,
 						<code
 							class="rounded border border-(--stroke) bg-(--muted) box-decoration-clone px-1 font-mono text-[0.9em] leading-4 font-normal wrap-anywhere subpixel-antialiased"
-							>pt-block-compact</code
-						>, and their
+						>
+							pt-block-compact
+						</code>, and their
 						<code
 							class="rounded border border-(--stroke) bg-(--muted) box-decoration-clone px-1 font-mono text-[0.9em] leading-4 font-normal wrap-anywhere subpixel-antialiased"
-							>pb-</code
-						> equivalents. They apply the values above to existing elements without adding a wrapper component.
+						>
+							pb-
+						</code> equivalents. They apply the values above to existing elements without adding a wrapper
+						component.
 					</p>
 					<p class="max-w-prose body-sm text-(--muted-foreground)">
 						For a custom rhythm, replace the default utility on that edge with explicit responsive
 						classes, such as <code
 							class="rounded border border-(--stroke) bg-(--muted) box-decoration-clone px-1 font-mono text-[0.9em] leading-4 font-normal wrap-anywhere subpixel-antialiased"
-							>pt-8 lg:pt-16</code
-						>. Avoid combining a default utility with overrides on the same edge. Keep deliberate
-						exceptions local: flush and full-bleed figures have no vertical padding.
+						>
+							pt-8 lg:pt-16
+						</code>. Avoid combining a default utility with overrides on the same edge. Keep
+						deliberate exceptions local: flush and full-bleed figures have no vertical padding.
 					</p>
 				</div>
 			</section>
@@ -914,8 +969,9 @@
 							<a
 								href="#typography"
 								class="underline decoration-[color-mix(in_oklab,currentColor_30%,transparent)] decoration-[0.0625em] underline-offset-[0.15em] transition-colors hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) active:decoration-current"
-								>typography styles</a
 							>
+								typography styles
+							</a>
 							to see how the scale works.
 						</p>
 					</div>
@@ -929,8 +985,9 @@
 						<p class="max-w-prose body-base">
 							Use <code
 								class="rounded border border-(--stroke) bg-(--muted) box-decoration-clone px-1 font-mono text-[0.9em] leading-4 font-normal wrap-anywhere subpixel-antialiased"
-								>font-semibold</code
 							>
+								font-semibold
+							</code>
 							for item titles.
 						</p>
 					</div>
@@ -945,8 +1002,9 @@
 						<p class="max-w-prose body-base">
 							Highlight <mark
 								class="ew-native-selection rounded-[min(var(--button-border-radius),0.25em)] bg-(--accent) box-decoration-clone px-[0.25em] py-[0.125em] text-(--accent-foreground)"
-								>the part worth remembering</mark
-							>, not the whole paragraph.
+							>
+								the part worth remembering
+							</mark>, not the whole paragraph.
 						</p>
 					</div>
 				</div>
@@ -1208,8 +1266,9 @@
 							type="button"
 							disabled
 							class="ew-native-selection inline-flex min-h-11 max-w-full min-w-11 items-center justify-center rounded-(--button-border-radius) border border-transparent bg-(--foreground) px-5 py-2 text-center text-base leading-6 font-normal wrap-anywhere text-(--background) transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) enabled:cursor-pointer enabled:hover:bg-[color-mix(in_srgb,var(--foreground),var(--background)_20%)] enabled:active:bg-[color-mix(in_srgb,var(--foreground),var(--background)_30%)] disabled:cursor-default disabled:opacity-40"
-							>Continue</button
 						>
+							Continue
+						</button>
 					</div>
 					<div class="min-w-0 space-y-4">
 						<h3 class="text-sm text-(--muted-foreground)">Secondary</h3>
@@ -1217,8 +1276,9 @@
 							type="button"
 							disabled
 							class="inline-flex min-h-11 max-w-full min-w-11 items-center justify-center rounded-(--button-border-radius) border border-(--stroke) bg-(--muted) px-5 py-2 text-center text-base leading-6 font-normal wrap-anywhere text-(--foreground) transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) enabled:cursor-pointer enabled:hover:bg-[color-mix(in_srgb,var(--muted),var(--foreground)_5%)] enabled:active:bg-[color-mix(in_srgb,var(--muted),var(--foreground)_10%)] disabled:cursor-default disabled:opacity-40"
-							>Continue</button
 						>
+							Continue
+						</button>
 					</div>
 					<div class="min-w-0 space-y-4">
 						<h3 class="text-sm text-(--muted-foreground)">Small primary</h3>
@@ -1226,8 +1286,9 @@
 							type="button"
 							disabled
 							class="ew-native-selection inline-flex min-h-9 max-w-full min-w-9 items-center justify-center rounded-(--button-border-radius) border border-transparent bg-(--foreground) px-4 py-1.5 text-center text-sm leading-5 font-normal wrap-anywhere text-(--background) transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) enabled:cursor-pointer enabled:hover:bg-[color-mix(in_srgb,var(--foreground),var(--background)_20%)] enabled:active:bg-[color-mix(in_srgb,var(--foreground),var(--background)_30%)] disabled:cursor-default disabled:opacity-40"
-							>Continue</button
 						>
+							Continue
+						</button>
 					</div>
 					<div class="min-w-0 space-y-4">
 						<h3 class="text-sm text-(--muted-foreground)">Small secondary</h3>
@@ -1235,8 +1296,9 @@
 							type="button"
 							disabled
 							class="inline-flex min-h-9 max-w-full min-w-9 items-center justify-center rounded-(--button-border-radius) border border-(--stroke) bg-(--muted) px-4 py-1.5 text-center text-sm leading-5 font-normal wrap-anywhere text-(--foreground) transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) enabled:cursor-pointer enabled:hover:bg-[color-mix(in_srgb,var(--muted),var(--foreground)_5%)] enabled:active:bg-[color-mix(in_srgb,var(--muted),var(--foreground)_10%)] disabled:cursor-default disabled:opacity-40"
-							>Continue</button
 						>
+							Continue
+						</button>
 					</div>
 				</div>
 				<div class="space-y-4">
@@ -1248,8 +1310,9 @@
 							type="button"
 							disabled
 							class="inline-flex min-h-9 max-w-full min-w-0 items-center justify-center rounded-[max(0px,calc(var(--button-border-radius)-0.25rem-1px))] border-0 bg-transparent px-8 py-2 text-sm leading-5 font-medium wrap-anywhere text-(--editing) transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) enabled:cursor-pointer enabled:hover:bg-(--editing-muted) enabled:active:bg-(--editing)/15 disabled:cursor-default disabled:opacity-40"
-							>Create link</button
 						>
+							Create link
+						</button>
 					</div>
 				</div>
 			</section>
@@ -1337,8 +1400,9 @@
 						<button
 							type="button"
 							class="inline-flex h-9 shrink-0 items-center justify-center rounded-(--button-border-radius) border border-transparent bg-(--editing) px-5 text-sm leading-5 whitespace-nowrap text-(--editing-foreground) transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) enabled:cursor-pointer enabled:hover:bg-[color-mix(in_srgb,var(--editing),var(--editing-foreground)_20%)] enabled:active:bg-[color-mix(in_srgb,var(--editing),var(--editing-foreground)_30%)] disabled:cursor-default disabled:opacity-40 sm:h-11.5"
-							>Login</button
 						>
+							Login
+						</button>
 					</div>
 
 					<div id="dialog-button-secondary" class="min-w-0 space-y-4">
@@ -1347,8 +1411,9 @@
 						<button
 							type="button"
 							class="inline-flex h-9 shrink-0 items-center justify-center rounded-(--button-border-radius) border border-(--stroke) bg-(--background) px-5 text-sm leading-5 whitespace-nowrap text-(--foreground) transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) enabled:cursor-pointer enabled:hover:bg-(--muted) enabled:active:bg-(--foreground)/10 disabled:cursor-default disabled:opacity-40 sm:h-11.5"
-							>Deny</button
 						>
+							Deny
+						</button>
 					</div>
 
 					<div id="dialog-button-icon" class="min-w-0 space-y-4">
@@ -1380,15 +1445,18 @@
 						Boxed items use
 						<code
 							class="rounded border border-(--stroke) bg-(--muted) box-decoration-clone px-1 font-mono text-[0.9em] leading-4 font-normal wrap-anywhere subpixel-antialiased"
-							>ew-muted-surface</code
-						>: they fill with the muted color, and their children swap background and muted, so an
-						eyebrow, inline code, or a secondary button stands out from the box. Accent boxes use
+						>
+							ew-muted-surface
+						</code>: they fill with the muted color, and their children swap background and muted,
+						so an eyebrow, inline code, or a secondary button stands out from the box. Accent boxes
+						use
 						<code
 							class="rounded border border-(--stroke) bg-(--muted) box-decoration-clone px-1 font-mono text-[0.9em] leading-4 font-normal wrap-anywhere subpixel-antialiased"
-							>ew-accent-surface</code
-						>: they fill with the accent of their color set, and their children get matching tokens,
-						so every recipe inside stays readable. Outlined boxes fill with the background and draw
-						a stroke border, so their children need no surface class.
+						>
+							ew-accent-surface
+						</code>: they fill with the accent of their color set, and their children get matching
+						tokens, so every recipe inside stays readable. Outlined boxes fill with the background
+						and draw a stroke border, so their children need no surface class.
 					</p>
 				</div>
 				<div class="grid items-start gap-grid sm:grid-cols-2 lg:max-w-5xl lg:grid-cols-3">
@@ -1402,8 +1470,9 @@
 							<a
 								href="#buttons"
 								class="inline-flex min-h-11 max-w-full min-w-11 items-center justify-center rounded-(--button-border-radius) border border-(--stroke) bg-(--muted) px-5 py-2 text-center text-base leading-6 font-normal wrap-anywhere text-(--foreground) transition-colors hover:bg-[color-mix(in_srgb,var(--muted),var(--foreground)_5%)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) active:bg-[color-mix(in_srgb,var(--muted),var(--foreground)_10%)]"
-								>Explore buttons</a
 							>
+								Explore buttons
+							</a>
 						</div>
 					</div>
 					<div
@@ -1416,8 +1485,9 @@
 						<a
 							href="#buttons"
 							class="ew-native-selection inline-flex min-h-11 max-w-full min-w-11 items-center justify-center rounded-(--button-border-radius) border border-transparent bg-(--foreground) px-5 py-2 text-center text-base leading-6 font-normal wrap-anywhere text-(--background) transition-colors hover:bg-[color-mix(in_srgb,var(--foreground),var(--background)_20%)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) active:bg-[color-mix(in_srgb,var(--foreground),var(--background)_30%)]"
-							>Get started</a
 						>
+							Get started
+						</a>
 					</div>
 					<div
 						class="flex flex-col items-start gap-5 rounded-(--image-border-radius) border border-(--stroke) bg-(--background) px-6 py-8 sm:gap-7 sm:px-8 sm:py-10"
@@ -1429,8 +1499,9 @@
 						<a
 							href="#buttons"
 							class="inline-flex min-h-11 max-w-full min-w-11 items-center justify-center rounded-(--button-border-radius) border border-(--stroke) bg-(--muted) px-5 py-2 text-center text-base leading-6 font-normal wrap-anywhere text-(--foreground) transition-colors hover:bg-[color-mix(in_srgb,var(--muted),var(--foreground)_5%)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) active:bg-[color-mix(in_srgb,var(--muted),var(--foreground)_10%)]"
-							>Explore buttons</a
 						>
+							Explore buttons
+						</a>
 					</div>
 				</div>
 			</section>
@@ -1477,29 +1548,33 @@
 							<a
 								href="#typography"
 								class="inline-flex min-h-9 items-center py-1.5 text-sm leading-5 text-(--foreground) transition-colors hover:text-(--muted-foreground) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) active:text-(--muted-foreground)"
-								>Product</a
 							>
+								Product
+							</a>
 						</li>
 						<li>
 							<a
 								href="#buttons-small"
 								class="inline-flex min-h-9 items-center py-1.5 text-sm leading-5 text-(--foreground) transition-colors hover:text-(--muted-foreground) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) active:text-(--muted-foreground)"
-								>Quickstart</a
 							>
+								Quickstart
+							</a>
 						</li>
 						<li>
 							<a
 								href="#formatting"
 								class="inline-flex min-h-9 items-center py-1.5 text-sm leading-5 text-(--foreground) transition-colors hover:text-(--muted-foreground) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) active:text-(--muted-foreground)"
-								>Manual</a
 							>
+								Manual
+							</a>
 						</li>
 						<li>
 							<a
 								href="#pills"
 								class="inline-flex min-h-9 items-center py-1.5 text-sm leading-5 text-(--foreground) transition-colors hover:text-(--muted-foreground) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) active:text-(--muted-foreground)"
-								>Contact</a
 							>
+								Contact
+							</a>
 						</li>
 					</ul>
 					<div
@@ -1508,8 +1583,9 @@
 						<button
 							type="button"
 							class="ew-native-selection inline-flex min-h-9 max-w-full min-w-9 items-center justify-center rounded-(--button-border-radius) border border-transparent bg-(--foreground) px-4 py-1.5 text-center text-sm leading-5 font-normal wrap-anywhere text-(--background) transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) enabled:cursor-pointer enabled:hover:bg-[color-mix(in_srgb,var(--foreground),var(--background)_20%)] enabled:active:bg-[color-mix(in_srgb,var(--foreground),var(--background)_30%)] disabled:cursor-default disabled:opacity-40"
-							>Try</button
 						>
+							Try
+						</button>
 						<button
 							type="button"
 							class="inline-flex min-h-9 max-w-full min-w-9 items-center justify-center gap-1.5 rounded-(--button-border-radius) border border-(--stroke) bg-(--muted) px-4 py-1.5 text-center text-sm leading-5 font-normal wrap-anywhere text-(--foreground) transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) enabled:cursor-pointer enabled:hover:bg-[color-mix(in_srgb,var(--muted),var(--foreground)_5%)] enabled:active:bg-[color-mix(in_srgb,var(--muted),var(--foreground)_10%)] disabled:cursor-default disabled:opacity-40"
@@ -1540,43 +1616,45 @@
 							aria-label="Open menu"
 							class="inline-flex size-9 shrink-0 items-center justify-center rounded-(--button-border-radius) border-0 bg-transparent p-0 text-(--foreground) transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) enabled:cursor-pointer enabled:hover:bg-(--muted) enabled:active:bg-(--foreground)/10 disabled:cursor-default disabled:opacity-40"
 						>
-							<svg class="size-6" viewBox="0 0 24 24" fill="none" aria-hidden="true"
-								><path
+							<svg class="size-6" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+								<path
 									d="M4 8h16M4 16h16"
 									stroke="currentColor"
 									stroke-width="1.5"
 									stroke-linecap="square"
 									stroke-linejoin="miter"
-								/></svg
-							>
+								/>
+							</svg>
 						</button>
 						<button
 							type="button"
 							aria-label="Close menu"
 							class="inline-flex size-9 shrink-0 items-center justify-center rounded-(--button-border-radius) border-0 bg-transparent p-0 text-(--foreground) transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) enabled:cursor-pointer enabled:hover:bg-(--muted) enabled:active:bg-(--foreground)/10 disabled:cursor-default disabled:opacity-40"
 						>
-							<svg class="size-6" viewBox="0 0 24 24" fill="none" aria-hidden="true"
-								><path
+							<svg class="size-6" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+								<path
 									d="M6 18L18 6M6 6l12 12"
 									stroke="currentColor"
 									stroke-width="1.5"
 									stroke-linecap="square"
 									stroke-linejoin="miter"
-								/></svg
-							>
+								/>
+							</svg>
 						</button>
 					</div>
 					<nav aria-label="Example mobile navigation" class="flex flex-col gap-1">
 						<a
 							href="#typography"
 							class="flex min-h-11 items-center py-2 text-3xl leading-tight font-normal wrap-anywhere text-(--foreground) transition-colors hover:text-(--muted-foreground) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) active:text-(--muted-foreground)"
-							>Product</a
 						>
+							Product
+						</a>
 						<a
 							href="#buttons-small"
 							class="flex min-h-11 items-center py-2 text-3xl leading-tight font-normal wrap-anywhere text-(--foreground) transition-colors hover:text-(--muted-foreground) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) active:text-(--muted-foreground)"
-							>Quickstart</a
 						>
+							Quickstart
+						</a>
 					</nav>
 				</div>
 			</section>
@@ -1612,16 +1690,18 @@ Use a group here; production toolbar keyboard behavior belongs to the consuming 
 								aria-label="New page"
 								title="New page"
 								class="inline-flex size-9 shrink-0 items-center justify-center rounded-[max(0px,calc(var(--button-border-radius)-0.25rem-1px))] border-0 bg-transparent p-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) enabled:cursor-pointer enabled:hover:bg-(--muted) enabled:active:bg-(--foreground)/10 disabled:cursor-default disabled:opacity-40"
-								><svg class="size-6 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true"
-									><path d="M12 5V19M5 12H19" stroke="currentColor" /></svg
-								></button
-							><button
+							>
+								<svg class="size-6 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+									<path d="M12 5V19M5 12H19" stroke="currentColor" />
+								</svg>
+							</button><button
 								type="button"
 								aria-label="Browse pages"
 								title="Browse pages"
 								class="inline-flex size-9 shrink-0 items-center justify-center rounded-[max(0px,calc(var(--button-border-radius)-0.25rem-1px))] border-0 bg-transparent p-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) enabled:cursor-pointer enabled:hover:bg-(--muted) enabled:active:bg-(--foreground)/10 disabled:cursor-default disabled:opacity-40"
-								><svg class="size-6 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true"
-									><rect x="4.5" y="4.5" width="6" height="6" rx="1" stroke="currentColor" /><rect
+							>
+								<svg class="size-6 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+									<rect x="4.5" y="4.5" width="6" height="6" rx="1" stroke="currentColor" /><rect
 										x="13.5"
 										y="4.5"
 										width="6"
@@ -1635,35 +1715,37 @@ Use a group here; production toolbar keyboard behavior belongs to the consuming 
 										height="6"
 										rx="1"
 										stroke="currentColor"
-									/></svg
-								></button
-							><button
+									/>
+								</svg>
+							</button><button
 								type="button"
 								aria-label="Edit page"
 								title="Edit page"
 								class="inline-flex size-9 shrink-0 items-center justify-center rounded-[max(0px,calc(var(--button-border-radius)-0.25rem-1px))] border-0 bg-transparent p-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) enabled:cursor-pointer enabled:hover:bg-(--muted) enabled:active:bg-(--foreground)/10 disabled:cursor-default disabled:opacity-40"
-								><svg class="size-6 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true"
-									><path
+							>
+								<svg class="size-6 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+									<path
 										d="M4.5 19.5L5.25 15.25L15.75 4.75C16.7165 3.7835 18.2835 3.7835 19.25 4.75C20.2165 5.7165 20.2165 7.2835 19.25 8.25L8.75 18.75L4.5 19.5ZM14 6.5L17.5 10"
 										stroke="currentColor"
 										stroke-linecap="round"
 										stroke-linejoin="round"
-									/></svg
-								></button
-							><button
+									/>
+								</svg>
+							</button><button
 								type="button"
 								aria-label="More page actions"
 								title="More page actions"
 								class="inline-flex size-9 shrink-0 items-center justify-center rounded-[max(0px,calc(var(--button-border-radius)-0.25rem-1px))] border-0 bg-transparent p-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) enabled:cursor-pointer enabled:hover:bg-(--muted) enabled:active:bg-(--foreground)/10 disabled:cursor-default disabled:opacity-40"
-								><svg class="size-6 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true"
-									><circle cx="6" cy="12" r="1" fill="currentColor" /><circle
+							>
+								<svg class="size-6 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+									<circle cx="6" cy="12" r="1" fill="currentColor" /><circle
 										cx="12"
 										cy="12"
 										r="1"
 										fill="currentColor"
-									/><circle cx="18" cy="12" r="1" fill="currentColor" /></svg
-								></button
-							>
+									/><circle cx="18" cy="12" r="1" fill="currentColor" />
+								</svg>
+							</button>
 						</div>
 					</div>
 					<div id="pill-tooltip" class="space-y-4">
@@ -1681,13 +1763,15 @@ Use a group here; production toolbar keyboard behavior belongs to the consuming 
 								<kbd
 									aria-hidden="true"
 									class="inline-flex min-h-5 min-w-5 items-center justify-center rounded border border-(--stroke) bg-(--muted) px-1 font-sans text-xs leading-4 text-(--foreground)"
-									>⌘</kbd
 								>
+									⌘
+								</kbd>
 								<kbd
 									aria-hidden="true"
 									class="inline-flex min-h-5 min-w-5 items-center justify-center rounded border border-(--stroke) bg-(--muted) px-1 font-sans text-xs leading-4 text-(--foreground)"
-									>E</kbd
 								>
+									E
+								</kbd>
 							</span>
 						</div>
 					</div>
@@ -1700,8 +1784,9 @@ Use a group here; production toolbar keyboard behavior belongs to the consuming 
 							<button
 								type="button"
 								class="inline-flex min-h-9 max-w-full min-w-0 items-center justify-center rounded-[max(0px,calc(var(--button-border-radius)-0.25rem-1px))] border-0 bg-transparent px-8 py-2 text-sm leading-5 font-medium wrap-anywhere text-(--editing) transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) enabled:cursor-pointer enabled:hover:bg-(--editing-muted) enabled:active:bg-(--editing)/15 disabled:cursor-default disabled:opacity-40"
-								>Create link</button
 							>
+								Create link
+							</button>
 						</div>
 					</div>
 					<div id="pill-variant-selector" class="space-y-4">
@@ -1717,36 +1802,40 @@ Use a group here; production toolbar keyboard behavior belongs to the consuming 
 								aria-label="Select parent"
 								title="Select parent"
 								class="inline-flex size-9 shrink-0 items-center justify-center rounded-[max(0px,calc(var(--button-border-radius)-0.25rem-1px))] border-0 bg-transparent p-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) enabled:cursor-pointer enabled:hover:bg-(--muted) enabled:active:bg-(--foreground)/10 disabled:cursor-default disabled:opacity-40"
-								><svg class="size-6 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true"
-									><path
+							>
+								<svg class="size-6 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+									<path
 										d="M6.5 12.5C6.5 15.8137 9.18629 18.5 12.5 18.5C15.8137 18.5 18.5 15.8137 18.5 12.5C18.5 9.18629 15.8137 6.5 12.5 6.5M4.48278 4.48206L13 12.9993M9.44657 4.48173L4.48278 4.48206V9.44727"
 										stroke="currentColor"
 										stroke-linecap="round"
 										stroke-linejoin="round"
-									/></svg
-								></button
-							><span aria-hidden="true" class="mx-1 h-5 w-px shrink-0 bg-(--stroke)"></span><button
+									/>
+								</svg>
+							</button><span aria-hidden="true" class="mx-1 h-5 w-px shrink-0 bg-(--stroke)"
+							></span><button
 								type="button"
 								aria-label="Choose gallery variant, mixed selection"
 								class="inline-flex min-h-9 min-w-0 items-center justify-center gap-2 rounded-[max(0px,calc(var(--button-border-radius)-0.25rem-1px))] border-0 bg-transparent px-3 py-2 text-sm leading-5 font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) enabled:cursor-pointer enabled:hover:bg-(--muted) enabled:active:bg-(--foreground)/10 disabled:cursor-default disabled:opacity-40"
-								><span class="min-w-0 truncate max-sm:min-w-24"
-									>Gallery <span class="font-mono text-xs font-normal text-(--muted-foreground)"
-										>(mixed)</span
-									></span
-								><svg
+							>
+								<span class="min-w-0 truncate max-sm:min-w-24">
+									Gallery <span class="font-mono text-xs font-normal text-(--muted-foreground)">
+										(mixed)
+									</span>
+								</span><svg
 									class="size-4 shrink-0 text-(--muted-foreground)"
 									viewBox="0 0 24 24"
 									fill="none"
 									aria-hidden="true"
-									><path
+								>
+									<path
 										d="M7 10L12 15L17 10"
 										stroke="currentColor"
 										stroke-width="2"
 										stroke-linecap="round"
 										stroke-linejoin="round"
-									/></svg
-								></button
-							>
+									/>
+								</svg>
+							</button>
 						</div>
 					</div>
 					<div id="pill-link-preview" class="space-y-4">
@@ -1765,38 +1854,42 @@ The local href is a specimen destination. Production links retain their own dest
 							<a
 								href="#pills"
 								class="inline-flex min-h-9 max-w-70 min-w-0 items-center gap-2 rounded-[max(0px,calc(var(--button-border-radius)-0.25rem-1px))] pr-3 text-sm leading-5 font-medium transition-colors hover:bg-(--muted) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) active:bg-(--foreground)/10"
-								><span
+							>
+								<span
 									aria-hidden="true"
 									class="inline-flex size-9 shrink-0 items-center justify-center rounded-[max(0px,calc(var(--button-border-radius)-0.25rem-1px))] bg-(--muted) text-xs font-medium text-(--muted-foreground)"
-									>EW</span
-								><span class="min-w-0 truncate">Why Editable?</span></a
-							><button
+								>
+									EW
+								</span><span class="min-w-0 truncate">Why Editable?</span>
+							</a><button
 								type="button"
 								aria-label="Edit link"
 								title="Edit link"
 								class="inline-flex size-9 shrink-0 items-center justify-center rounded-[max(0px,calc(var(--button-border-radius)-0.25rem-1px))] border-0 bg-transparent p-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) enabled:cursor-pointer enabled:hover:bg-(--muted) enabled:active:bg-(--foreground)/10 disabled:cursor-default disabled:opacity-40"
-								><svg class="size-6 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true"
-									><path
+							>
+								<svg class="size-6 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+									<path
 										d="M4.5 19.5L5.25 15.25L15.75 4.75C16.7165 3.7835 18.2835 3.7835 19.25 4.75C20.2165 5.7165 20.2165 7.2835 19.25 8.25L8.75 18.75L4.5 19.5ZM14 6.5L17.5 10"
 										stroke="currentColor"
 										stroke-linecap="round"
 										stroke-linejoin="round"
-									/></svg
-								></button
-							><button
+									/>
+								</svg>
+							</button><button
 								type="button"
 								aria-label="Remove link"
 								title="Remove link"
 								class="inline-flex size-9 shrink-0 items-center justify-center rounded-[max(0px,calc(var(--button-border-radius)-0.25rem-1px))] border-0 bg-transparent p-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) enabled:cursor-pointer enabled:hover:bg-(--muted) enabled:active:bg-(--foreground)/10 disabled:cursor-default disabled:opacity-40"
-								><svg class="size-6 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true"
-									><path
+							>
+								<svg class="size-6 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+									<path
 										d="M5.5 7.5H18.5M9.5 4.5H14.5L15.5 7.5M7 7.5L7.75 19.5H16.25L17 7.5M10 10.5V16M14 10.5V16"
 										stroke="currentColor"
 										stroke-linecap="round"
 										stroke-linejoin="round"
-									/></svg
-								></button
-							>
+									/>
+								</svg>
+							</button>
 						</div>
 					</div>
 				</div>
@@ -1831,8 +1924,9 @@ The local href is a specimen destination. Production links retain their own dest
 						<button
 							type="button"
 							class="inline-flex min-h-9 shrink-0 items-center justify-center rounded-[max(0px,calc(min(1rem,var(--button-border-radius))-0.25rem-1px))] border-0 bg-transparent px-3 py-2 text-sm leading-5 font-medium text-(--editing) transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) enabled:cursor-pointer enabled:hover:bg-(--editing-muted) enabled:active:bg-(--editing)/15 disabled:cursor-default disabled:opacity-40"
-							>Update</button
 						>
+							Update
+						</button>
 					</div>
 				</div>
 			</section>
@@ -1924,24 +2018,28 @@ and menu keyboard behavior belong to the application; do not add menu roles with
 							<button
 								type="button"
 								class="flex min-h-10 w-full items-center rounded-[max(0px,calc(min(1rem,var(--button-border-radius))-0.25rem-1px))] border-0 bg-transparent px-3 py-2.5 text-start text-sm leading-5 font-normal wrap-anywhere text-(--foreground) transition-colors not-disabled:cursor-pointer not-disabled:hover:bg-(--muted) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) not-disabled:active:bg-(--foreground)/10 disabled:cursor-default disabled:text-(--muted-foreground) pointer-coarse:min-h-11"
-								>Duplicate page</button
-							><button
-								type="button"
-								disabled
-								class="flex min-h-10 w-full items-center rounded-[max(0px,calc(min(1rem,var(--button-border-radius))-0.25rem-1px))] border-0 bg-transparent px-3 py-2.5 text-start text-sm leading-5 font-normal wrap-anywhere text-(--foreground) transition-colors not-disabled:cursor-pointer not-disabled:hover:bg-(--muted) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) not-disabled:active:bg-(--foreground)/10 disabled:cursor-default disabled:text-(--muted-foreground) pointer-coarse:min-h-11"
-								>Edit URL</button
-							><button
-								type="button"
-								disabled
-								class="flex min-h-10 w-full items-center rounded-[max(0px,calc(min(1rem,var(--button-border-radius))-0.25rem-1px))] border-0 bg-transparent px-3 py-2.5 text-start text-sm leading-5 font-normal wrap-anywhere text-(--foreground) transition-colors not-disabled:cursor-pointer not-disabled:hover:bg-(--muted) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) not-disabled:active:bg-(--foreground)/10 disabled:cursor-default disabled:text-(--muted-foreground) pointer-coarse:min-h-11"
-								>Delete page</button
 							>
+								Duplicate page
+							</button><button
+								type="button"
+								disabled
+								class="flex min-h-10 w-full items-center rounded-[max(0px,calc(min(1rem,var(--button-border-radius))-0.25rem-1px))] border-0 bg-transparent px-3 py-2.5 text-start text-sm leading-5 font-normal wrap-anywhere text-(--foreground) transition-colors not-disabled:cursor-pointer not-disabled:hover:bg-(--muted) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) not-disabled:active:bg-(--foreground)/10 disabled:cursor-default disabled:text-(--muted-foreground) pointer-coarse:min-h-11"
+							>
+								Edit URL
+							</button><button
+								type="button"
+								disabled
+								class="flex min-h-10 w-full items-center rounded-[max(0px,calc(min(1rem,var(--button-border-radius))-0.25rem-1px))] border-0 bg-transparent px-3 py-2.5 text-start text-sm leading-5 font-normal wrap-anywhere text-(--foreground) transition-colors not-disabled:cursor-pointer not-disabled:hover:bg-(--muted) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) not-disabled:active:bg-(--foreground)/10 disabled:cursor-default disabled:text-(--muted-foreground) pointer-coarse:min-h-11"
+							>
+								Delete page
+							</button>
 							<hr class="my-1 border-0 border-t border-(--stroke)" />
 							<button
 								type="button"
 								class="flex min-h-10 w-full items-center rounded-[max(0px,calc(min(1rem,var(--button-border-radius))-0.25rem-1px))] border-0 bg-transparent px-3 py-2.5 text-start text-sm leading-5 font-normal wrap-anywhere text-(--foreground) transition-colors not-disabled:cursor-pointer not-disabled:hover:bg-(--muted) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) not-disabled:active:bg-(--foreground)/10 disabled:cursor-default disabled:text-(--muted-foreground) pointer-coarse:min-h-11"
-								>Logout</button
 							>
+								Logout
+							</button>
 						</div>
 					</div>
 					<div id="popover-table-of-contents" class="min-w-0 space-y-4">
@@ -1960,64 +2058,73 @@ These destinations are real sections on this reference page. Application content
 									<a
 										href="#foundations"
 										class="flex min-h-10 w-full items-center rounded-[max(0px,calc(min(1rem,var(--button-border-radius))-0.25rem-1px))] border-0 bg-transparent px-3 py-2.5 text-start text-sm leading-5 font-normal wrap-anywhere text-(--foreground) transition-colors hover:bg-(--muted) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) active:bg-(--foreground)/10 pointer-coarse:min-h-11"
-										>Foundations</a
 									>
+										Foundations
+									</a>
 								</li>
 								<li>
 									<a
 										href="#typography"
 										class="flex min-h-10 w-full items-center rounded-[max(0px,calc(min(1rem,var(--button-border-radius))-0.25rem-1px))] border-0 bg-transparent px-3 py-2.5 text-start text-sm leading-5 font-normal wrap-anywhere text-(--foreground) transition-colors hover:bg-(--muted) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) active:bg-(--foreground)/10 pointer-coarse:min-h-11"
-										>Typography</a
 									>
+										Typography
+									</a>
 								</li>
 								<li>
 									<a
 										href="#formatting"
 										class="flex min-h-10 w-full items-center rounded-[max(0px,calc(min(1rem,var(--button-border-radius))-0.25rem-1px))] border-0 bg-transparent px-3 py-2.5 text-start text-sm leading-5 font-normal wrap-anywhere text-(--foreground) transition-colors hover:bg-(--muted) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) active:bg-(--foreground)/10 pointer-coarse:min-h-11"
-										>Inline formatting</a
 									>
+										Inline formatting
+									</a>
 								</li>
 								<li>
 									<a
 										href="#buttons"
 										class="flex min-h-10 w-full items-center rounded-[max(0px,calc(min(1rem,var(--button-border-radius))-0.25rem-1px))] border-0 bg-transparent px-3 py-2.5 text-start text-sm leading-5 font-normal wrap-anywhere text-(--foreground) transition-colors hover:bg-(--muted) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) active:bg-(--foreground)/10 pointer-coarse:min-h-11"
-										>Standard buttons</a
 									>
+										Standard buttons
+									</a>
 								</li>
 								<li>
 									<a
 										href="#buttons-small"
 										class="flex min-h-10 w-full items-center rounded-[max(0px,calc(min(1rem,var(--button-border-radius))-0.25rem-1px))] border-0 bg-transparent px-3 py-2.5 text-start text-sm leading-5 font-normal wrap-anywhere text-(--foreground) transition-colors hover:bg-(--muted) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) active:bg-(--foreground)/10 pointer-coarse:min-h-11"
-										>Small buttons</a
 									>
+										Small buttons
+									</a>
 								</li>
 								<li>
 									<a
 										href="#buttons-disabled"
 										class="flex min-h-10 w-full items-center rounded-[max(0px,calc(min(1rem,var(--button-border-radius))-0.25rem-1px))] border-0 bg-transparent px-3 py-2.5 text-start text-sm leading-5 font-normal wrap-anywhere text-(--foreground) transition-colors hover:bg-(--muted) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) active:bg-(--foreground)/10 pointer-coarse:min-h-11"
-										>Disabled buttons</a
 									>
+										Disabled buttons
+									</a>
 								</li>
 								<li>
 									<a
 										href="#descriptive-listing"
 										class="flex min-h-10 w-full items-center rounded-[max(0px,calc(min(1rem,var(--button-border-radius))-0.25rem-1px))] border-0 bg-transparent px-3 py-2.5 text-start text-sm leading-5 font-normal wrap-anywhere text-(--foreground) transition-colors hover:bg-(--muted) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) active:bg-(--foreground)/10 pointer-coarse:min-h-11"
-										>Descriptive listing</a
 									>
+										Descriptive listing
+									</a>
 								</li>
 								<li>
 									<a
 										href="#pills"
 										class="flex min-h-10 w-full items-center rounded-[max(0px,calc(min(1rem,var(--button-border-radius))-0.25rem-1px))] border-0 bg-transparent px-3 py-2.5 text-start text-sm leading-5 font-normal wrap-anywhere text-(--foreground) transition-colors hover:bg-(--muted) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) active:bg-(--foreground)/10 pointer-coarse:min-h-11"
-										>Editor pills</a
 									>
+										Editor pills
+									</a>
 								</li>
 								<li>
 									<a
 										href="#popovers"
 										class="flex min-h-10 w-full items-center rounded-[max(0px,calc(min(1rem,var(--button-border-radius))-0.25rem-1px))] border-0 bg-transparent px-3 py-2.5 text-start text-sm leading-5 font-normal wrap-anywhere text-(--foreground) transition-colors hover:bg-(--muted) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) active:bg-(--foreground)/10 pointer-coarse:min-h-11"
-										>List popovers</a
 									>
+										List popovers
+									</a>
 								</li>
 							</ul>
 						</nav>

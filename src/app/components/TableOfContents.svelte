@@ -93,8 +93,7 @@
 			>
 				<span class="min-w-0 truncate">{entries[active_entry_index]?.title}</span>
 				<svg
-					class="size-4 shrink-0 text-(--muted-foreground)"
-					class:rotate-180={toc_open}
+					class={['size-4 shrink-0 text-(--muted-foreground)', toc_open && 'rotate-180']}
 					viewBox="0 0 12 12"
 					fill="none"
 					aria-hidden="true"

@@ -15,6 +15,8 @@
 	<button
 		type="button"
 		class="cursor-pointer border-0 bg-transparent p-0 text-sm leading-5 font-medium text-(--editing) underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing)"
-		onclick={onload}>Show</button
+		onclick={onload}
 	>
+		Show
+	</button>
 </div>

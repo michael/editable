@@ -159,8 +159,10 @@
 		onplay={() => (has_started = true)}
 		onemptied={() => (has_started = false)}
 		{@attach !node.show_controls && loop_in_view}
-		class="block size-full [a[href]_&]:cursor-[inherit]"
-		class:cursor-zoom-in={!editable && !is_fullscreen && !node.show_controls}
+		class={[
+			'block size-full [a[href]_&]:cursor-[inherit]',
+			!editable && !is_fullscreen && !node.show_controls && 'cursor-zoom-in'
+		]}
 	></video>
 	{#if node.show_controls && !has_started}
 		<!-- Inert while editing, so clicks select the video beneath. -->

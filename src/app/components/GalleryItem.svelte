@@ -23,7 +23,7 @@
 		aria-label={render_as_link ? link_label : undefined}
 		class="image-wrapper block overflow-hidden outline-2 outline-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing)"
 		style:border-radius="var(--image-border-radius)"
-		use:reveal
+		{@attach reveal()}
 	>
 		<MediaProperty path={[...path, 'media']} />
 	</svelte:element>

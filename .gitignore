@@ -30,3 +30,5 @@ data-backups/
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 
+# Worktrees of coding agents
+/.claude/worktrees/

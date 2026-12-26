@@ -37,7 +37,7 @@ so frames in a row share one height. -->
 		outlined && 'border border-(--stroke) bg-(--background)',
 		boxed && 'ew-muted-surface'
 	]}
-	use:reveal
+	{@attach reveal()}
 >
 	<div
 		class={[

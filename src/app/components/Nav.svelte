@@ -72,8 +72,10 @@
 	<!-- Desktop nav (visible also during mobile editing). The side columns keep their content width, so
 	a full nav scrolls sideways instead of wrapping or overlapping. -->
 	<div
-		class="relative mx-auto max-w-7xl scrollbar-none overflow-x-auto overflow-y-hidden focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--editing)"
-		class:max-lg:hidden={!svedit.editable}
+		class={[
+			'relative mx-auto max-w-7xl scrollbar-none overflow-x-auto overflow-y-hidden focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--editing)',
+			!svedit.editable && 'max-lg:hidden'
+		]}
 	>
 		<div
 			class="grid min-h-17 min-w-max grid-cols-[max-content_max-content_max-content] items-center gap-x-12 px-5 py-4 text-sm sm:px-7 lg:grid-cols-[minmax(max-content,1fr)_auto_minmax(max-content,1fr)] lg:gap-x-6"
@@ -100,7 +102,7 @@
 	</div>
 
 	<!-- Mobile nav in read mode -->
-	<div class="mx-auto max-w-7xl lg:hidden" class:hidden={svedit.editable}>
+	<div class={['mx-auto max-w-7xl lg:hidden', svedit.editable && 'hidden']}>
 		<div class="flex min-h-17 items-center gap-6 px-5 py-4 text-sm sm:px-7">
 			{#if mobile_nav_media_path}
 				<NavMedia path={mobile_nav_media_path} />
@@ -139,7 +141,7 @@
 
 			<nav class="flex flex-col gap-1 px-5 pt-20 pb-5 sm:px-7">
 				{#each middle_item_ids as _node_id, index (index)}
-					{@const item = svedit.session.get([...path, 'middle_items', index])}
+					{const item = $derived(svedit.session.get([...path, 'middle_items', index]))}
 					{#if item.type === 'nav_link'}
 						<a
 							href={item.href || '#'}

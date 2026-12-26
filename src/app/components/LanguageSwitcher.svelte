@@ -128,8 +128,7 @@
 		>
 			{app.language.toUpperCase()}
 			<svg
-				class="size-3 text-(--muted-foreground)"
-				class:invisible={svedit.editable}
+				class={['size-3 text-(--muted-foreground)', svedit.editable && 'invisible']}
 				viewBox="0 0 12 12"
 				fill="none"
 				aria-hidden="true"
@@ -163,8 +162,10 @@
 					>
 						<span
 							class="inline-flex min-w-8 shrink-0 items-center justify-center rounded-(--button-border-radius) bg-(--foreground) px-2 py-0.5 text-xs leading-4 font-medium text-(--background) group-aria-disabled:bg-(--muted-foreground)"
-							aria-hidden="true">{language.toUpperCase()}</span
+							aria-hidden="true"
 						>
+							{language.toUpperCase()}
+						</span>
 						{language_name(language)}
 					</a>
 				{/each}

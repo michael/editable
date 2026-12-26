@@ -120,7 +120,7 @@
 {/snippet}
 
 <Node {path}>
-	{@const layouts = {
+	{const layouts = {
 		wide,
 		'narrow-left': narrow_left,
 		'narrow-center': narrow_center,

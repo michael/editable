@@ -58,10 +58,10 @@ side pads out the rest of the wider gap that text columns get. -->
 				padding_bottom_generous ? 'pb-block-generous' : 'pb-block-compact'
 			]}
 		>
-			<div class="flex flex-col justify-center pb-0 md:pe-3 lg:pe-4" use:reveal>
+			<div class="flex flex-col justify-center pb-0 md:pe-3 lg:pe-4" {@attach reveal()}>
 				<div class="max-w-2xl">{@render body()}</div>
 			</div>
-			<div use:reveal={{ delay: 200 }}>
+			<div {@attach reveal({ delay: 200 })}>
 				{@render image('3 / 4', true)}
 			</div>
 		</div>
@@ -77,10 +77,13 @@ side pads out the rest of the wider gap that text columns get. -->
 				padding_bottom_generous ? 'pb-block-generous' : 'pb-block-compact'
 			]}
 		>
-			<div class="max-md:order-2" use:reveal={{ delay: 200 }}>
+			<div class="max-md:order-2" {@attach reveal({ delay: 200 })}>
 				{@render image('3 / 4', true)}
 			</div>
-			<div class="flex flex-col justify-center pb-0 max-md:order-1 md:ps-3 lg:ps-4" use:reveal>
+			<div
+				class="flex flex-col justify-center pb-0 max-md:order-1 md:ps-3 lg:ps-4"
+				{@attach reveal()}
+			>
 				<div class="max-w-2xl">{@render body()}</div>
 			</div>
 		</div>
@@ -104,7 +107,7 @@ side pads out the rest of the wider gap that text columns get. -->
 					'grid grid-cols-1 overflow-hidden rounded-(--image-border-radius) md:grid-cols-2',
 					boxed ? 'ew-muted-surface' : 'border border-(--stroke) bg-(--background)'
 				]}
-				use:reveal
+				{@attach reveal()}
 			>
 				<div class="flex flex-col justify-center p-6 sm:p-10 lg:p-15">{@render body()}</div>
 				<svelte:element

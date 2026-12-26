@@ -20,13 +20,6 @@
 			: null
 	);
 
-	let page_preview = $derived.by(async () => {
-		const href = internal_page_href;
-		if (!href) return null;
-
-		return await get_internal_link_preview(href);
-	});
-
 	function handle_edit() {
 		const edit_link_command = svedit.session.commands?.edit_link;
 		if (edit_link_command) {
@@ -44,7 +37,7 @@
 	}
 </script>
 
-{#snippet render_link_preview(resolved_page_preview = null, error_message = '')}
+{#snippet render_link_preview(resolved_page_preview = null)}
 	<div
 		class="max-w-full rounded-(--button-border-radius) border border-(--stroke) bg-(--background) text-(--foreground)"
 	>
@@ -55,7 +48,7 @@
 						href={internal_page_href}
 						target="_blank"
 						rel="noopener noreferrer"
-						use:tooltip={{ label: 'Open link in new tab' }}
+						{@attach tooltip({ label: 'Open link in new tab' })}
 						class="inline-flex min-h-9 max-w-70 min-w-0 flex-1 items-center gap-2 rounded-[max(0px,calc(var(--button-border-radius)-0.25rem-1px))] text-sm leading-5 font-medium text-(--foreground) transition-colors hover:bg-(--muted) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) active:bg-(--foreground)/10"
 					>
 						{#if resolved_page_preview.preview_media_node?.src}
@@ -68,8 +61,10 @@
 							</div>
 						{/if}
 						<span
-							class="min-w-0 truncate pr-3"
-							class:pl-3={!resolved_page_preview.preview_media_node?.src}
+							class={[
+								'min-w-0 truncate pr-3',
+								!resolved_page_preview.preview_media_node?.src && 'pl-3'
+							]}
 						>
 							{resolved_page_preview.title}
 						</span>
@@ -79,10 +74,10 @@
 						href={internal_page_href}
 						target="_blank"
 						rel="noopener noreferrer"
-						use:tooltip={{ label: 'Open link in new tab' }}
+						{@attach tooltip({ label: 'Open link in new tab' })}
 						class="inline-flex min-h-9 max-w-70 min-w-0 flex-1 items-center rounded-[max(0px,calc(var(--button-border-radius)-0.25rem-1px))] px-3 text-sm leading-5 font-medium text-(--foreground) transition-colors hover:bg-(--muted) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) active:bg-(--foreground)/10"
 					>
-						<span class="min-w-0 truncate">{error_message || internal_page_href}</span>
+						<span class="min-w-0 truncate">{internal_page_href}</span>
 					</a>
 				{/if}
 			{:else}
@@ -90,7 +85,7 @@
 					href={node.href}
 					target="_blank"
 					rel="noopener noreferrer"
-					use:tooltip={{ label: 'Open link in new tab' }}
+					{@attach tooltip({ label: 'Open link in new tab' })}
 					class="inline-flex min-h-9 max-w-70 min-w-0 flex-1 items-center rounded-[max(0px,calc(var(--button-border-radius)-0.25rem-1px))] px-3 text-sm leading-5 font-medium text-(--foreground) transition-colors hover:bg-(--muted) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) active:bg-(--foreground)/10"
 				>
 					<span class="min-w-0 truncate">{get_preview_label(node.href)}</span>
@@ -100,7 +95,7 @@
 				type="button"
 				class="inline-flex size-9 shrink-0 items-center justify-center rounded-[max(0px,calc(var(--button-border-radius)-0.25rem-1px))] border-0 bg-transparent p-0 text-(--foreground) transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) enabled:cursor-pointer enabled:hover:bg-(--muted) enabled:active:bg-(--foreground)/10 disabled:cursor-default disabled:opacity-40"
 				onclick={handle_edit}
-				use:tooltip={{ label: 'Edit link', keys: ['⌘', 'K'] }}
+				{@attach tooltip({ label: 'Edit link', keys: ['⌘', 'K'] })}
 				aria-label="Edit link"
 			>
 				<svg
@@ -122,7 +117,7 @@
 				type="button"
 				class="inline-flex size-9 shrink-0 items-center justify-center rounded-[max(0px,calc(var(--button-border-radius)-0.25rem-1px))] border-0 bg-transparent p-0 text-(--foreground) transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) enabled:cursor-pointer enabled:hover:bg-(--muted) enabled:active:bg-(--foreground)/10 disabled:cursor-default disabled:opacity-40"
 				onclick={handle_remove}
-				use:tooltip={{ label: 'Remove link', keys: ['⌘', '⌫'] }}
+				{@attach tooltip({ label: 'Remove link', keys: ['⌘', '⌫'] })}
 				aria-label="Remove link"
 			>
 				<svg
@@ -152,16 +147,17 @@
 >
 	{#if node.href}
 		{#if internal_page_href}
-			{#await page_preview}
-				<!-- Keep the complete preview hidden while the page data resolves. -->
-			{:then resolved_page_preview}
-				{@render render_link_preview(resolved_page_preview)}
-			{:catch err}
-				{@render render_link_preview(
-					null,
-					err instanceof Error ? err.message : 'Failed to load page preview.'
-				)}
-			{/await}
+			<!-- A boundary per link: another link shows nothing until its page data resolves. -->
+			{#key internal_page_href}
+				<svelte:boundary>
+					<!-- Without a preview, the link shows its address. An error that reaches the boundary
+					would turn the whole page into an error page. -->
+					{@render render_link_preview(
+						await get_internal_link_preview(internal_page_href).catch(() => null)
+					)}
+					{#snippet pending()}{/snippet}
+				</svelte:boundary>
+			{/key}
 		{:else}
 			{@render render_link_preview()}
 		{/if}
@@ -173,7 +169,7 @@
 				type="button"
 				class="inline-flex min-h-9 max-w-full min-w-0 items-center justify-center rounded-[max(0px,calc(var(--button-border-radius)-0.25rem-1px))] border-0 bg-transparent px-8 py-2 text-sm leading-5 font-medium wrap-anywhere text-(--editing) transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) enabled:cursor-pointer enabled:hover:bg-(--editing-muted) enabled:active:bg-(--editing)/15 disabled:cursor-default disabled:opacity-40"
 				onclick={handle_edit}
-				use:tooltip={{ keys: ['⌘', 'K'] }}
+				{@attach tooltip({ keys: ['⌘', 'K'] })}
 			>
 				Create link
 			</button>

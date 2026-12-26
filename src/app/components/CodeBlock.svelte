@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Nodes } from '#app/document_schema.js';
 	import { get_svedit_context } from '#app/svedit_context.js';
+	import { fromAction } from 'svelte/attachments';
 	import { Node, TextProperty } from 'svedit';
 	import type { DocumentPath, NodeArrayAttachmentContext } from 'svedit';
 	import { lazy_highlight_editable_code as highlight_editable_code } from '#lib/lazy_highlight_editable_code.js';
@@ -22,9 +23,6 @@
 			? 'whitespace-pre-wrap! wrap-anywhere!'
 			: 'overflow-x-auto! whitespace-pre! wrap-normal!'
 	);
-	let highlighted_segments = $derived(
-		!svedit.editable ? await highlight_code(node.content?.content ?? '', node.language) : null
-	);
 	let copied = $state(false);
 	let copied_timeout: ReturnType<typeof setTimeout>;
 
@@ -37,17 +35,21 @@
 </script>
 
 {#snippet code()}
+	<!-- Awaited here, not in the script, where Svelte 5.63 fails to hydrate the layout below. -->
+	{const highlighted_segments = $derived(
+		!svedit.editable ? await highlight_code(node.content?.content ?? '', node.language) : null
+	)}
 	<!-- The anchor places the code block controls in Overlays. -->
 	<div
 		class="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 bg-(--muted) p-3 font-mono text-sm text-(--foreground) subpixel-antialiased lg:p-6"
 		style:border-radius="var(--image-border-radius)"
 		style:anchor-name="--code-{node.id}"
-		use:highlight_editable_code={{
+		{@attach fromAction(highlight_editable_code, () => ({
 			content: node.content?.content ?? '',
 			language: node.language,
 			enabled: svedit.editable,
 			composing: svedit.is_composing
-		}}
+		}))}
 	>
 		{#if highlighted_segments}
 			<pre
@@ -69,7 +71,7 @@
 				type="button"
 				class="inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-(--button-border-radius) border border-(--stroke) bg-(--background) text-(--foreground) transition-colors hover:bg-(--muted) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) active:bg-(--foreground)/10 lg:size-9"
 				aria-label="Copy code"
-				use:tooltip={{ label: 'Copy code' }}
+				{@attach tooltip({ label: 'Copy code' })}
 				onclick={copy_code}
 			>
 				<svg class="size-5 lg:size-6" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -154,7 +156,7 @@
 {/snippet}
 
 <Node class="ew-code-block text-(--foreground)" {path}>
-	{@const layouts = {
+	{const layouts = {
 		'narrow-left': narrow_left,
 		'narrow-center': narrow_center,
 		'narrow-right': narrow_right,

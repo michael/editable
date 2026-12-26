@@ -1,7 +1,7 @@
 <script module lang="ts">
 	/** What a component set as system_components.toolbar_items receives, to add buttons to the toolbar. */
 	export type ToolbarItemsProps = {
-		/** The class of the toolbar's own buttons and links; use:tooltip from #app/tooltip.js labels them. */
+		/** The class of the toolbar's own buttons and links; the tooltip attachment from #app/tooltip.js labels them. */
 		button_class: string;
 	};
 
@@ -339,7 +339,7 @@
 			: tw_toolbar_btn_hover}"
 		onmousedown={handle_btn_mousedown}
 		onclick={(e) => handle_btn_click(e, session.commands.select_parent)}
-		use:tooltip={{ label: 'Select parent', keys: ['⎋'] }}
+		{@attach tooltip({ label: 'Select parent', keys: ['⎋'] })}
 		aria-label="Select parent"
 	>
 		<svg
@@ -373,7 +373,7 @@
 		class="{tw_toolbar_btn} {tw_toolbar_btn_hover}"
 		onmousedown={handle_btn_mousedown}
 		onclick={(e) => handle_btn_click(e, app_commands.copy_link_to_block)}
-		use:tooltip={{ label: 'Copy link to block', keys: ['⌃', '⇧', 'K'] }}
+		{@attach tooltip({ label: 'Copy link to block', keys: ['⌃', '⇧', 'K'] })}
 		aria-keyshortcuts="Control+Shift+K"
 		aria-label="Copy link to block"
 	>
@@ -399,9 +399,9 @@
 			{/if}
 		</svg>
 	</button>
-	<span class="sr-only" aria-live="polite"
-		>{app_commands.copy_link_to_block.copied ? 'Link copied' : ''}</span
-	>
+	<span class="sr-only" aria-live="polite">
+		{app_commands.copy_link_to_block.copied ? 'Link copied' : ''}
+	</span>
 {/snippet}
 
 {#snippet save_group_contents()}
@@ -409,16 +409,18 @@
 	{#if editing_language_name}
 		<span
 			class="pointer-events-auto inline-flex min-h-9 shrink-0 cursor-default items-center px-2 text-sm leading-5 font-medium text-(--muted-foreground)"
-			use:tooltip={{ label: `Editing ${editing_language_name}` }}>{app.language.toUpperCase()}</span
+			{@attach tooltip({ label: `Editing ${editing_language_name}` })}
 		>
+			{app.language.toUpperCase()}
+		</span>
 	{/if}
 	{#if app.editing_elsewhere}
 		<!-- As tall as the buttons, so the tooltip keeps the same distance from the toolbar. -->
 		<span
 			class="pointer-events-auto inline-flex min-h-9 shrink-0 cursor-default items-center"
-			use:tooltip={{
+			{@attach tooltip({
 				label: 'Edited elsewhere. Switch to that tab, or let your colleague finish.'
-			}}
+			})}
 			role="status"
 		>
 			<span
@@ -436,7 +438,7 @@
 		<button
 			class="pointer-events-auto inline-flex min-h-9 w-9 min-w-9 shrink-0 cursor-pointer items-center justify-center rounded-[max(0px,calc(var(--button-border-radius)-0.25rem-1px))] border-0 bg-transparent p-0 text-sm leading-5 font-medium text-(--foreground) transition-colors hover:bg-(--muted) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) active:bg-(--foreground)/10 sm:w-auto sm:px-3 sm:py-2"
 			onclick={() => cancel_command.execute()}
-			use:tooltip={{ label: 'Cancel editing', keys: ['⌃', '⎋'] }}
+			{@attach tooltip({ label: 'Cancel editing', keys: ['⌃', '⎋'] })}
 			aria-label={cancel_button_label}
 		>
 			<svg class="size-6 sm:hidden" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -454,7 +456,7 @@
 			href={page.url.href}
 			target="_blank"
 			rel="noopener"
-			use:tooltip={{ label: 'Open in a new tab' }}
+			{@attach tooltip({ label: 'Open in a new tab' })}
 			aria-label="Someone else saved this page. Open the latest version in a new tab."
 		>
 			<svg class="size-6 sm:hidden" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -467,7 +469,7 @@
 		<button
 			class="pointer-events-auto inline-flex min-h-9 w-9 min-w-9 shrink-0 cursor-pointer items-center justify-center rounded-[max(0px,calc(var(--button-border-radius)-0.25rem-1px))] border-0 bg-transparent p-0 text-sm leading-5 font-medium text-(--editing) transition-colors hover:bg-(--editing-muted) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) active:bg-(--editing)/15 sm:w-auto sm:px-3 sm:py-2"
 			onclick={() => app_commands.save_page.execute()}
-			use:tooltip={{ label: app.is_new ? 'Create page' : 'Save changes', keys: ['⌘', 'S'] }}
+			{@attach tooltip({ label: app.is_new ? 'Create page' : 'Save changes', keys: ['⌘', 'S'] })}
 			aria-label={app.is_new ? 'Create page' : 'Save changes'}
 		>
 			<svg class="size-6 sm:hidden" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -517,7 +519,7 @@
 					{/if}
 					{#if can_show_variant_selector}
 						<!-- Not a scroll container: long labels truncate. min-w-0 lets it shrink. -->
-						<div class="variant-slot min-w-0" class:mobile-hidden={!is_single_node_selected}>
+						<div class={['variant-slot min-w-0', !is_single_node_selected && 'mobile-hidden']}>
 							<NodeNavigator {session} {focus_canvas} />
 						</div>
 					{/if}
@@ -533,7 +535,7 @@
 							href={live_url}
 							target="_blank"
 							rel="noopener"
-							use:tooltip={{ label: `View live: ${live_url.replace(/^https?:\/\//, '')}` }}
+							{@attach tooltip({ label: `View live: ${live_url.replace(/^https?:\/\//, '')}` })}
 							aria-label="View live page"
 						>
 							<svg
@@ -557,14 +559,15 @@
 							? 'text-(--foreground)'
 							: 'text-(--editing)'} {tw_toolbar_btn_hover}"
 						onclick={() => (publish_dialog_open = true)}
-						use:tooltip={{ label: publish_hint }}
+						{@attach tooltip({ label: publish_hint })}
 					>
-						<span class="max-sm:sr-only"
-							>{publish_label}{#if change_count}<span
+						<span class="max-sm:sr-only">
+							{publish_label}{#if change_count}<span
 									class="ml-1 font-mono text-xs font-normal text-(--muted-foreground)"
-									>({change_count})</span
-								>{/if}</span
-						>
+								>
+									({change_count})
+								</span>{/if}
+						</span>
 						<!-- A paper plane, with a dot when there is something to publish. -->
 						<svg
 							class="size-6 text-(--foreground) sm:hidden"
@@ -604,7 +607,7 @@
 									<a
 										class="{tw_toolbar_btn} {tw_toolbar_btn_hover}"
 										href={resolve_href('/new', site)}
-										use:tooltip={{ label: 'New page', keys: ['⌃', '⇧', 'N'] }}
+										{@attach tooltip({ label: 'New page', keys: ['⌃', '⇧', 'N'] })}
 										aria-keyshortcuts="Control+Shift+N"
 										aria-label="New page"
 									>
@@ -624,7 +627,7 @@
 									<button
 										class="{tw_toolbar_btn} {tw_toolbar_btn_hover}"
 										onclick={() => page_browser?.open_navigate()}
-										use:tooltip={{ label: 'Browse pages', keys: ['⌘', 'P'] }}
+										{@attach tooltip({ label: 'Browse pages', keys: ['⌘', 'P'] })}
 										aria-label="Browse pages"
 									>
 										<svg
@@ -646,7 +649,7 @@
 									<button
 										class="{tw_toolbar_btn} {tw_toolbar_btn_hover}"
 										onclick={handle_edit_document_click}
-										use:tooltip={{ label: 'Edit', keys: ['⌘', 'E'] }}
+										{@attach tooltip({ label: 'Edit', keys: ['⌘', 'E'] })}
 										aria-keyshortcuts="Meta+E Control+E Control+Shift+E"
 										aria-label="Edit"
 									>
@@ -680,7 +683,7 @@
 										aria-controls="toolbar-page-actions-menu"
 										aria-keyshortcuts="Control+Shift+M"
 										popovertarget="toolbar-page-actions-menu"
-										use:tooltip={{ label: page_menu_label, keys: ['⌃', '⇧', 'M'] }}
+										{@attach tooltip({ label: page_menu_label, keys: ['⌃', '⇧', 'M'] })}
 										aria-label={page_menu_label}
 									>
 										<svg
@@ -720,9 +723,10 @@
 												disabled={app_commands.duplicate_page.disabled}
 												aria-keyshortcuts="Meta+D Control+D"
 												role="menuitem"
-												>Duplicate page
-												{@render menu_shortcut([is_mac ? '⌘' : 'Ctrl', 'D'])}</button
 											>
+												Duplicate page
+												{@render menu_shortcut([is_mac ? '⌘' : 'Ctrl', 'D'])}
+											</button>
 											<button
 												type="button"
 												class={tw_page_actions_item}
@@ -732,13 +736,14 @@
 												disabled={is_home_page}
 												aria-keyshortcuts="Control+Shift+U"
 												role="menuitem"
-												>Edit URL
+											>
+												Edit URL
 												{@render menu_shortcut([
 													is_mac ? '⌃' : 'Ctrl',
 													is_mac ? '⇧' : 'Shift',
 													'U'
-												])}</button
-											>
+												])}
+											</button>
 											<button
 												type="button"
 												class={tw_page_actions_item}
@@ -746,8 +751,10 @@
 												popovertargetaction="hide"
 												onclick={open_page_delete_dialog}
 												disabled={is_home_page}
-												role="menuitem">Delete page</button
+												role="menuitem"
 											>
+												Delete page
+											</button>
 											<div class="my-1 h-px bg-(--stroke)" role="separator"></div>
 										{/if}
 										{#if connected_app_count}
@@ -758,9 +765,10 @@
 												popovertargetaction="hide"
 												onclick={() => (disconnect_dialog_open = true)}
 												role="menuitem"
-												>Disconnect {connected_app_count}
-												{connected_app_count === 1 ? 'app' : 'apps'}</button
 											>
+												Disconnect {connected_app_count}
+												{connected_app_count === 1 ? 'app' : 'apps'}
+											</button>
 										{/if}
 										<button
 											type="button"
@@ -768,8 +776,10 @@
 											popovertarget="toolbar-page-actions-menu"
 											popovertargetaction="hide"
 											onclick={() => app_commands.log_out.execute()}
-											role="menuitem">Logout</button
+											role="menuitem"
 										>
+											Logout
+										</button>
 									</div>
 								{/if}
 							</div>
@@ -780,15 +790,18 @@
 								<div class="flex items-center gap-1">
 									<!-- Bold -->
 									<button
-										class="{tw_toolbar_btn} {session.commands.toggle_strong?.disabled
-											? tw_toolbar_btn_disabled
-											: tw_toolbar_btn_hover}"
-										class:!text-(--editing)={session.commands.toggle_strong?.active}
-										class:!bg-(--editing-muted)={session.commands.toggle_strong?.active}
+										class={[
+											tw_toolbar_btn,
+											session.commands.toggle_strong?.disabled
+												? tw_toolbar_btn_disabled
+												: tw_toolbar_btn_hover,
+											session.commands.toggle_strong?.active &&
+												'!bg-(--editing-muted) !text-(--editing)'
+										]}
 										onmousedown={handle_btn_mousedown}
 										onclick={(e) => handle_btn_click(e, session.commands.toggle_strong)}
 										aria-label="Bold"
-										use:tooltip={{ label: 'Bold', keys: ['⌘', 'B'] }}
+										{@attach tooltip({ label: 'Bold', keys: ['⌘', 'B'] })}
 									>
 										<svg
 											class="size-6"
@@ -807,15 +820,18 @@
 
 									<!-- Italic -->
 									<button
-										class="{tw_toolbar_btn} {session.commands.toggle_emphasis?.disabled
-											? tw_toolbar_btn_disabled
-											: tw_toolbar_btn_hover}"
-										class:!text-(--editing)={session.commands.toggle_emphasis?.active}
-										class:!bg-(--editing-muted)={session.commands.toggle_emphasis?.active}
+										class={[
+											tw_toolbar_btn,
+											session.commands.toggle_emphasis?.disabled
+												? tw_toolbar_btn_disabled
+												: tw_toolbar_btn_hover,
+											session.commands.toggle_emphasis?.active &&
+												'!bg-(--editing-muted) !text-(--editing)'
+										]}
 										onmousedown={handle_btn_mousedown}
 										onclick={(e) => handle_btn_click(e, session.commands.toggle_emphasis)}
 										aria-label="Italic"
-										use:tooltip={{ label: 'Italic', keys: ['⌘', 'I'] }}
+										{@attach tooltip({ label: 'Italic', keys: ['⌘', 'I'] })}
 									>
 										<svg
 											class="size-6"
@@ -833,15 +849,18 @@
 
 									<!-- Strikethrough -->
 									<button
-										class="{tw_toolbar_btn} {session.commands.toggle_strikethrough?.disabled
-											? tw_toolbar_btn_disabled
-											: tw_toolbar_btn_hover}"
-										class:!text-(--editing)={session.commands.toggle_strikethrough?.active}
-										class:!bg-(--editing-muted)={session.commands.toggle_strikethrough?.active}
+										class={[
+											tw_toolbar_btn,
+											session.commands.toggle_strikethrough?.disabled
+												? tw_toolbar_btn_disabled
+												: tw_toolbar_btn_hover,
+											session.commands.toggle_strikethrough?.active &&
+												'!bg-(--editing-muted) !text-(--editing)'
+										]}
 										onmousedown={handle_btn_mousedown}
 										onclick={(e) => handle_btn_click(e, session.commands.toggle_strikethrough)}
 										aria-label="Strikethrough"
-										use:tooltip={{ label: 'Strikethrough', keys: ['⌘', '⇧', 'X'] }}
+										{@attach tooltip({ label: 'Strikethrough', keys: ['⌘', '⇧', 'X'] })}
 									>
 										<svg
 											class="size-6"
@@ -860,14 +879,17 @@
 
 									<!-- Code -->
 									<button
-										class="{tw_toolbar_btn} {session.commands.toggle_code?.disabled
-											? tw_toolbar_btn_disabled
-											: tw_toolbar_btn_hover}"
-										class:!text-(--editing)={session.commands.toggle_code?.active}
-										class:!bg-(--editing-muted)={session.commands.toggle_code?.active}
+										class={[
+											tw_toolbar_btn,
+											session.commands.toggle_code?.disabled
+												? tw_toolbar_btn_disabled
+												: tw_toolbar_btn_hover,
+											session.commands.toggle_code?.active &&
+												'!bg-(--editing-muted) !text-(--editing)'
+										]}
 										onmousedown={handle_btn_mousedown}
 										onclick={(e) => handle_btn_click(e, session.commands.toggle_code)}
-										use:tooltip={{ label: 'Code', keys: ['⌘', '⇧', 'C'] }}
+										{@attach tooltip({ label: 'Code', keys: ['⌘', '⇧', 'C'] })}
 										aria-label="Code"
 									>
 										<svg
@@ -894,15 +916,18 @@
 
 									<!-- Highlight -->
 									<button
-										class="{tw_toolbar_btn} {session.commands.toggle_highlight?.disabled
-											? tw_toolbar_btn_disabled
-											: tw_toolbar_btn_hover}"
-										class:!text-(--editing)={session.commands.toggle_highlight?.active}
-										class:!bg-(--editing-muted)={session.commands.toggle_highlight?.active}
+										class={[
+											tw_toolbar_btn,
+											session.commands.toggle_highlight?.disabled
+												? tw_toolbar_btn_disabled
+												: tw_toolbar_btn_hover,
+											session.commands.toggle_highlight?.active &&
+												'!bg-(--editing-muted) !text-(--editing)'
+										]}
 										onmousedown={handle_btn_mousedown}
 										onclick={(e) => handle_btn_click(e, session.commands.toggle_highlight)}
 										aria-label="Highlight"
-										use:tooltip={{ label: 'Highlight', keys: ['⌘', 'U'] }}
+										{@attach tooltip({ label: 'Highlight', keys: ['⌘', 'U'] })}
 									>
 										<svg
 											class="size-6"
@@ -924,15 +949,18 @@
 
 									<!-- Link -->
 									<button
-										class="{tw_toolbar_btn} {session.commands.toggle_link?.disabled
-											? tw_toolbar_btn_disabled
-											: tw_toolbar_btn_hover}"
-										class:!text-(--editing)={session.commands.toggle_link?.active}
-										class:!bg-(--editing-muted)={session.commands.toggle_link?.active}
+										class={[
+											tw_toolbar_btn,
+											session.commands.toggle_link?.disabled
+												? tw_toolbar_btn_disabled
+												: tw_toolbar_btn_hover,
+											session.commands.toggle_link?.active &&
+												'!bg-(--editing-muted) !text-(--editing)'
+										]}
 										onmousedown={handle_btn_mousedown}
 										onclick={(e) => handle_btn_click(e, session.commands.toggle_link)}
 										aria-label="Link"
-										use:tooltip={{ label: 'Link', keys: ['⌘', 'K'] }}
+										{@attach tooltip({ label: 'Link', keys: ['⌘', 'K'] })}
 									>
 										<svg
 											class="size-6"
@@ -964,13 +992,15 @@
 											: tw_toolbar_btn_hover}"
 										onmousedown={handle_btn_mousedown}
 										onclick={handle_edit_image_click}
-										use:tooltip={{ label: 'Alt text', keys: ['⌥', '⏎'] }}
+										{@attach tooltip({ label: 'Alt text', keys: ['⌥', '⏎'] })}
 										aria-label="Alt text"
 									>
 										<span
 											class="inline-flex h-4 min-w-5 items-center justify-center rounded-[3px] border border-current px-0.5 text-[8px] leading-none font-medium tracking-[0.04em]"
-											aria-hidden="true">ALT</span
+											aria-hidden="true"
 										>
+											ALT
+										</span>
 									</button>
 
 									<button
@@ -978,7 +1008,7 @@
 										class="{tw_toolbar_btn} {tw_toolbar_btn_hover}"
 										onmousedown={handle_btn_mousedown}
 										onclick={() => session.commands.replace_media.execute()}
-										use:tooltip={{ label: 'Replace image', keys: ['⏎'] }}
+										{@attach tooltip({ label: 'Replace image', keys: ['⏎'] })}
 										aria-label="Replace image"
 									>
 										<svg
@@ -1011,7 +1041,7 @@
 											class="{tw_toolbar_btn} {tw_toolbar_btn_hover}"
 											onmousedown={handle_btn_mousedown}
 											onclick={handle_insert_default_node_click}
-											use:tooltip={{ label: 'Insert', keys: ['↵'] }}
+											{@attach tooltip({ label: 'Insert', keys: ['↵'] })}
 											aria-label="Insert"
 										>
 											<svg
@@ -1031,12 +1061,15 @@
 									{/if}
 									{#if session.selection?.type === 'node' && !is_node_caret && !session.commands.toggle_section?.disabled}
 										<button
-											class="{tw_toolbar_btn} {tw_toolbar_btn_hover}"
-											class:!text-(--editing)={session.commands.toggle_section?.active}
-											class:!bg-(--editing-muted)={session.commands.toggle_section?.active}
+											class={[
+												tw_toolbar_btn,
+												tw_toolbar_btn_hover,
+												session.commands.toggle_section?.active &&
+													'!bg-(--editing-muted) !text-(--editing)'
+											]}
 											onmousedown={handle_btn_mousedown}
 											onclick={(e) => handle_btn_click(e, session.commands.toggle_section)}
-											use:tooltip={{ label: 'Toggle section', keys: ['⌘', '⇧', 'S'] }}
+											{@attach tooltip({ label: 'Toggle section', keys: ['⌘', '⇧', 'S'] })}
 											aria-label="Toggle section"
 										>
 											<svg
@@ -1064,16 +1097,21 @@
 									{#if session.selection?.type === 'node' && !is_node_caret && (!session.commands.cycle_colorset?.disabled || session.commands.cycle_colorset?.needs_section)}
 										<!-- Several blocks outside a section need one first: grouping changes their spacing. -->
 										<button
-											class="{tw_toolbar_btn} {session.commands.cycle_colorset?.disabled
-												? tw_toolbar_btn_disabled
-												: tw_toolbar_btn_hover}"
-											class:!text-(--editing)={session.commands.cycle_colorset?.active}
-											class:!bg-(--editing-muted)={session.commands.cycle_colorset?.active}
+											class={[
+												tw_toolbar_btn,
+												session.commands.cycle_colorset?.disabled
+													? tw_toolbar_btn_disabled
+													: tw_toolbar_btn_hover,
+												session.commands.cycle_colorset?.active &&
+													'!bg-(--editing-muted) !text-(--editing)'
+											]}
 											onmousedown={handle_btn_mousedown}
 											onclick={(e) => handle_btn_click(e, session.commands.cycle_colorset)}
-											use:tooltip={session.commands.cycle_colorset?.needs_section
-												? { label: 'Create a section first', keys: ['⌘', '⇧', 'S'] }
-												: { label: 'Section color', keys: ['⌃', '⇧', 'F'] }}
+											{@attach tooltip(
+												session.commands.cycle_colorset?.needs_section
+													? { label: 'Create a section first', keys: ['⌘', '⇧', 'S'] }
+													: { label: 'Section color', keys: ['⌃', '⇧', 'F'] }
+											)}
 											aria-label="Section color"
 											aria-disabled={session.commands.cycle_colorset?.disabled}
 										>
@@ -1087,7 +1125,7 @@
 										class="{tw_toolbar_btn} aspect-square {tw_toolbar_btn_hover}"
 										onmousedown={handle_btn_mousedown}
 										onclick={handle_delete_selection_click}
-										use:tooltip={{ label: 'Delete backwards', keys: ['⌫'] }}
+										{@attach tooltip({ label: 'Delete backwards', keys: ['⌫'] })}
 										aria-label="Delete backwards"
 									>
 										<svg
@@ -1130,7 +1168,7 @@
 									onmousedown={handle_btn_mousedown}
 									onclick={(e) => handle_btn_click(e, session.commands.undo)}
 									aria-label="Undo"
-									use:tooltip={{ label: 'Undo', keys: ['⌘', 'Z'] }}
+									{@attach tooltip({ label: 'Undo', keys: ['⌘', 'Z'] })}
 								>
 									<svg
 										class="size-6"
@@ -1153,7 +1191,7 @@
 									onmousedown={handle_btn_mousedown}
 									onclick={(e) => handle_btn_click(e, session.commands.redo)}
 									aria-label="Redo"
-									use:tooltip={{ label: 'Redo', keys: ['⌘', '⇧', 'Z'] }}
+									{@attach tooltip({ label: 'Redo', keys: ['⌘', '⇧', 'Z'] })}
 								>
 									<svg
 										class="size-6"
@@ -1191,7 +1229,7 @@
 {/if}
 
 {#if page.data.publish_origin}
-	{@const PublishDialog = (await import('./PublishDialog.svelte')).default}
+	{const PublishDialog = $derived((await import('./PublishDialog.svelte')).default)}
 	<PublishDialog
 		origin={page.data.publish_origin}
 		open={publish_dialog_open}
