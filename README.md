@@ -868,7 +868,7 @@ Then open your site and log in with the `ADMIN_PASSWORD` you set:
 fly open
 ```
 
-Because each checkout manages exactly one app (see [Your site is your repo](#your-site-is-your-repo)), the target always comes from `fly.toml` — there's no app name to get wrong. If you ever do need to address a different app (say, a staging copy), every `fly` command and data script accepts `-a <app>` as an explicit override.
+Because each checkout manages exactly one app (see [Your site is your repo](#your-site-is-your-repo)), the target always comes from `fly.toml` — there's no app name to get wrong. If you ever do need to address a different app (say, a staging copy), every `fly` command and data script accepts `-a <app>` as an explicit override. Give that app its own address first, with `fly secrets set ORIGIN="https://my-staging.fly.dev" -a my-staging`. The secret wins over `fly.toml`; without it, the copy would redirect to your live site.
 
 #### Add a custom domain
 
