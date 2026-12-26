@@ -321,7 +321,7 @@ remote_cloudflare() {
 	case "$1" in
 		backup) cloudflare_data export "$REMOTE_DATA/backups/$2.sqlite3" ;;
 		snapshot) cloudflare_data export "$2" ;;
-		list-assets | check-assets | purge-translations) cloudflare_data "$@" ;;
+		list-assets | check-assets | purge-translations | restore-history) cloudflare_data "$@" ;;
 		tar-assets) cloudflare_data get-assets && run_remote_helper tar-assets ;;
 		extract-assets) run_remote_helper extract-assets && cloudflare_data put-assets ;;
 		integrity | summary | translations)
@@ -589,7 +589,6 @@ cmd_restore_remote() {
 # ---- restore-cloud: point-in-time restore from the backup bucket -----------
 cmd_restore_cloud() {
 	need_app restore-cloud
-	[ "$DRIVER" != "cloudflare" ] || die "Automated backups are not available on Cloudflare"
 	local at="" yes=""
 	while [ $# -gt 0 ]; do
 		case "$1" in
@@ -604,8 +603,14 @@ cmd_restore_cloud() {
 		shift
 	done
 
+	local what="database"
+	if [ "$DRIVER" = "cloudflare" ]; then
+		[ -n "$at" ] || die "Choose a time of the last 30 days with --at, such as 2026-07-10T15:00:00Z"
+		what="content and uploads"
+	fi
+
 	ensure_running
-	[ "$yes" = "--yes" ] || confirm "Roll the database on '$APP' back to ${at:-the latest bucket state}?"
+	[ "$yes" = "--yes" ] || confirm "Roll the $what on '$APP' back to ${at:-the latest bucket state}?"
 
 	mkdir -p "$BACKUP_DIR_LOCAL"
 	local ts; ts="$(timestamp)"
@@ -614,6 +619,19 @@ cmd_restore_cloud() {
 	remote clean-incoming
 	remote backup "$ts" >/dev/null
 	sftp_get "$REMOTE_DATA/backups/$ts.sqlite3" "$BACKUP_DIR_LOCAL/$ts.sqlite3"
+
+	if [ "$DRIVER" = "cloudflare" ]; then
+		info "Restoring content and uploads from Cloudflare's history (as of $at)…"
+		local undo
+		undo="pnpm data:restore-cloud --at $(remote restore-history "$at") -a $APP" || exit 1
+		info "Verifying…"
+		verify_remote "undo with: $undo"
+		echo
+		echo "✓ Restored '$APP' (as of $at): $(remote summary 2>/dev/null | tr '\n' ' ' | sed 's/ $//')."
+		echo "  Undo with:"
+		echo "    $undo"
+		return
+	fi
 
 	info "Restoring database from bucket${at:+ (as of $at)}…"
 	remote cloud-restore "$at"
@@ -875,7 +893,10 @@ cmd_verify_remote() {
 
 cmd_cloud_snapshots() {
 	need_app cloud-snapshots
-	[ "$DRIVER" != "cloudflare" ] || die "Automated backups are not available on Cloudflare"
+	if [ "$DRIVER" = "cloudflare" ]; then
+		echo "Cloudflare keeps every change of the last 30 days — restore any time with: pnpm data:restore-cloud --at <timestamp>"
+		return
+	fi
 	ensure_running
 	echo "Restore points for '$APP', oldest first — restore one with restore-cloud/pull-cloud --at <timestamp>."
 	echo "Older points get consolidated over time: recent history is fine-grained, old history coarser."

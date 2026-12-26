@@ -10,6 +10,7 @@
 //   get-assets         download the entries named in incoming/asset-list to assets/
 //   put-assets         upload everything in assets/
 //   check-assets       whether the site has every asset the records in db.sqlite3 use
+//   restore-history <time or bookmark>   go there, uploads included, and print the bookmark that undoes it
 //   purge-translations <language>
 
 import { createReadStream, createWriteStream, openAsBlob } from 'node:fs';
@@ -123,6 +124,14 @@ const commands = {
 		const missing = referenced.filter((asset_id) => !present.has(asset_id));
 		if (missing.length) throw new Error(`Missing referenced assets: ${missing.join(', ')}`);
 		console.log(`OK: all ${referenced.length} referenced assets present`);
+	},
+
+	async 'restore-history'() {
+		const undo = await (await transfer('history', { method: 'PUT', body: argument })).text();
+		// Stops the site before it can answer.
+		await request('restart', { method: 'PUT' }).catch(() => {});
+		await commands.wait();
+		console.log(undo);
 	},
 
 	async 'purge-translations'() {

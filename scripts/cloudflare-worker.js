@@ -19,8 +19,12 @@ export class Site extends DurableObject {
 		super(ctx, env);
 		// A restarted object may find the modules still loaded, so they look the storage up here.
 		globalThis.site_storage = ctx.storage;
-		// Migrates the site; requests wait until it is done.
-		ctx.blockConcurrencyWhile(() => server.init({ env }));
+		// Requests wait until the site is migrated. The server starts once per loaded module, so an
+		// object that restarted with an older state migrates here.
+		ctx.blockConcurrencyWhile(async () => {
+			await server.init({ env });
+			await globalThis.site_migrate?.();
+		});
 	}
 
 	async fetch(request) {
@@ -38,6 +42,7 @@ export class Site extends DurableObject {
 	}
 
 	async transfer(request) {
+		if (request.url.endsWith('/_data/restart')) this.ctx.abort('Restarting');
 		try {
 			if (request.method === 'GET' || !request.url.endsWith('/_data/records'))
 				return await globalThis.site_transfer(request);

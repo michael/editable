@@ -31,12 +31,14 @@ vi.mock('$app/env/private', () => ({
 // Each command starts several processes, which takes a while on a busy machine.
 vi.setConfig({ testTimeout: 30_000 });
 
+const undo_bookmark = '0000007b-0000b26e-00001538-0c3e87bb37b3db5cc52eedb93cd3b96b';
 const image = `${'a'.repeat(64)}.webp`;
 const variant = join('a'.repeat(64), 'w320.webp');
 let directory: string;
 let backend: Backend;
 let server: Server;
 let tokens: Set<string>;
+let history: string[];
 
 /** Run a data command against the site; the site answers from this process, so this cannot block. */
 const run = (...args: string[]) =>
@@ -82,6 +84,11 @@ esac
 		{ mode: 0o755 }
 	);
 	const storage = fake_durable_object_storage(join(directory, 'object.sqlite3'));
+	history = [];
+	storage.onNextSessionRestoreBookmark = async (bookmark) => {
+		history.push(bookmark);
+		return undo_bookmark;
+	};
 	backend = durable_object_backend(() => storage);
 	await migrate(backend);
 	const transfer = durable_object_transfer(
@@ -97,6 +104,10 @@ esac
 		if (token) tokens.add(token);
 		const chunks: Buffer[] = [];
 		for await (const chunk of incoming) chunks.push(chunk);
+		if (token && incoming.url === '/_data/restart') {
+			history.push('restart');
+			return incoming.socket.destroy();
+		}
 		const has_body = incoming.method === 'PUT';
 		const response =
 			!token || incoming.headers.authorization !== `Bearer ${token}`
@@ -174,6 +185,22 @@ it('purges a language on the site and leaves the rest of it alone', async () => 
 	);
 	expect(readdirSync(join(directory, 'data-backups'))).toHaveLength(1);
 	await expect(run('purge-translations', 'ES', '--remote', '--yes')).rejects.toThrow('canonical');
+});
+
+it('goes back to a point in time, after a backup', async () => {
+	const at = '2026-07-10T15:00:00Z';
+	const output = await run('restore-cloud', '--at', at, '--yes');
+	expect(history).toEqual(['2026-07-10T15:00:00.000Z', 'restart']);
+	expect(output).toContain(`✓ Restored 'my-site' (as of ${at})`);
+	expect(output).toContain(`pnpm data:restore-cloud --at ${undo_bookmark} -a my-site`);
+	expect(readdirSync(join(directory, 'data-backups'))).toHaveLength(1);
+	await run('restore-cloud', '--at', undo_bookmark, '--yes');
+	expect(history.slice(2)).toEqual([undo_bookmark, 'restart']);
+
+	await expect(run('restore-cloud', '--yes')).rejects.toThrow('Choose a time');
+	for (const wrong of ['2999-01-01T00:00:00Z', 'yesterday'])
+		await expect(run('restore-cloud', '--at', wrong, '--yes')).rejects.toThrow('in the past');
+	expect(history).toHaveLength(4);
 });
 
 it('leaves the site as it was when a push is refused', async () => {

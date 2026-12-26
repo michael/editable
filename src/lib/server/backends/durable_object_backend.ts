@@ -8,6 +8,8 @@ export type DurableObjectStorage = {
 	sql: { exec(sql: string, ...params: unknown[]): { toArray(): Record<string, unknown>[] } };
 	transactionSync<T>(work: () => T): T;
 	transaction<T>(work: () => Promise<T>): Promise<T>;
+	getBookmarkForTime(time: Date): Promise<string>;
+	onNextSessionRestoreBookmark(bookmark: string): Promise<string>;
 };
 
 /** Rows hold at most 8 MB; a read keeps one chunk in memory. */

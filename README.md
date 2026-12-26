@@ -1016,7 +1016,7 @@ What to know before you choose it:
 - **On the free plan, limits stop the site instead of costing money.** It includes 100,000 requests a day and 5 GB of storage across all Durable Objects in your account. On the paid plan, usage beyond what is included is billed.
 - **A site can hold up to 10 GB** on the paid plan. That is plenty for images and some short videos. For a lot of video, choose Fly.io or a VPS, where you can enlarge the disk.
 - **Automated backups and publishing as a static site** don't work with it yet.
-- **Cloudflare can restore the database** to any point of the last 30 days, but offers this only to code running in the Durable Object, and Editable has no command for it yet.
+- **You can go back to any point of the last 30 days,** without setting anything up: `pnpm data:restore-cloud --at "2026-07-10T15:00:00Z"`. The time is in UTC, and you may land up to about two minutes before it. Content and uploads return to how they were then, so anything added later is gone from the live site. The command prints how to undo it. This history is deleted together with the site, so pull a copy now and then.
 - **Images are cached close to your visitors,** pages never are, so edits show up at once. Videos usually come from the site itself. A deleted upload can stay reachable at its own address until its cached copy expires.
 - **Keep the class name:** your content belongs to `Site` in `wrangler.jsonc`, so don't rename or remove it.
 - **To check the Cloudflare build before deploying,** run `pnpm cloudflare:dev`. It runs the site in Cloudflare's runtime on your machine, with separate content in `.wrangler`. You don't need it for everyday work.
@@ -1161,8 +1161,8 @@ Your whole site is in one folder, `data/`: an SQLite database (`db.sqlite3`) and
 - **pnpm data:backup [--remote]** — Snapshot the local database, or the live one with --remote
 - **pnpm data:backups [--remote]** — List local snapshots; add --remote to list server snapshots
 - **pnpm data:restore &lt;name> [--remote] [--yes]** — Restore the local database from a snapshot; add --remote to restore the deployed database
-- **pnpm data:cloud-snapshots** — List points in time you can restore to — requires automated backups
-- **pnpm data:restore-cloud [--at &lt;timestamp>] [--yes]** — Roll the live site back to a point in time — requires automated backups
+- **pnpm data:cloud-snapshots** — List points in time you can restore to — requires automated backups, except on Cloudflare Workers
+- **pnpm data:restore-cloud [--at &lt;timestamp>] [--yes]** — Roll the live site back to a point in time — requires automated backups, except on Cloudflare Workers
 - **pnpm data:pull-cloud [--at &lt;timestamp>]** — Rebuild your local data folder from the bucket — requires automated backups
 - **pnpm data:translations [--remote]** — List stored translation languages and document counts, including disabled languages; defaults to local data
 - **pnpm data:purge-translations &lt;language> [--remote] [--yes]** — Back up the database, then permanently delete one language's translations without restarting; defaults to local data

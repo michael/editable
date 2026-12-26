@@ -38,6 +38,9 @@ export function fake_durable_object_storage(path: string): DurableObjectStorage 
 				db.exec(rollback);
 				throw error;
 			}
-		}
+		},
+		// It has no history.
+		getBookmarkForTime: async (time) => time.toISOString(),
+		onNextSessionRestoreBookmark: async (bookmark) => bookmark
 	};
 }

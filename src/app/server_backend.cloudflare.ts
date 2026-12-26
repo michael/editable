@@ -10,12 +10,14 @@ import { migrate } from './migrations.js';
 const shared = globalThis as unknown as {
 	site_storage: DurableObjectStorage;
 	site_transfer: (request: Request) => Promise<Response>;
+	site_migrate: () => Promise<void>;
 };
 
 /** Replaces server_backend.ts in the Cloudflare build: the site lives in the Durable Object, not in a folder. */
 export function backend_for(_data_dir: string): Backend {
 	const get_storage = () => shared.site_storage;
 	const backend = durable_object_backend(get_storage);
-	shared.site_transfer = durable_object_transfer(get_storage, backend, () => migrate(backend));
+	shared.site_migrate = () => migrate(backend);
+	shared.site_transfer = durable_object_transfer(get_storage, backend, shared.site_migrate);
 	return backend;
 }
