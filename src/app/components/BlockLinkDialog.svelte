@@ -93,7 +93,7 @@
 						bind:this={input_ref}
 						type="text"
 						bind:value={name}
-						class="min-h-9 min-w-0 flex-1 rounded-[min(0.75rem,var(--button-border-radius))] border border-(--stroke) bg-(--background) px-3 py-1 text-base leading-6 text-(--foreground) outline-none focus:border-(--editing) focus:ring-0"
+						class="min-h-9 min-w-40 flex-1 rounded-[min(0.75rem,var(--button-border-radius))] border border-(--stroke) bg-(--background) px-3 py-1 text-base leading-6 text-(--foreground) outline-none focus:border-(--editing) focus:ring-0"
 						aria-label="Block name"
 						aria-invalid={!!error}
 						spellcheck="false"
