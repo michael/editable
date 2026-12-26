@@ -1,7 +1,7 @@
 {
 	"name": "editable-website",
 	"private": true,
-	"version": "2.0.0-preview.15",
+	"version": "2.0.0-preview.16",
 	"packageManager": "pnpm@12.31.0",
 	"type": "module",
 	"imports": {
