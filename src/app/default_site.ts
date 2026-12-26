@@ -33,17 +33,16 @@ function parse_page(name: string): Document {
 
 const SHARED = ['banner', 'nav', 'footer'];
 
-export const default_banner_document = parse('banner');
-export const default_nav_document = parse('nav');
-export const default_footer_document = parse('footer');
-
-/** Every default page with its slug, the home page first and without one. */
-export const default_pages = Object.keys(sources)
-	.map((path) => path.slice('./default_site/'.length, -'.edf'.length))
-	.filter((name) => !SHARED.includes(name))
-	.sort((a, b) => Number(b === 'index') - Number(a === 'index'))
-	.map((name) => ({ slug: name === 'index' ? null : name, document: parse_page(name) }));
-
-if (default_pages[0]?.slug !== null) throw new Error('src/app/default_site/index.edf is missing.');
-
-export const default_page_document = default_pages[0].document;
+/**
+ * The default documents, with fresh ids on every call. `pages` holds every default page with its
+ * slug, the home page first and without one.
+ */
+export function create_default_site() {
+	const pages = Object.keys(sources)
+		.map((path) => path.slice('./default_site/'.length, -'.edf'.length))
+		.filter((name) => !SHARED.includes(name))
+		.sort((a, b) => Number(b === 'index') - Number(a === 'index'))
+		.map((name) => ({ slug: name === 'index' ? null : name, document: parse_page(name) }));
+	if (pages[0]?.slug !== null) throw new Error('src/app/default_site/index.edf is missing.');
+	return { banner: parse('banner'), nav: parse('nav'), footer: parse('footer'), pages };
+}

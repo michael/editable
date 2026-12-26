@@ -2,14 +2,16 @@ import { expect, it } from 'vitest';
 import { fill_document_defaults, validate_document } from 'svedit';
 import type { Attachment, Document, PropertyDefinition } from 'svedit';
 import { document_schema } from '#app/document_schema.js';
-import {
-	default_banner_document,
-	default_footer_document,
-	default_nav_document,
-	default_page_document
-} from '#app/default_site.js';
+import { create_default_site } from '#app/default_site.js';
 import { stable_json } from '#app/translations.js';
 import { EdfError, parse_edf, serialize_edf } from './edf.js';
+
+const {
+	banner: default_banner_document,
+	footer: default_footer_document,
+	nav: default_nav_document,
+	pages: [{ document: default_page_document }]
+} = create_default_site();
 
 const shared_documents = [default_banner_document, default_nav_document, default_footer_document];
 const shared_ids = shared_documents.map((doc) => doc.document_id);

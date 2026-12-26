@@ -10,6 +10,7 @@ node_modules
 /build
 /build-renderer
 /build-static
+/build-cloudflare
 
 # OS
 .DS_Store

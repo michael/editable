@@ -48,7 +48,7 @@ pnpm dev
 
 Open [http://localhost:5173](http://localhost:5173), press `⌘` or `Ctrl` + `E`, and log in with your `ADMIN_PASSWORD` to edit the site live. You can also log in at [/login](http://localhost:5173/login).
 
-You can also use `Ctrl` + `Shift` + `E` to edit. In read mode, admins can create a new page with `Ctrl` + `Shift` + `N`.
+You can also use `Ctrl` + `Shift` + `E` to edit. In read mode, editors can create a new page with `Ctrl` + `Shift` + `N`.
 
 ## Make it yours
 
@@ -793,8 +793,16 @@ Deploy your local site to a public URL in a few steps. Pick where it runs:
 
 - [Fly.io](#deploy-to-flyio) is the recommended default, and the repository ships ready-made for it. A machine can suspend when idle (`auto_stop_machines = "suspend"` in `fly.toml`) and wakes in well under a second, so a personal site costs next to nothing to run. TLS, anycast routing, and volume snapshots are included.
 - [A VPS](#deploy-to-a-vps-experimental) has a fixed monthly price and no platform dependency, but runs, and bills, around the clock. One command sets up the server, including TLS.
+- [Cloudflare Workers](#deploy-to-cloudflare-workers-experimental) needs no server and fits a small site into the free plan.
 
 Any other platform that supports Docker works with the included `Dockerfile`; without Docker, all you need is Node.js.
+
+Your local `.env` is for your computer. The settings of the live site belong to its platform:
+
+- **Public settings**, such as the site's name, address, and languages, go into `fly.toml` or `wrangler.jsonc` and are committed with your code. Fill in only the file of the platform you use.
+- **Passwords and keys** are stored as secrets on the platform, never in a file you commit.
+
+On a VPS, both are in the `.env` on the server.
 
 Visitors see your changes as soon as you save them. To decide yourself when changes go live, [publish as a static site](#publish-as-a-static-site-optional) afterwards.
 
@@ -824,20 +832,22 @@ This is your checkout's deployment identity: every `fly` command and data script
 git commit -am "Deploy target: my-site" && git push
 ```
 
-Set the secrets. `ORIGIN` must be your app's public URL, so canonical links and social preview images resolve correctly. Pick a strong `ADMIN_PASSWORD` — it's the login to your live site:
+Pick a strong `ADMIN_PASSWORD` — it's the login to your live site — and set it as a secret:
 
 ```sh
-fly secrets set \
-	ORIGIN="https://my-site.fly.dev" \
-	BODY_SIZE_LIMIT='100M' \
-	ADMIN_PASSWORD='pick-a-strong-password'
+fly secrets set ADMIN_PASSWORD='pick-a-strong-password'
 ```
 
-Set your site's language in `fly.toml` under `[env]`, such as `LANGUAGES = "de"`. It's not a secret, so it lives with the app's configuration.
+Set your site's address and language in `fly.toml` under `[env]`:
 
-`ORIGIN` should exactly match the canonical URL you use in the browser, including the scheme and subdomain (for example, `https://example.com` and `https://www.example.com` are different origins), so generated canonical and social metadata stays correct. Update this secret whenever you switch to a custom domain.
+```toml
+ORIGIN = "https://my-site.fly.dev"
+LANGUAGES = "de"
+```
 
-Optionally set `ASSET_GRACE_PERIOD_DAYS` (default 7): unreferenced asset files are kept this many days after losing their last reference, on disk and in the backup bucket. This is also how far back you can roll back a database without ending up with dead image references.
+`ORIGIN` should exactly match the canonical URL you use in the browser, including the scheme and subdomain (for example, `https://example.com` and `https://www.example.com` are different origins), so generated canonical and social metadata stays correct. Update it whenever you switch to a custom domain.
+
+Optionally set `ASSET_GRACE_PERIOD_DAYS` (default 7) there too: unreferenced asset files are kept this many days after losing their last reference, on disk and in the backup bucket. This is also how far back you can roll back a database without ending up with dead image references.
 
 Deploy. The first deploy also creates the 1 GB `data` volume declared under `[mounts]` in `fly.toml`:
 
@@ -888,12 +898,13 @@ For domains containing non-ASCII characters, such as `ä`, `ö`, `ü`, `ê`, or 
 
 If Fly does not see your DNS changes, check which nameservers are authoritative for the domain. Add the records there, or change the domain's nameservers to the provider where you added them.
 
-Finally, set `ORIGIN` to the custom domain and deploy again. It must exactly match the URL you use in the browser, including the scheme and `www`:
+Finally, set `ORIGIN` in `fly.toml` to the custom domain, such as `https://example.com`, and deploy again. It must exactly match the URL you use in the browser, including the scheme and `www`:
 
 ```sh
-fly secrets set ORIGIN="https://example.com"
 fly deploy
 ```
+
+If your site has `ORIGIN` as a secret from an earlier setup, change it there instead, with `fly secrets set`.
 
 Without this step, the site may redirect to its `fly.dev` address and generate the wrong canonical and social metadata.
 
@@ -974,6 +985,42 @@ Caddy then terminates TLS for all of them and the app redirects each to `ORIGIN`
 
 **Doing it by hand instead:** the script is optional — `docker-compose.yml` runs on any docker host. Clone your site on the server, `cp .env.example .env` and set `ADMIN_PASSWORD`, `ORIGIN="https://my-site.example.com"`, and `LANGUAGES`, then `docker compose up -d --build`. The app listens on `127.0.0.1:3000`; put a reverse proxy with TLS in front (with Caddy that's the whole config: `my-site.example.com { reverse_proxy 127.0.0.1:3000 }`). Ship updates with `git pull && docker compose up -d --build`. For the data commands, a hand-managed setup has nothing to auto-discover, so set the explicit keys alongside `DEPLOY_HOST` in your local `.env`: `RESTART_CMD="docker restart editable"`, `REMOTE_EXEC="docker exec editable"`, and `HOST_DATA_DIR` pointing at the `./data` bind mount as an absolute path (without the script, the container keeps the default name `editable`).
 
+### Deploy to Cloudflare Workers (experimental)
+
+Run your site on [Cloudflare Workers](https://workers.cloudflare.com), without a server. The whole site, content and uploads, lives in one [Durable Object](https://developers.cloudflare.com/durable-objects/), which has a SQLite database of its own and sleeps while nobody visits.
+
+You work on your site as always, with `pnpm dev` and your local `data` folder. Only the deployed site uses the Durable Object.
+
+Open `wrangler.jsonc`. Uncomment `name` and `ORIGIN`, set them to your site's name and the address you will open it at, and set `LANGUAGES`. Then sign in to Cloudflare, set the admin password, and deploy:
+
+```sh
+pnpm dlx wrangler@4 login
+pnpm dlx wrangler@4 secret put ADMIN_PASSWORD
+pnpm cloudflare:deploy
+```
+
+Run `pnpm cloudflare:deploy` again whenever you change the code. It leaves the content of the live site alone.
+
+To deploy to a different site once, such as a staging copy, name it on the command line:
+
+```sh
+pnpm cloudflare:deploy --name my-staging --var "ORIGIN:https://my-staging.my-account.workers.dev"
+```
+
+The deployed site starts with the default content. To move content between it and your computer, use the data commands, which find the site through `ORIGIN` in `wrangler.jsonc`: `pnpm data:push` replaces the content of the live site with your local content, and `pnpm data:pull` replaces your local content with that of the live site. Both back up what they replace to `data-backups/` on your computer, the only place where backups of the live site are kept. See [Backup, sync & recovery](#backup-sync--recovery) for all commands.
+
+The data commands use your Cloudflare sign-in. While one runs, the site accepts a random token, set as the secret `DATA_TOKEN` and removed at the end.
+
+What to know before you choose it:
+
+- **On the free plan, limits stop the site instead of costing money.** It includes 100,000 requests a day and 5 GB of storage across all Durable Objects in your account. On the paid plan, usage beyond what is included is billed.
+- **A site can hold up to 10 GB** on the paid plan. That is plenty for images and some short videos. For a lot of video, choose Fly.io or a VPS, where you can enlarge the disk.
+- **Automated backups and publishing as a static site** don't work with it yet.
+- **Cloudflare can restore the database** to any point of the last 30 days, but offers this only to code running in the Durable Object, and Editable has no command for it yet.
+- **Images are cached close to your visitors,** pages never are, so edits show up at once. Videos usually come from the site itself. A deleted upload can stay reachable at its own address until its cached copy expires.
+- **Keep the class name:** your content belongs to `Site` in `wrangler.jsonc`, so don't rename or remove it.
+- **To check the Cloudflare build before deploying,** run `pnpm cloudflare:dev`. It runs the site in Cloudflare's runtime on your machine, with separate content in `.wrangler`. You don't need it for everyday work.
+
 ### Add your license key
 
 Editable is free for non-commercial websites. A commercial website needs a [license](https://editable.website/#pricing) for its domain. Until a license key is set, editors see a short hint about licensing in edit mode. Set the key as a secret, on a VPS with `pnpm vps:env set`, or in `.env` to hide the hint locally:
@@ -985,6 +1032,8 @@ fly secrets set LICENSE_KEY="EDITABLE_V2_…"
 Editable does not check the key itself. To see whether a key is valid, paste it into [editable.website/verify-license](https://editable.website/verify-license).
 
 ### Cache assets with Cloudflare
+
+This is for sites on Fly.io or a VPS. A site on Cloudflare Workers already caches its images, and cache rules don't affect it.
 
 Cloudflare provides a free CDN and reduces bandwidth and file-serving work on your web server. Delegate your domain's nameservers to Cloudflare, and enable the proxy (orange cloud) for the DNS records that point to your site. Then add a **Cache Rule** for `/assets/`:
 
@@ -1123,11 +1172,11 @@ Your whole site is in one folder, `data/`: an SQLite database (`db.sqlite3`) and
 
 Maintenance commands (`backup`, `backups`, `restore`, `verify`, `translations`, and `purge-translations`) operate locally by default; add `--remote` for the configured deployment. `pull` and `push` retain their remote-to-local and local-to-remote directions. `reset` remains local only; cloud commands retain their existing destinations. Local backups go into `data-backups/`, which also holds remote backup mirrors. Local restore requires stopping the dev server and verifies the snapshot and its referenced assets before replacing the database; local backup, verification, and translation maintenance can run while the server is active.
 
-Disabling a language in `LANGUAGES` preserves its translations and media references. Original node deletions and page slug changes continue to update stored translations, even when multilingual support is completely disabled. To permanently remove a language, deploy the maintenance scripts, then run `pnpm data:translations --remote` and `pnpm data:purge-translations es --remote`. The purge asks for confirmation, takes a backup, and deletes the language's maps and rebuilds affected asset references in a single transaction on the live server. It does not replace the database or restart the app; concurrent writes may briefly wait for the transaction. Media files remain on disk and become eligible for normal cleanup after the configured grace period if nothing else references them. With `--remote`, the command uses the same Fly.io or VPS target as pull and push. Avoid editing that language during a purge: an open draft will become stale, but a fresh save can create translations again if the language remains enabled.
+Disabling a language in `LANGUAGES` preserves its translations and media references. Original node deletions and page slug changes continue to update stored translations, even when multilingual support is completely disabled. To permanently remove a language, deploy the maintenance scripts, then run `pnpm data:translations --remote` and `pnpm data:purge-translations es --remote`. The purge asks for confirmation, takes a backup, and deletes the language's maps and rebuilds affected asset references in a single transaction on the live server. It does not replace the database or restart the app; concurrent writes may briefly wait for the transaction. Media files remain on disk and become eligible for normal cleanup after the configured grace period if nothing else references them. With `--remote`, the command uses the same target as pull and push. Avoid editing that language during a purge: an open draft will become stale, but a fresh save can create translations again if the language remains enabled.
 
 For your local database, run `pnpm data:translations` or `pnpm data:purge-translations es`. These use `DATA_DIR` from your shell environment (default `./data`), require no deployment connection, and can run while the dev server is active. A local purge first saves a consistent snapshot in `data-backups/local-<timestamp>-<id>.sqlite3` and uses the same transaction and media grace-period behavior as the live command.
 
-Arguments in brackets are optional; pnpm forwards them directly to the script, without an extra `--` separator. The cloud commands require [Automated backups](#automated-backups-optional). Commands that connect to a deployment read the target app from `fly.toml`; only append `-a <app>` if no app name is set there, or to override it. Remote restores print a summary of the restored state (documents, last edited, assets). Both local and remote restores back up the state they replace first. `pnpm data:help` prints this reference, with arguments, in the terminal.
+Arguments in brackets are optional; pnpm forwards them directly to the script, without an extra `--` separator. The cloud commands require [Automated backups](#automated-backups-optional). Commands that connect to a deployment find it through `DEPLOY_HOST` in `.env` for a VPS, or else through the file you filled in, `fly.toml` or `wrangler.jsonc`, and print it first. If both are filled in, such as while you move a site, they stop until you choose with `DEPLOY_DRIVER=fly` or `DEPLOY_DRIVER=cloudflare`. On Fly.io, only append `-a <app>` if no app name is set there, or to override it. Remote restores print a summary of the restored state (documents, last edited, assets). Both local and remote restores back up the state they replace first. `pnpm data:help` prints this reference, with arguments, in the terminal.
 
 Pull the live site down to work on it locally, or push a local state up to production. Both directions sync the database and any missing assets.
 

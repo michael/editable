@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { DatabaseSync } from 'node:sqlite';
 import { execFileSync } from 'node:child_process';
 import {
@@ -14,12 +14,23 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import initial_schema from '#app/migrations/sqlite/20260803T131059242Z_editable_initial_schema.js';
 import translations_schema from '#app/migrations/sqlite/20260923T180000000Z_editable_translations.js';
-import { list_translations, purge_translations } from '../../scripts/translation-maintenance.js';
-import type { SqliteStorage } from '#lib/server/backends/sqlite_backend.js';
+import { sqlite_backend, type SqliteStorage } from '#lib/server/backends/sqlite_backend.js';
+import type { Backend } from '#lib/server/backend.js';
+import { purge_language } from '#lib/server/purge_language.js';
 
 let db: DatabaseSync;
+let backend: Backend;
+let asset_dir: string;
+const languages = (of = db) =>
+	of
+		.prepare('SELECT language FROM translations ORDER BY language')
+		.all()
+		.map((row) => row.language);
+
 beforeEach(() => {
 	db = new DatabaseSync(':memory:');
+	asset_dir = mkdtempSync(join(tmpdir(), 'translation-assets-'));
+	backend = sqlite_backend({ db, asset_dir });
 	initial_schema.up({ db } as SqliteStorage);
 	translations_schema.up({ db } as SqliteStorage);
 	const original = { nodes: { image: { type: 'image', src: 'original.webp' } } };
@@ -49,47 +60,42 @@ beforeEach(() => {
 	for (const asset_id of ['original.webp', 'shared.webp', 'de.webp', 'es.webp'])
 		db.prepare('INSERT INTO asset_refs VALUES (?, ?)').run(asset_id, 'page');
 });
-afterEach(() => db.close());
+afterEach(() => {
+	db.close();
+	rmSync(asset_dir, { recursive: true, force: true });
+});
 
-it('lists stored languages and purges only the selected language while retaining shared media', () => {
-	expect(list_translations(db)).toEqual([
-		{ language: 'de', documents: 1 },
-		{ language: 'es', documents: 1 }
-	]);
-	const released: string[] = [];
-	expect(purge_translations(db, 'es', (asset_id) => released.push(asset_id))).toBe(1);
-	expect(list_translations(db)).toEqual([{ language: 'de', documents: 1 }]);
+it('purges only the selected language while retaining shared media', async () => {
+	const touch = vi.spyOn(backend, 'touch_asset').mockResolvedValue();
+	expect(await purge_language(backend, 'es')).toBe(1);
+	expect(languages()).toEqual(['de']);
 	expect(db.prepare('SELECT asset_id FROM asset_refs ORDER BY asset_id').all()).toEqual([
 		{ asset_id: 'de.webp' },
 		{ asset_id: 'original.webp' },
 		{ asset_id: 'shared.webp' }
 	]);
-	expect(released).toEqual(['es.webp']);
-	expect(purge_translations(db, 'es')).toBe(0);
+	expect(touch.mock.calls).toEqual([['es.webp']]);
+	expect(await purge_language(backend, 'es')).toBe(0);
 	expect(db.prepare('SELECT count(*) AS count FROM documents').get()).toEqual({ count: 1 });
 });
 
-it('rolls back the purge and reference changes if remaining translation data is malformed', () => {
+it('changes nothing if remaining translation data is malformed', async () => {
 	db.prepare('UPDATE translations SET value = ? WHERE language = ?').run('{bad', 'de');
-	expect(() => purge_translations(db, 'es')).toThrow();
-	expect(list_translations(db)).toHaveLength(2);
+	await expect(purge_language(backend, 'es')).rejects.toThrow();
+	expect(languages()).toHaveLength(2);
 	expect(db.prepare('SELECT * FROM asset_refs').all()).toHaveLength(4);
 });
 
-it('rolls back when restarting the orphan grace period fails', () => {
-	expect(() =>
-		purge_translations(db, 'es', () => {
-			throw new Error('cannot touch asset');
-		})
-	).toThrow('cannot touch asset');
-	expect(list_translations(db)).toHaveLength(2);
+it('rolls back when restarting the orphan grace period fails', async () => {
+	vi.spyOn(backend, 'touch_asset').mockRejectedValue(new Error('cannot touch asset'));
+	await expect(purge_language(backend, 'es')).rejects.toThrow('cannot touch asset');
+	expect(languages()).toHaveLength(2);
 	expect(db.prepare('SELECT * FROM asset_refs').all()).toHaveLength(4);
 });
 
-it('rejects invalid tags and lists databases predating translations', () => {
-	expect(() => purge_translations(db, '../es')).toThrow();
-	db.exec('DROP TABLE translations');
-	expect(list_translations(db)).toEqual([]);
+it('rejects invalid tags', async () => {
+	await expect(purge_language(backend, '../es')).rejects.toThrow();
+	await expect(purge_language(backend, 'ES')).rejects.toThrow('canonical');
 });
 
 it('runs the deployed helper against a live WAL database without replacing it or deleting media', () => {
@@ -115,7 +121,12 @@ it('runs the deployed helper against a live WAL database without replacing it or
 				encoding: 'utf8'
 			});
 			expect(result).toContain('OK: purged es translations from 1 document(s)');
-			expect(list_translations(live_db)).toEqual([{ language: 'de', documents: 1 }]);
+			expect(languages(live_db)).toEqual(['de']);
+			live_db.exec('DROP TABLE translations');
+			// A site from before translations
+			expect(
+				execFileSync('sh', ['scripts/remote-db.sh', 'translations'], { env, encoding: 'utf8' })
+			).toBe('Stored translations (includes disabled languages):\n');
 			expect(statSync(asset_path).mtimeMs).toBeGreaterThan(Date.now() - 10000);
 		} finally {
 			live_db.close();
@@ -158,8 +169,8 @@ it('lists and purges a custom local data directory while backing up its unpurged
 		const backup = new DatabaseSync(join(backup_dir, backups[0]), { readOnly: true });
 		const local = new DatabaseSync(db_path, { readOnly: true });
 		try {
-			expect(list_translations(backup)).toHaveLength(2);
-			expect(list_translations(local)).toEqual([{ language: 'de', documents: 1 }]);
+			expect(languages(backup)).toHaveLength(2);
+			expect(languages(local)).toEqual(['de']);
 		} finally {
 			backup.close();
 			local.close();

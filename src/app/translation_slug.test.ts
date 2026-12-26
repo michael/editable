@@ -3,12 +3,14 @@ import type { DatabaseSync } from 'node:sqlite';
 import { fill_document_defaults, type Document } from 'svedit';
 import { document_schema } from './document_schema.js';
 import { property_payload } from './translations.js';
-import {
-	default_page_document,
-	default_banner_document,
-	default_nav_document,
-	default_footer_document
-} from './default_site.js';
+import { create_default_site } from './default_site.js';
+
+const {
+	pages: [{ document: default_page_document }],
+	banner: default_banner_document,
+	nav: default_nav_document,
+	footer: default_footer_document
+} = create_default_site();
 
 // The home page with the banner, nav, and footer stitched in, as pages reach the editor.
 const default_site_document = {

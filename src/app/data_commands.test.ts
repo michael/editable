@@ -1,7 +1,7 @@
 import { beforeEach, afterEach, expect, it } from 'vitest';
 import { DatabaseSync } from 'node:sqlite';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, writeFileSync, readdirSync, rmSync } from 'node:fs';
+import { copyFileSync, mkdtempSync, mkdirSync, writeFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import initial_schema from '#app/migrations/sqlite/20260803T131059242Z_editable_initial_schema.js';
@@ -107,7 +107,7 @@ it('defaults maintenance to local, backs up before restoring, and leaves the rem
 });
 
 it('routes all six maintenance commands remotely only with --remote', () => {
-	expect(run('translations', '--remote')).toContain('Remote translations');
+	expect(run('translations', '--remote')).toMatch(/^→ VPS: fixture\n→ Remote translations/);
 	expect(run('verify', '--remote')).toContain("'fixture' is healthy");
 	run('backup', '--remote');
 	const backup = readdirSync(join(directory, 'data-backups'))[0];
@@ -131,6 +131,62 @@ it('rejects obsolete target flags and flags on commands with fixed scope before 
 	}
 	expect(stored_languages(local_dir)).toHaveLength(2);
 	expect(stored_languages(remote_dir)).toHaveLength(2);
+});
+
+it('points out a Cloudflare address without https://', () => {
+	const { env, ...rest } = options();
+	const result = spawnSync('bash', [script_path, 'verify', '--remote'], {
+		...rest,
+		env: { ...env, DEPLOY_DRIVER: '', DEPLOY_HOST: 'my-site.my-account.workers.dev' }
+	});
+	expect(result.status).toBe(1);
+	expect(result.stderr).toContain("set DEPLOY_HOST='https://my-site.my-account.workers.dev'");
+});
+
+it('finds a site on Cloudflare through wrangler.jsonc, unless DEPLOY_HOST names another', () => {
+	// Copied, since the script reads the files next to it. This stand-in shows where it would connect.
+	mkdirSync(join(directory, 'scripts'));
+	const script = join(directory, 'scripts', 'data.sh');
+	copyFileSync(script_path, script);
+	writeFileSync(
+		join(directory, 'scripts', 'cloudflare-data.js'),
+		'console.log(process.env.SITE_URL); process.exitCode = 1;'
+	);
+	const { env, ...rest } = options();
+	const target = (vars: string, deploy = {}, name = '"name": "my-site",') => {
+		writeFileSync(
+			join(directory, 'wrangler.jsonc'),
+			`{\n\t${name}\n\t"bindings": [{ "name": "SITE" }],\n\t// "ORIGIN": "https://commented.out",\n\t"vars": { "LANGUAGES": "en"${vars} }\n}`
+		);
+		const { stdout, stderr } = spawnSync('bash', [script, 'verify', '--remote'], {
+			...rest,
+			env: {
+				...env,
+				DEPLOY_DRIVER: '',
+				DEPLOY_HOST: '',
+				DEPLOY_NAME: '',
+				FLY_APP: '',
+				DATA_TOKEN: 'token',
+				...deploy
+			}
+		});
+		return stdout + stderr;
+	};
+	const origin = ', "ORIGIN": "https://my-site.example.com"';
+	expect(target(origin)).toBe('→ Cloudflare: my-site\nhttps://my-site.example.com\n');
+	expect(target(origin, { DEPLOY_HOST: 'http://localhost:8787' })).toContain(
+		'http://localhost:8787'
+	);
+	expect(target(origin, { DEPLOY_HOST: 'root@203.0.113.10' })).toContain('VPS: 203.0.113.10');
+	expect(target(origin, { DEPLOY_DRIVER: 'fly' })).toContain('No app configured');
+	expect(target('')).toContain('No app configured');
+	writeFileSync(join(directory, 'fly.toml'), 'app = "my-fly-site"\n');
+	expect(target(origin)).toContain('Both fly.toml and wrangler.jsonc name a site');
+	expect(target(origin, { DEPLOY_DRIVER: 'cloudflare' })).toContain('https://my-site.example.com');
+	expect(target(origin, { DEPLOY_HOST: 'root@203.0.113.10' })).toContain('VPS: 203.0.113.10');
+	rmSync(join(directory, 'fly.toml'));
+	expect(target(origin, {}, '// "name": "my-site",')).toContain('set the name');
+	expect(target(', "ORIGIN": "my-site.example.com"')).toContain('No site configured');
 });
 
 it('refuses a local restore while the database is open', () => {
