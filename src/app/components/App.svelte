@@ -968,9 +968,10 @@
 
 	// Editors check for saves made elsewhere, so they never start editing, or go on editing, an
 	// outdated page: while viewing they are offered the update, and Edit always loads it.
-	// Editing tabs also check in, so others editing the page learn of them early.
+	// Editing tabs also check in, so others editing the page learn of them early. Markdown pages and
+	// custom routes are not stored, so they have no versions to check.
 	let versions_query = $derived(
-		is_editor && !is_new
+		is_editor && can_edit && !is_new
 			? get_page_versions({
 					document_id: loaded_document_id,
 					language,
