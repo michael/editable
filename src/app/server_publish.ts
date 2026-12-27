@@ -1,21 +1,9 @@
-import { spawn } from 'node:child_process';
-import { once } from 'node:events';
 import { getRequestEvent } from '$app/server';
-import {
-	ORIGIN,
-	PUBLISH_ACCESS_KEY_ID,
-	PUBLISH_BUCKET_NAME,
-	PUBLISH_ENDPOINT_URL_S3,
-	PUBLISH_ORIGIN,
-	PUBLISH_REGION,
-	PUBLISH_SECRET_ACCESS_KEY
-} from '$app/env/private';
+import { ORIGIN, PUBLISH_ORIGIN } from '$app/env/private';
 import { get_saved_states, get_site_content, type SiteContent } from '#app/page_browser_data.js';
+import { has_bucket, publish_state, write_static_site } from '#app/server_publisher.js';
 import { site_url } from '#app/server_site.js';
 import { backend } from '#app/services.js';
-
-// Publishing renders the site in a process of its own, with the server built for it, and uploads
-// what changed since the last time to the bucket (see scripts/render-static.js).
 
 /** The origin of PUBLISH_ORIGIN, or null when it is no URL or names the site you edit, which would redirect to itself. */
 export function parse_publish_origin(): string | null {
@@ -24,16 +12,10 @@ export function parse_publish_origin(): string | null {
 	return url.host === URL.parse(ORIGIN)?.host ? null : url.origin;
 }
 
-const is_configured = () =>
-	PUBLISH_BUCKET_NAME &&
-	(PUBLISH_ENDPOINT_URL_S3 || PUBLISH_REGION) &&
-	PUBLISH_ACCESS_KEY_ID &&
-	PUBLISH_SECRET_ACCESS_KEY;
-
 /** Where the Publish button publishes to, or null when the deployment has no bucket for it. */
 export function publish_origin(): string | null {
 	// A host serving several sites has no bucket for each.
-	return is_configured() && !getRequestEvent().locals.site ? parse_publish_origin() : null;
+	return has_bucket() && !getRequestEvent().locals.site ? parse_publish_origin() : null;
 }
 
 /**
@@ -47,13 +29,8 @@ export async function live_site_redirect({ pathname, search }: URL): Promise<str
 	return pathname === '/' ? `${site_url()}/login` : origin + pathname + search;
 }
 
-/** Ends a publish that hangs, such as on a stalled connection, so that another one can start. */
-const TIME_LIMIT = 60 * 60 * 1000;
-
-let running = false;
-let failed = false;
-
 export async function publish_status() {
+	const { running, failed } = publish_state();
 	return {
 		running,
 		failed,
@@ -107,37 +84,23 @@ export async function list_changes(): Promise<ContentChange[] | null> {
 
 /** Start publishing, unless it is under way. It outlasts the request, since a first upload is long. */
 export function start_publishing() {
-	if (running) return;
-	running = true;
-	failed = false;
+	const state = publish_state();
+	if (state.running) return;
+	state.running = true;
+	state.failed = false;
 	void publish()
 		.catch((err) => {
 			console.error('Publishing failed:', err);
-			failed = true;
+			state.failed = true;
 		})
-		.finally(() => (running = false));
+		.finally(() => (state.running = false));
 }
 
 async function publish() {
 	// Taken before rendering: what is edited meanwhile counts as a change, published or not.
 	const published_at = new Date().toISOString();
 	const published_content = JSON.stringify(await get_site_content());
-
-	// In development the environment comes from .env; a deployment sets it.
-	const child = spawn(
-		process.execPath,
-		[
-			// Leaves room for the site itself on a server with 256 MB.
-			'--max-old-space-size=64',
-			'--env-file-if-exists=.env',
-			'scripts/render-static.js',
-			'--s3'
-		],
-		{ stdio: 'inherit', timeout: TIME_LIMIT }
-	);
-	const [code] = await once(child, 'exit');
-	if (child.killed) throw new Error('The renderer was stopped, since it took too long.');
-	if (code !== 0) throw new Error(`The renderer exited with ${code}.`);
+	await write_static_site(parse_publish_origin()!);
 	await backend.save_documents({
 		settings: [
 			{ key: 'published_at', value: published_at },

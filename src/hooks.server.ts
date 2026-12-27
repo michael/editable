@@ -1,6 +1,6 @@
 import { isHttpError, isRedirect, redirect, type RequestEvent } from '@sveltejs/kit';
 import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
-import { site, request_language, type Site } from '#app/server_site.js';
+import { default_site, site, request_language, type Site } from '#app/server_site.js';
 import { normalize_href, resolve_href } from '#app/document_links.js';
 import { ORIGIN, PUBLISH_ORIGIN } from '$app/env/private';
 import { dev } from '$app/env';
@@ -94,6 +94,9 @@ export const init: ServerInit = async () => {
 };
 
 export const handle: Handle = async ({ event, resolve }) => {
+	const static_origin = event.platform?.static_origin;
+	if (static_origin) event.locals.site = { ...default_site, origin: static_origin };
+
 	// Navigations only. The target counts as external, so the site's origin is
 	// allowlisted — not `external: true`, which would permit redirecting anywhere.
 	const canonical_origin = URL.parse(site.origin);

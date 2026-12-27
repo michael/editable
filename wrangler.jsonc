@@ -7,7 +7,7 @@
 	"main": "build-cloudflare/worker.js",
 	"compatibility_date": "2026-12-01",
 	"compatibility_flags": ["nodejs_compat"],
-	"assets": { "directory": "build-cloudflare/client" },
+	"assets": { "directory": "build-cloudflare/client", "binding": "ASSETS" },
 	"durable_objects": { "bindings": [{ "name": "SITE", "class_name": "Site" }] },
 	"exports": {
 		// The site's content. Removing this entry or renaming the class affects the stored site.
@@ -22,6 +22,10 @@
 		// "ORIGIN": "https://my-site.my-account.workers.dev",
 		// The site's language, such as "de"; several for translations, original first ("en,de").
 		"LANGUAGES": "en"
+		// The public address of the published site (see README → Publish as a static site).
+		// "PUBLISH_ORIGIN": "https://www.example.com"
 	},
+	// For publishing as a static site: the bucket it goes to. Also set PUBLISH_ORIGIN above.
+	// "r2_buckets": [{ "binding": "PUBLISHED", "bucket_name": "my-site-public" }],
 	"observability": { "enabled": true }
 }

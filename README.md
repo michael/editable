@@ -1015,7 +1015,7 @@ What to know before you choose it:
 
 - **On the free plan, limits stop the site instead of costing money.** It includes 100,000 requests a day and 5 GB of storage across all Durable Objects in your account. On the paid plan, usage beyond what is included is billed.
 - **A site can hold up to 10 GB** on the paid plan. That is plenty for images and some short videos. For a lot of video, choose Fly.io or a VPS, where you can enlarge the disk.
-- **Automated backups and publishing as a static site** don't work with it yet.
+- **Automated backups** don't work with it yet.
 - **You can go back to any point of the last 30 days,** without setting anything up: `pnpm data:restore-cloud --at "2026-07-10T15:00:00Z"`. The time is in UTC, and you may land up to about two minutes before it. Content and uploads return to how they were then, so anything added later is gone from the live site. The command prints how to undo it. This history is deleted together with the site, so pull a copy now and then.
 - **Images are cached close to your visitors,** pages never are, so edits show up at once. Videos usually come from the site itself. A deleted upload can stay reachable at its own address until its cached copy expires.
 - **Keep the class name:** your content belongs to `Site` in `wrangler.jsonc`, so don't rename or remove it.
@@ -1067,16 +1067,18 @@ Once the site is published, visitors who open the URL you edit at are sent to th
 
 ### Set up publishing with Cloudflare
 
-[Deploy](#deploy) your site first, and give it a domain for editing, such as `edit.example.com`. If it already uses `www.example.com`, move it to the new domain first, since the public site takes over the old one: [on Fly.io](#add-a-custom-domain) with a certificate and a new `ORIGIN`, on a VPS with a new `ORIGIN`.
+[Deploy](#deploy) your site first, and give it a domain for editing, such as `edit.example.com`. If it already uses `www.example.com`, move it to the new domain first, since the public site takes over the old one: [on Fly.io](#add-a-custom-domain) with a certificate and a new `ORIGIN`, on a VPS with a new `ORIGIN`. On Cloudflare Workers, the `workers.dev` address is fine for editing.
 
 The public site is kept in an S3 bucket. [Cloudflare R2](https://developers.cloudflare.com/r2/) brings the bucket, CDN, and domain in one place. Your domain has to be on Cloudflare, in the same account:
 
 1. **Create a bucket** under **R2 object storage**, without a jurisdiction.
 2. **Connect the public domain**, such as `www.example.com`, in the bucket under **Settings → Custom Domains → Add**, with TLS 1.2 as the minimum. Open it only once it is **Active**, or your network may remember for a while that it doesn't exist.
 3. **Show the home page** at `/`. Open the domain in Cloudflare, then **Rules → Overview → Create rule → URL Rewrite Rule**. Choose **Custom filter expression** and enter `http.host eq "www.example.com" and http.request.uri.path eq "/"`. Set **Path** to **Rewrite to → Static**, `/index.html`, and deploy the rule.
-4. **Create an access key** under **R2 object storage → Manage API Tokens**, with the permission **Object Read & Write** for this bucket only. Keep the page open, since the secret is shown once.
+4. **Create an access key**, except for a site on Cloudflare Workers, under **R2 object storage → Manage API Tokens**, with the permission **Object Read & Write** for this bucket only. Keep the page open, since the secret is shown once.
 
-Then add these secrets to the site you edit. `ORIGIN` stays the URL you edit at, and the endpoint is listed as **S3 API** next to the API tokens. On a VPS, set them with `pnpm vps:env set`:
+**On Cloudflare Workers,** the site writes to the bucket directly. In `wrangler.jsonc`, uncomment `r2_buckets` and `PUBLISH_ORIGIN`, set them to your bucket's name and the public domain, and run `pnpm cloudflare:deploy`.
+
+**Everywhere else,** add these secrets to the site you edit. `ORIGIN` stays the URL you edit at, and the endpoint is listed as **S3 API** next to the API tokens. On a VPS, set them with `pnpm vps:env set`:
 
 ```sh
 fly secrets set \
@@ -1090,7 +1092,7 @@ fly secrets set \
 
 Sign in, click **Publish**, and open your public domain.
 
-Use one bucket per site, and never the one for [backups](#automated-backups-optional), because its files are public. A server with 256 MB of memory publishes sites of up to a few hundred pages; give it 512 MB if publishing fails on a larger one.
+Use one bucket per site, and never the one for [backups](#automated-backups-optional), because its files are public. A server with 256 MB of memory publishes sites of up to a few hundred pages; give it 512 MB if publishing fails on a larger one. On Cloudflare Workers, changed pages wait in the 128 MB of memory a Durable Object has.
 
 ### Cache pages and show your own 404 page
 

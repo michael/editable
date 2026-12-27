@@ -11,11 +11,18 @@ export default function () {
 		name: 'cloudflare-durable-object',
 		adapt(builder) {
 			rmSync(out, { recursive: true, force: true });
-			builder.writeClient(`${out}/client`);
+			const client_files = builder.writeClient(`${out}/client`);
 			builder.writePrerendered(`${out}/client`);
 			builder.writeServer(`${out}/server`);
 			builder.generateServerInstance(`${out}/server.js`, { serverDirectory: `${out}/server` });
 			builder.copy('scripts/cloudflare-worker.js', `${out}/worker.js`);
+			for (const file of ['publish-site.js', 'publish-plan.js'])
+				builder.copy(`scripts/${file}`, `${out}/${file}`);
+			writeFileSync(
+				`${out}/client-files.js`,
+				`export const app_path = ${JSON.stringify(builder.getAppPath())};\n` +
+					`export const client_files = ${JSON.stringify(client_files)};\n`
+			);
 			writeFileSync(
 				`${out}/client/_headers`,
 				`/${builder.getAppPath()}/immutable/*\n\tCache-Control: public, immutable, max-age=31536000\n`

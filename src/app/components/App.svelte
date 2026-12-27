@@ -37,7 +37,9 @@
 	let props: AppProps = $props();
 
 	let login_requested = $state(false);
-	let needs_editor = $derived(login_requested || DEMO_MODE || !!props.user || !!props.is_new);
+	let needs_editor = $derived(
+		login_requested || (DEMO_MODE && !page.data.is_published) || !!props.user || !!props.is_new
+	);
 	// A published site has no server to log in to, and pages that are not documents nothing to edit.
 	let can_log_in = $derived(!page.data.is_published && props.can_edit !== false && !props.user);
 

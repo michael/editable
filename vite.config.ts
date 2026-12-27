@@ -19,7 +19,8 @@ const svedit_alias = svedit_root
 // The cloudflare mode builds a Worker, which keeps the site in a Durable Object instead of DATA_DIR.
 const cloudflare_alias = {
 	'#app/server_backend.js': resolve('src/app/server_backend.cloudflare.ts'),
-	'./server_backend.js': resolve('src/app/server_backend.cloudflare.ts')
+	'./server_backend.js': resolve('src/app/server_backend.cloudflare.ts'),
+	'#app/server_publisher.js': resolve('src/app/server_publisher.cloudflare.ts')
 };
 
 export default defineConfig(({ mode }) => {
