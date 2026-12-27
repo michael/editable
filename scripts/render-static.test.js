@@ -1,4 +1,4 @@
-// Publishes a new site to a bucket in memory, with the server from `pnpm build:renderer`.
+// Publishes a new site to a bucket in memory, with the server from `pnpm build`.
 // Run by `pnpm test:publish`, which builds it first. The tests build on each other, in order.
 
 import assert from 'node:assert/strict';
@@ -12,8 +12,8 @@ import { DatabaseSync } from 'node:sqlite';
 import { after, before, test } from 'node:test';
 
 const folder = mkdtempSync(join(tmpdir(), 'editable-publish-test-'));
-// As if it were in static/ when the renderer was built.
-const static_file = 'build-renderer/client/publish-test.html';
+// As if it were in static/ when the site was built.
+const static_file = 'build/client/publish-test.html';
 
 /** The bucket's files by key, and the keys written since the last publish began. */
 const bucket = new Map();
@@ -125,6 +125,10 @@ test('publishes a new site, and then only what changed', async () => {
 		assert.ok(bucket.has(key), key);
 	assert.match(bucket.get('sitemap.xml'), /https:\/\/example\.com\//);
 	assert.equal(bucket.get('publish-test.html'), 'static');
+	// Served for unknown URLs at any depth.
+	assert.match(bucket.get('404.html'), /import\("\/_app\//);
+	assert.match(bucket.get('404.html'), /base: "",/);
+	assert.doesNotMatch(bucket.get('404.html'), /"\.\.?\//);
 
 	await publish();
 	assert.deepEqual(written, []);

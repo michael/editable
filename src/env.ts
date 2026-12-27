@@ -93,6 +93,10 @@ export const variables = defineEnvVars({
 		description: 'Secret of the access key.',
 		schema: optional((value) => value)
 	},
+	RENDER_STATIC: {
+		description: 'Set by scripts/render-static.js while it renders the published site.',
+		schema: optional((value) => value === '1')
+	},
 	DEMO_MODE: {
 		public: true,
 		description: 'Set to true or 1 to show the Edit button to unauthenticated visitors.',

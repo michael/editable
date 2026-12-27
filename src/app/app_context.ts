@@ -1,6 +1,6 @@
 import { getContext, type Snippet } from 'svelte';
 
-/** App state and handlers provided by App.svelte. */
+/** App state and handlers provided by Editor.svelte, and by Viewer.svelte as far as viewing needs it. */
 export type AppContext = {
 	readonly allow_structural_changes: boolean;
 	readonly languages: string[];

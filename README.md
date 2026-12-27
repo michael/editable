@@ -752,16 +752,16 @@ There is no read-only twin to keep in sync: this one component is the live page 
 
 ### 3. Register it in the session
 
-In `src/app/document_config.ts`, import the component and add it to `node_components`, so Svedit knows what to render:
+In `src/app/node_components.ts`, import the component and add it to the list, so Svedit knows what to render:
 
 ```js
 import Hero from './components/Hero.svelte';
 
-// in document_config.node_components:
+// in node_components:
 hero: Hero,
 ```
 
-The `values` array declares the valid layout ids in cycling order and powers layout switching (toolbar and `Ctrl` + `Shift` + `←` / `→`). Then add an inserter — the factory that builds a blank hero when one is inserted on a page:
+The `values` array declares the valid layout ids in cycling order and powers layout switching (toolbar and `Ctrl` + `Shift` + `←` / `→`). Then add an inserter to `src/app/document_config.ts` — the factory that builds a blank hero when one is inserted on a page:
 
 ```js
 // in document_config.inserters:
@@ -1115,7 +1115,7 @@ Cloudflare then checks for changed and deleted pages once a minute, so a publish
 - **After you deploy changed code, publish once more** to bring it to the public site. The toolbar counts only changed content, so it doesn't remind you.
 - **Delete pages in Editable, then publish.** A file you remove from the bucket by hand is not uploaded again until it changes.
 - **Unused media** is deleted by the first publish after `ASSET_GRACE_PERIOD_DAYS` (default 7), and CDNs drop it within another day. To take a file down at once, delete it from the bucket and clear it from the CDN.
-- **To try publishing locally,** run `pnpm build:renderer` first, and again after you change code.
+- **To try publishing locally,** run `pnpm build` first, and again after you change code.
 
 ### Use another host
 

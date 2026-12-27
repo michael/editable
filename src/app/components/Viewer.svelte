@@ -1,17 +1,18 @@
 <script lang="ts">
-	import { setContext, type Snippet } from 'svelte';
+	import { setContext } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { fill_document_defaults, Session, Svedit, type Document } from 'svedit';
+	import { fill_document_defaults, Session, Svedit } from 'svedit';
+	import type { AppProps } from './App.svelte';
 	import type { AppContext } from '#app/app_context.js';
 	import { site } from '#app/client_site.js';
 	import { resolve_href } from '#app/document_links.js';
-	import { node_components } from '#app/document_config.js';
+	import { node_components } from '#app/node_components.js';
 	import { document_schema } from '#app/document_schema.js';
 
 	/**
-	 * Takes the place of App in static builds (see vite.config.ts): shows the page with the same
-	 * components, and leaves out the editor, the toolbar, and signing in.
+	 * Shows a page to visitors, here and on a published site, with the same components as the
+	 * editor. It provides only the part of the app context that viewing needs.
 	 */
 	let {
 		document: source,
@@ -23,17 +24,7 @@
 		language = '',
 		canonical_path = null,
 		children
-	}: {
-		document: Document;
-		slug?: string | null;
-		can_edit?: boolean;
-		origin?: string | null;
-		document_title?: string | null;
-		languages?: string[];
-		language?: string;
-		canonical_path?: string | null;
-		children?: Snippet;
-	} = $props();
+	}: AppProps = $props();
 
 	let doc = $derived(fill_document_defaults(source, document_schema));
 

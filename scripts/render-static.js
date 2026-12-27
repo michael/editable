@@ -1,4 +1,4 @@
-// Renders the site to static files with the server from `pnpm build:renderer`, and writes those that
+// Renders the site to static files with the server from `pnpm build`, and writes those that
 // changed since the last run. It needs no build tools, so it also runs in production.
 //
 //   node scripts/render-static.js [folder]   writes to a folder, build-static unless given
@@ -34,18 +34,19 @@ if (to_s3) {
 	env.AWS_SECRET_ACCESS_KEY = env.PUBLISH_SECRET_ACCESS_KEY;
 }
 delete process.env.DEMO_MODE;
+process.env.RENDER_STATIC = '1';
 // Otherwise visitors, which the renderer is one of, are sent to the live site.
 delete process.env.PUBLISH_ORIGIN;
 
 const origin = new URL(process.env.ORIGIN ?? '').origin;
-const renderer = resolve('build-renderer');
-if (!existsSync(renderer)) throw new Error('Run `pnpm build:renderer` first.');
+const build = resolve('build');
+if (!existsSync(build)) throw new Error('Run `pnpm build` first.');
 const { server, app_path, mime_types } = await import(
-	pathToFileURL(join(renderer, 'adapter-node.js')).href
+	pathToFileURL(join(build, 'adapter-node.js')).href
 );
 await server.init({
 	env: process.env,
-	read: (file) => Readable.toWeb(createReadStream(join(renderer, 'server', file)))
+	read: (file) => Readable.toWeb(createReadStream(join(build, 'server', file)))
 });
 
 const fetch_path = (path) =>
@@ -127,10 +128,12 @@ async function publish(file, body, type) {
 
 // The scripts, styles, and files in static/.
 const type_of = (response) => response.headers.get('content-type');
-const client = join(renderer, 'client');
+const client = join(build, 'client');
 for (const entry of await readdir(client, { recursive: true, withFileTypes: true })) {
 	if (!entry.isFile() || entry.name === '.DS_Store') continue;
 	const path = join(entry.parentPath, entry.name);
+	// Compressed copies are for the server; a CDN compresses by itself.
+	if (/\.(br|gz)$/.test(path) && existsSync(path.slice(0, -3))) continue;
 	const file = path.slice(client.length + 1);
 	const type = mime_types[extname(file)] ?? 'application/octet-stream';
 	if (file.startsWith(`${app_path}/immutable/`))
@@ -155,6 +158,12 @@ function enqueue_links(html) {
 		if (!Object.hasOwn(current, pathname.slice(1))) queue.add(pathname);
 	}
 }
+
+/** Hosts serve 404.html at any depth, so unlike other pages it cannot load scripts relative to itself. */
+const with_absolute_paths = (html) =>
+	html
+		.replaceAll(/"(?:\.\.?\/)+(?=_app\/)/g, '"/')
+		.replace(/new URL\("[./]+", location\)\.pathname\.slice\(0, -1\)/, '""');
 
 for (const path of queue) {
 	let file;
@@ -193,7 +202,7 @@ for (const path of queue) {
 		console.warn(`Not found, but linked: ${path}`);
 	} else if (type_of(response)?.startsWith('text/html')) {
 		const html = await response.text();
-		await publish(html_file, html, HTML);
+		await publish(html_file, is_not_found_page ? with_absolute_paths(html) : html, HTML);
 		enqueue_links(html);
 		if (is_not_found_page) continue;
 		await publish_data();

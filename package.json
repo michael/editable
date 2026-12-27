@@ -21,8 +21,7 @@
 	"scripts": {
 		"dev": "vite dev",
 		"build": "vite build",
-		"build:renderer": "vite build --mode static",
-		"build:static": "pnpm build:renderer && node --env-file-if-exists=.env scripts/render-static.js",
+		"build:static": "pnpm build && node --env-file-if-exists=.env scripts/render-static.js",
 		"build:cloudflare": "vite build --mode cloudflare",
 		"cloudflare:dev": "pnpm build:cloudflare && pnpm dlx wrangler@4 dev",
 		"cloudflare:deploy": "pnpm build:cloudflare && pnpm dlx wrangler@4 deploy",
@@ -33,7 +32,7 @@
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
 		"test": "vitest run",
 		"test:unit": "vitest",
-		"test:publish": "pnpm build:renderer && node --test scripts/render-static.test.js",
+		"test:publish": "pnpm build && node --test scripts/render-static.test.js",
 		"migration:create": "node scripts/create-migration.js",
 		"format": "prettier --write .",
 		"lint": "prettier --check . && eslint .",

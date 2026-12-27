@@ -33,7 +33,7 @@ FROM dependencies AS build
 
 COPY --link . .
 
-RUN mkdir /data && pnpm build && pnpm build:renderer && \
+RUN mkdir /data && pnpm build && \
     mv /app/node_modules /build-dependencies
 
 # Final stage
