@@ -5,6 +5,9 @@
 # Pick a region near you: https://fly.io/docs/reference/regions/
 primary_region = "fra"
 
+# Absorbs memory spikes. Suspending the machine when idle does not work with swap.
+swap_size_mb = 512
+
 [build]
   dockerfile = "Dockerfile"
 
@@ -37,7 +40,7 @@ primary_region = "fra"
   internal_port = 3000
   force_https = true
   auto_start_machines = true
-  # To suspend the machine when idle, use: auto_stop_machines = "suspend"
+  # To suspend the machine when idle, remove swap_size_mb and use: auto_stop_machines = "suspend"
   auto_stop_machines = "off"
   min_machines_running = 0
   max_machines_running = 1

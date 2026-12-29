@@ -791,7 +791,7 @@ From here it's just iteration: add calls to action, give editors control over th
 
 Deploy your local site to a public URL in a few steps. Pick where it runs:
 
-- [Fly.io](#deploy-to-flyio) is the recommended default, and the repository ships ready-made for it. A machine can suspend when idle (`auto_stop_machines = "suspend"` in `fly.toml`) and wakes in well under a second, so a personal site costs next to nothing to run. TLS, anycast routing, and volume snapshots are included.
+- [Fly.io](#deploy-to-flyio) is the recommended default, and the repository ships ready-made for it. A machine can suspend when idle (remove `swap_size_mb` and set `auto_stop_machines = "suspend"` in `fly.toml`) and wakes in well under a second, so a personal site costs next to nothing to run. TLS, anycast routing, and volume snapshots are included.
 - [A VPS](#deploy-to-a-vps-experimental) has a fixed monthly price and no platform dependency, but runs, and bills, around the clock. One command sets up the server, including TLS.
 - [Cloudflare Workers](#deploy-to-cloudflare-workers-experimental) needs no server and fits a small site into the free plan.
 
