@@ -13,7 +13,7 @@ import { page_markdown, prefers_markdown } from '#app/page_markdown.js';
 import { absolute_page_url } from '#app/seo.js';
 import { live_site_redirect, parse_publish_origin } from '#app/server_publish.js';
 
-// Health checks and internal calls arrive without a forwarded host.
+// Health checks and internal calls address the server directly.
 const internal_hostnames = new Set(['localhost', '127.0.0.1', '::1', '[::1]']);
 
 // A malformed origin disables the redirect.
@@ -24,11 +24,19 @@ if (PUBLISH_ORIGIN && !parse_publish_origin())
 		`Publishing disabled: PUBLISH_ORIGIN must be a URL on another host than ORIGIN, such as https://example.com, not ${PUBLISH_ORIGIN}`
 	);
 
-/** Redirect target when the request host is not the site's origin. */
-function get_canonical_redirect(url: URL, canonical_origin: URL, site: Site): string | null {
+/**
+ * Redirect target when the request host is not the site's origin. Reads the Host header, since the
+ * Node server builds event.url from ORIGIN.
+ */
+function get_canonical_redirect(
+	{ url, request }: RequestEvent,
+	canonical_origin: URL,
+	site: Site
+): string | null {
 	if (dev) return null;
-	if (internal_hostnames.has(url.hostname)) return null;
-	if (url.host === canonical_origin.host && url.protocol === canonical_origin.protocol) return null;
+	const requested = URL.parse(`${url.protocol}//${request.headers.get('host') ?? url.host}`);
+	if (!requested || internal_hostnames.has(requested.hostname)) return null;
+	if (requested.origin === canonical_origin.origin) return null;
 
 	const target = new URL(url);
 	target.protocol = canonical_origin.protocol;
@@ -90,7 +98,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	// allowlisted — not `external: true`, which would permit redirecting anywhere.
 	const canonical_origin = URL.parse(site.origin);
 	if (canonical_origin && (event.request.method === 'GET' || event.request.method === 'HEAD')) {
-		const canonical_url = get_canonical_redirect(event.url, canonical_origin, site);
+		const canonical_url = get_canonical_redirect(event, canonical_origin, site);
 		if (canonical_url) redirect(301, canonical_url, { external: [canonical_origin.origin] });
 	}
 
