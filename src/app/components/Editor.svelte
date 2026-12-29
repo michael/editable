@@ -19,6 +19,7 @@
 	import SaveProgressModal from './SaveProgressModal.svelte';
 	import { changed_documents } from '#app/document_changes.js';
 	import { editing_tab } from '#app/editing_tab.js';
+	import { login_gesture } from '#app/login_gesture.js';
 
 	import { paste_media, is_media_selection } from '#app/media.js';
 	import { EXT_TO_MIME } from '#app/config.js';
@@ -55,8 +56,12 @@
 		translation_revision = '',
 		versions = null,
 		canonical_path = null,
-		children
-	}: AppProps = $props();
+		children,
+		login_requested
+	}: AppProps & {
+		/** Whether the editor was loaded to log in, so it starts with the login dialog. */
+		login_requested: boolean;
+	} = $props();
 
 	let initial_doc_json = $derived(JSON.stringify(doc));
 
@@ -79,7 +84,7 @@
 
 	let browser_data_version = $state(0);
 
-	let auth_dialog_open = $state(false);
+	let auth_dialog_open = $state(untrack(() => login_requested));
 
 	let switching_language = $state(false);
 	let translation_mode = $derived(!is_new && languages.length > 1 && language !== languages[0]);
@@ -321,12 +326,18 @@
 		return { supported: true };
 	}
 
-	/** Offers to log in, as ⌘ E does, unless someone is signed in or editing already. */
-	export function open_login() {
-		if (!user) app_commands.edit_document.execute();
-	}
+	$effect(() => {
+		if (user || editable || !can_edit) return;
+		return login_gesture(() => (auth_dialog_open = true));
+	});
 
 	function enter_edit_mode() {
+		const browser_check = check_browser_support();
+		if (!browser_check.supported) {
+			alert(
+				`Your browser (${browser_check.browser} ${browser_check.version}) may not fully support the editor. For the best experience, please upgrade to ${browser_check.browser} ${browser_check.required} or newer.`
+			);
+		}
 		save_conflict = false;
 		editable = true;
 		auth_dialog_open = false;
@@ -359,13 +370,6 @@
 
 		execute() {
 			if (!can_edit) return;
-
-			const browser_check = check_browser_support();
-			if (!browser_check.supported) {
-				alert(
-					`Your browser (${browser_check.browser} ${browser_check.version}) may not fully support the editor. For the best experience, please upgrade to ${browser_check.browser} ${browser_check.required} or newer.`
-				);
-			}
 
 			if (is_editor) {
 				void edit_latest();

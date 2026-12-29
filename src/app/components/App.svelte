@@ -32,36 +32,42 @@
 
 	/**
 	 * A page of the site. Visitors get only the page. The editor around it is loaded for whoever is
-	 * signed in, and for visitors once they ask to log in.
+	 * signed in, for visitors once they ask to log in, and for a route's own content, which would
+	 * lose its state if the editor took the viewer's place later.
 	 */
 	let props: AppProps = $props();
 
 	let login_requested = $state(false);
 	let needs_editor = $derived(
-		login_requested || (DEMO_MODE && !page.data.is_published) || !!props.user || !!props.is_new
+		login_requested ||
+			!!props.user ||
+			!!props.is_new ||
+			// A published site has no server to log in to.
+			(!page.data.is_published && (DEMO_MODE || !!props.children))
 	);
-	// A published site has no server to log in to, and pages that are not documents nothing to edit.
-	let can_log_in = $derived(!page.data.is_published && props.can_edit !== false && !props.user);
+	// Pages that are not documents have nothing to edit.
+	let can_log_in = $derived(!needs_editor && !page.data.is_published && props.can_edit !== false);
 
-	let editor = $state<{ open_login: () => void }>();
-
-	function open_login() {
-		if (!can_log_in) return;
-		if (editor) editor.open_login();
-		else login_requested = true;
+	async function open_login() {
+		try {
+			await import('./Editor.svelte');
+			login_requested = true;
+		} catch {
+			// The site was deployed again since this page was loaded.
+			location.reload();
+		}
 	}
 
+	// Once the editor is there, it listens itself.
 	$effect(() => {
-		if (login_requested) editor?.open_login();
+		if (can_log_in) return login_gesture(open_login);
 	});
 
-	$effect(() => login_gesture(open_login));
-
 	function handle_keydown(event: KeyboardEvent) {
-		if (needs_editor || !can_log_in || event.key.toLowerCase() !== 'e') return;
+		if (!can_log_in || event.key.toLowerCase() !== 'e') return;
 		if (event.altKey || !(event.ctrlKey || (event.metaKey && !event.shiftKey))) return;
 		event.preventDefault();
-		open_login();
+		void open_login();
 	}
 </script>
 
@@ -69,7 +75,7 @@
 
 {#if needs_editor}
 	{const Editor = $derived((await import('./Editor.svelte')).default)}
-	<Editor bind:this={editor} {...props} />
+	<Editor {...props} {login_requested} />
 {:else}
 	<Viewer {...props} />
 {/if}

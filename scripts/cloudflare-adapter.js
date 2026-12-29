@@ -11,7 +11,11 @@ export default function () {
 		name: 'cloudflare-durable-object',
 		adapt(builder) {
 			rmSync(out, { recursive: true, force: true });
-			const client_files = builder.writeClient(`${out}/client`);
+			// Cloudflare reads these itself and does not serve them.
+			const config_files = ['_headers', '_redirects', '.assetsignore'];
+			const client_files = builder
+				.writeClient(`${out}/client`)
+				.filter((file) => !config_files.includes(file));
 			builder.writePrerendered(`${out}/client`);
 			builder.writeServer(`${out}/server`);
 			builder.generateServerInstance(`${out}/server.js`, { serverDirectory: `${out}/server` });

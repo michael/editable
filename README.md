@@ -1113,7 +1113,8 @@ Cloudflare then checks for changed and deleted pages once a minute, so a publish
 ### What to know as a developer
 
 - **Components need no changes.** They render as they do for visitors of the site you edit, where `svedit.editable` is `false`, and stay interactive in the browser. Only what needs a server is missing, such as logging in.
-- **What is published:** every page in every language, redirects from earlier page URLs, the Markdown versions, `sitemap.xml`, `robots.txt`, `llms.txt`, and the media your pages use. Pages of your own routes are included when another page links to them.
+- **What is published:** every page in every language, redirects from earlier page URLs, the Markdown versions, `sitemap.xml`, `robots.txt`, `llms.txt`, and the media your pages use.
+- **Pages of your own routes are not supported.** What needs a server, such as forms, accounts, or a shop, doesn't work on a static site. If your site has such pages, serve it directly instead of publishing it.
 - **After you deploy changed code, publish once more** to bring it to the public site. The toolbar counts only changed content, so it doesn't remind you.
 - **Delete pages in Editable, then publish.** A file you remove from the bucket by hand is not uploaded again until it changes.
 - **Unused media** is deleted by the first publish after `ASSET_GRACE_PERIOD_DAYS` (default 7), and CDNs drop it within another day. To take a file down at once, delete it from the bucket and clear it from the CDN.

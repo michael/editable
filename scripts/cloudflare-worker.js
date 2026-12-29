@@ -70,7 +70,8 @@ export class Site extends DurableObject {
 	async publish(origin) {
 		const { ASSETS, PUBLISHED, ASSET_GRACE_PERIOD_DAYS } = this.env;
 		const open = async (file) => {
-			const response = await ASSETS.fetch(new URL(file, origin));
+			const path = file.split('/').map(encodeURIComponent).join('/');
+			const response = await ASSETS.fetch(new URL(path, origin));
 			if (!response.ok) throw new Error(`${file} failed with ${response.status}`);
 			const type = response.headers.get('content-type') ?? 'application/octet-stream';
 			return { body: await response.arrayBuffer(), type };
