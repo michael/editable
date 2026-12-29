@@ -33,6 +33,7 @@
 		"test": "vitest run",
 		"test:unit": "vitest",
 		"test:publish": "pnpm build && node --test scripts/render-static.test.js",
+		"test:cloudflare": "pnpm build:cloudflare && node --test scripts/cloudflare-publish.test.js",
 		"migration:create": "node scripts/create-migration.js",
 		"format": "prettier --write .",
 		"lint": "prettier --check . && eslint .",
