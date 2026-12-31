@@ -37,7 +37,8 @@ import {
 	list_changes,
 	publish_origin,
 	publish_status,
-	start_publishing
+	start_publishing,
+	stop_publishing
 } from '#app/server_publish.js';
 
 // Whatever the login dialog sends; Editable's own dialog sends the password.
@@ -117,6 +118,13 @@ export const publish_site = command(v.void(), async () => {
 	require_editor(getRequestEvent().locals);
 	if (!publish_origin()) error(400, 'Publishing is not set up.');
 	start_publishing();
+	await get_publish_status().refresh();
+});
+
+/** Stop publishing the site; get_publish_status tells when it has. */
+export const stop_publish = command(v.void(), async () => {
+	require_editor(getRequestEvent().locals);
+	stop_publishing();
 	await get_publish_status().refresh();
 });
 

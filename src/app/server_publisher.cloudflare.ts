@@ -13,4 +13,6 @@ shared.site_start_publishing = () => start_publishing();
 
 export const publish_state = () => shared.site_publish_state;
 export const has_bucket = () => !!shared.site_publish;
+/** The Worker looks at `stopped` before each page and file. */
+export const stop_static_site = () => {};
 export const write_static_site = (origin: string) => shared.site_publish!(origin);

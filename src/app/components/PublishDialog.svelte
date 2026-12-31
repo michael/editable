@@ -1,5 +1,10 @@
 <script lang="ts">
-	import { get_publish_changes, get_publish_status, publish_site } from '#app/api.remote.js';
+	import {
+		get_publish_changes,
+		get_publish_status,
+		publish_site,
+		stop_publish
+	} from '#app/api.remote.js';
 	import { site } from '#app/client_site.js';
 	import { resolve_href } from '#app/document_links.js';
 	import type { ContentChange } from '#app/server_publish.js';
@@ -32,7 +37,8 @@
 	let request_failed = $state(false);
 	let failed = $derived(request_failed || (status.current?.failed ?? false));
 
-	let succeeded = $derived(started && !running && !failed);
+	let stopped = $derived(status.current?.stopped ?? false);
+	let succeeded = $derived(started && !running && !failed && !stopped);
 	let host = $derived(new URL(origin).host);
 	let published_label = $derived(
 		published_at &&
@@ -127,12 +133,17 @@
 					class="m-0 text-sm leading-6 text-(--muted-foreground)"
 					role="status"
 				>
-					{#if running}
+					{#if running && stopped}
+						Stopping…
+					{:else if running}
 						Publishing… You can close this. Editing is paused until it is done.
 					{:else if failed}
 						<span class="text-[color-mix(in_oklch,red_65%,var(--foreground))]">
 							Publishing failed. Try again. If it keeps failing, the server’s log says why.
 						</span>
+					{:else if stopped}
+						Publishing was stopped, so some changes may be live and others not. Publish again to
+						finish.
 					{:else if succeeded}
 						Changes can take a minute to show up.
 					{:else}
@@ -223,14 +234,18 @@
 					<a class="{tw_primary_button} no-underline" href={origin} target="_blank" rel="noopener">
 						View live site
 					</a>
-				{:else}
+				{:else if running}
 					<button
-						bind:this={publish_button_ref}
-						type="submit"
-						class={tw_primary_button}
-						disabled={running}
+						type="button"
+						class={tw_secondary_button}
+						disabled={stopped}
+						onclick={() => stop_publish()}
 					>
-						{running ? 'Publishing…' : 'Publish'}
+						Stop publishing
+					</button>
+				{:else}
+					<button bind:this={publish_button_ref} type="submit" class={tw_primary_button}>
+						Publish
 					</button>
 				{/if}
 			</div>

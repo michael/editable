@@ -56,7 +56,8 @@ async function each(items, work) {
  *   grace_days: number,
  *   on_progress: (progress: { phase: 'building' | 'uploading', done: number, total: number }) => void,
  *   step?: number
- * }} options stage keeps a file until put writes it, once everything has rendered
+ * }} options stage keeps a file until put writes it, once everything has rendered; on_progress is
+ *   called before each page and after each file, and stops the publish by throwing
  */
 export async function* publish_site({
 	respond,
@@ -139,8 +140,8 @@ export async function* publish_site({
 		}
 		if (++rendered % step === 0) yield;
 		// Only the pages count. What they link to, such as their Markdown versions, follows quickly.
-		if (rendered <= start.length)
-			on_progress({ phase: 'building', done: rendered, total: start.length });
+		const done = Math.min(rendered, start.length);
+		on_progress({ phase: 'building', done, total: start.length });
 		const response = await fetch_path(path);
 		const html_file = target.page_file(file);
 		const publish_data = async () => {

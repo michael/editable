@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process';
+import { spawn, type ChildProcess } from 'node:child_process';
 import { once } from 'node:events';
 import {
 	PUBLISH_ACCESS_KEY_ID,
@@ -14,11 +14,14 @@ import {
 export type PublishState = {
 	running: boolean;
 	failed: boolean;
+	/** Whether an editor stopped it. */
+	stopped?: boolean;
 	/** Pages built or files uploaded so far, once known. */
 	progress?: { phase: 'building' | 'uploading'; done: number; total: number };
 };
 
 const state: PublishState = { running: false, failed: false };
+let child: ChildProcess | undefined;
 export const publish_state = () => state;
 
 export const has_bucket = () =>
@@ -27,13 +30,16 @@ export const has_bucket = () =>
 	!!PUBLISH_ACCESS_KEY_ID &&
 	!!PUBLISH_SECRET_ACCESS_KEY;
 
+/** End the publish under way, which has set `stopped`. */
+export const stop_static_site = () => void child?.kill();
+
 /** Ends a publish that hangs, such as on a stalled connection, so that another one can start. */
 const TIME_LIMIT = 60 * 60 * 1000;
 
 /** Render the site and upload what changed, in a process of its own (see scripts/render-static.js). */
 export async function write_static_site(_origin: string) {
 	// In development the environment comes from .env; a deployment sets it.
-	const child = spawn(
+	child = spawn(
 		process.execPath,
 		[
 			// Leaves room for the site itself on a server with 256 MB.

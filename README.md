@@ -1013,7 +1013,7 @@ The data commands use your Cloudflare sign-in. While one runs, the site accepts 
 
 What to know before you choose it:
 
-- **On the free plan, limits stop the site instead of costing money.** It includes 100,000 requests a day and 5 GB of storage across all Durable Objects in your account. On the paid plan, usage beyond what is included is billed.
+- **On the free plan, limits stop the site instead of costing money.** It includes 100,000 requests a day and 5 GB of storage across all Durable Objects in your account. It also allows 100,000 written database rows a day, and publishing writes one for every changed file: three per page and language. Beyond a limit, every site in the account is down until midnight UTC, so choose the paid plan for a large site. On the paid plan, usage beyond what is included is billed.
 - **A site can hold up to 10 GB** on the paid plan. That is plenty for images and some short videos. For a lot of video, choose Fly.io or a VPS, where you can enlarge the disk.
 - **Automated backups** don't work with it yet.
 - **You can go back to any point of the last 30 days,** without setting anything up: `pnpm data:restore-cloud --at "2026-07-10T15:00:00Z"`. The time is in UTC, and you may land up to about two minutes before it. Content and uploads return to how they were then, so anything added later is gone from the live site. The command prints how to undo it. This history is deleted together with the site, so pull a copy now and then.
@@ -1061,7 +1061,7 @@ After a one-time setup, publishing is a click on a button and needs no technical
 
 Saved changes stay on the site you edit until someone clicks **Publish** in the toolbar. The toolbar shows how many changes are waiting, and links to the live version of the page you are on.
 
-The Publish dialog lists the changed pages, so you can check each before it goes live. Publishing always covers the whole site: everything saved so far goes live, including unlisted pages, which anyone with the link can open. You can close the dialog, but nothing can be edited until publishing is done, so that the public site never mixes old and new content. If publishing is interrupted, publish again: it picks up whatever was left undone. A publish that takes longer than an hour is stopped.
+The Publish dialog lists the changed pages, so you can check each before it goes live. Publishing always covers the whole site: everything saved so far goes live, including unlisted pages, which anyone with the link can open. You can close the dialog, but nothing can be edited until publishing is done, so that the public site never mixes old and new content. **Stop publishing** in the dialog ends it early. If publishing was stopped or interrupted, publish again: it picks up whatever was left undone. A publish that takes longer than an hour is stopped.
 
 Once the site is published, visitors who open the URL you edit at are sent to the same page on the public site. Only its home page asks them to log in, which is how editors start.
 

@@ -34,36 +34,38 @@ const CHUNK_BYTES = 1024 * 1024;
 
 /**
  * Where publish-site.js writes to: an R2 bucket. Rendered files wait in the object's storage, since
- * a large site would fill the memory. Their ids are never used again, so what is left of a failed
- * publish cannot touch the files of the next.
+ * a large site would fill the memory. Cloudflare's free plan allows 100,000 written rows a day, so
+ * each takes one, and dropping the table at the end takes none.
  */
-const bucket_target = (bucket, sql) => ({
-	page_file: bucket_page_file,
-	find: async (prefix) => (await bucket.list({ prefix })).objects[0]?.key,
-	read: async (file) => (await bucket.get(file)).text(),
-	async stage(body) {
-		if (body instanceof ReadableStream) return body;
-		const bytes = typeof body === 'string' ? new TextEncoder().encode(body) : new Uint8Array(body);
-		const ids = [];
-		for (let start = 0; start < bytes.length; start += CHUNK_BYTES) {
-			const chunk = bytes.subarray(start, start + CHUNK_BYTES);
-			ids.push(
-				sql.exec('INSERT INTO staged_chunks (data) VALUES (?) RETURNING id', chunk).one().id
-			);
-		}
-		return ids;
-	},
-	async put(file, staged, type, immutable) {
-		const is_stream = staged instanceof ReadableStream;
-		const read = (id) => sql.exec('SELECT data FROM staged_chunks WHERE id = ?', id).one().data;
-		await bucket.put(file, is_stream ? staged : new Blob(staged.map(read)), {
-			httpMetadata: { contentType: type, cacheControl: cache_control(immutable) }
-		});
-		if (is_stream) return;
-		for (const id of staged) sql.exec('DELETE FROM staged_chunks WHERE id = ?', id);
-	},
-	remove: (file) => bucket.delete(file)
-});
+function bucket_target(bucket, sql) {
+	// Starts higher for every publish, so what is left of a failed one cannot read the next one's files.
+	let last_id = Date.now() * 1000;
+	return {
+		page_file: bucket_page_file,
+		find: async (prefix) => (await bucket.list({ prefix })).objects[0]?.key,
+		read: async (file) => (await bucket.get(file)).text(),
+		async stage(body) {
+			if (body instanceof ReadableStream) return body;
+			const bytes =
+				typeof body === 'string' ? new TextEncoder().encode(body) : new Uint8Array(body);
+			const ids = [];
+			for (let start = 0; start < bytes.length; start += CHUNK_BYTES) {
+				const chunk = bytes.subarray(start, start + CHUNK_BYTES);
+				sql.exec('INSERT INTO staged_chunks (id, data) VALUES (?, ?)', ++last_id, chunk);
+				ids.push(last_id);
+			}
+			return ids;
+		},
+		async put(file, staged, type, immutable) {
+			const is_stream = staged instanceof ReadableStream;
+			const read = (id) => sql.exec('SELECT data FROM staged_chunks WHERE id = ?', id).one().data;
+			await bucket.put(file, is_stream ? staged : new Blob(staged.map(read)), {
+				httpMetadata: { contentType: type, cacheControl: cache_control(immutable) }
+			});
+		},
+		remove: (file) => bucket.delete(file)
+	};
+}
 
 export class Site extends DurableObject {
 	constructor(ctx, env) {
@@ -108,11 +110,12 @@ export class Site extends DurableObject {
 			return { body: await response.arrayBuffer(), type };
 		};
 		const { sql } = this.ctx.storage;
-		sql.exec(
-			'CREATE TABLE IF NOT EXISTS staged_chunks (id INTEGER PRIMARY KEY AUTOINCREMENT, data BLOB NOT NULL)'
-		);
+		sql.exec('DROP TABLE IF EXISTS staged_chunks');
+		sql.exec('CREATE TABLE staged_chunks (id INTEGER PRIMARY KEY, data BLOB NOT NULL)');
 		const steps = publish_site({
 			respond: async (request, options) => {
+				// Lets waiting visitors in, since rendering keeps the object's one thread busy.
+				await scheduler.wait(0);
 				const response = await this.respond(request, options);
 				// R2 takes no stream of unknown length, such as a video's poster.
 				return response.body && !response.headers.has('content-length')
@@ -124,7 +127,11 @@ export class Site extends DurableObject {
 			client_files: client_files.map((file) => ({ file, open: () => open(file) })),
 			target: bucket_target(PUBLISHED, sql),
 			grace_days: Number(ASSET_GRACE_PERIOD_DAYS || 7),
-			on_progress: (progress) => (globalThis.site_publish_state.progress = progress)
+			on_progress(progress) {
+				const state = globalThis.site_publish_state;
+				if (state.stopped) throw new Error('Stopped');
+				state.progress = progress;
+			}
 		});
 		const attempts = (await this.ctx.storage.get('publish_attempts')) ?? 0;
 		await this.ctx.storage.put('publish_attempts', attempts + 1);
@@ -144,7 +151,7 @@ export class Site extends DurableObject {
 			reject(error);
 		}
 		this.publishing = undefined;
-		this.ctx.storage.sql.exec('DELETE FROM staged_chunks');
+		this.ctx.storage.sql.exec('DROP TABLE IF EXISTS staged_chunks');
 		await this.ctx.storage.delete('publish_attempts');
 	}
 
@@ -152,7 +159,7 @@ export class Site extends DurableObject {
 	async publish_again() {
 		const attempts = await this.ctx.storage.get('publish_attempts');
 		if (!attempts) return;
-		this.ctx.storage.sql.exec('DELETE FROM staged_chunks');
+		this.ctx.storage.sql.exec('DROP TABLE IF EXISTS staged_chunks');
 		const state = globalThis.site_publish_state;
 		state.running = false;
 		if (attempts < PUBLISH_ATTEMPTS) return globalThis.site_start_publishing();

@@ -1,7 +1,12 @@
 import { getRequestEvent } from '$app/server';
 import { ORIGIN, PUBLISH_ORIGIN } from '$app/env/private';
 import { get_saved_states, get_site_content, type SiteContent } from '#app/page_browser_data.js';
-import { has_bucket, publish_state, write_static_site } from '#app/server_publisher.js';
+import {
+	has_bucket,
+	publish_state,
+	stop_static_site,
+	write_static_site
+} from '#app/server_publisher.js';
 import { site_url } from '#app/server_site.js';
 import { backend } from '#app/services.js';
 
@@ -30,10 +35,11 @@ export async function live_site_redirect({ pathname, search }: URL): Promise<str
 }
 
 export async function publish_status() {
-	const { running, failed, progress } = publish_state();
+	const { running, failed, stopped, progress } = publish_state();
 	return {
 		running,
 		failed,
+		stopped,
 		progress: running ? progress : undefined,
 		published_at: await backend.get_setting('published_at'),
 		change_count: running ? null : await count_changes()
@@ -89,19 +95,29 @@ export function start_publishing() {
 	if (state.running) return;
 	state.running = true;
 	state.failed = false;
+	state.stopped = false;
 	state.progress = undefined;
 	void publish()
 		.catch((err) => {
+			if (state.stopped) return;
 			console.error('Publishing failed:', err);
 			state.failed = true;
 		})
 		.finally(() => (state.running = false));
 }
 
+/** Stop publishing. What is live by then stays, and the next publish completes it. */
+export function stop_publishing() {
+	if (!publish_state().running) return;
+	publish_state().stopped = true;
+	stop_static_site();
+}
+
 async function publish() {
 	// Taken before rendering: what another process changes meanwhile, such as an import, still counts.
 	const published_at = new Date().toISOString();
 	const published_content = JSON.stringify(await get_site_content());
+	if (publish_state().stopped) return;
 	await write_static_site(parse_publish_origin()!);
 	await backend.save_documents({
 		settings: [

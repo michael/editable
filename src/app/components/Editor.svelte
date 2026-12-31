@@ -347,6 +347,11 @@
 		save_conflict = false;
 		editable = true;
 		auth_dialog_open = false;
+		// Loaded ahead, so the first save does not wait for them.
+		if (is_editor) {
+			import('#app/framed_images.js').catch(() => {});
+			import('#app/title_change.js').catch(() => {});
+		}
 	}
 
 	async function handle_auth_success() {
@@ -371,11 +376,11 @@
 
 	class EditCommand extends Command {
 		is_enabled() {
-			return can_edit && !this.context.editable && !publishing;
+			return can_edit && !this.context.editable && !publishing && !save_progress_visible;
 		}
 
 		execute() {
-			if (!can_edit) return;
+			if (!can_edit || save_progress_visible) return;
 
 			if (is_editor) {
 				void edit_latest();
@@ -543,6 +548,15 @@
 					doc_json.nodes[doc_json.document_id].title = { content: '', marks: [], annotations: [] };
 				}
 
+				// Shows the page as saved right away, and goes back to editing if the save is refused.
+				session.selection = null;
+				this.context.editable = false;
+				reloading_after_save = true;
+				const edit_again = () => {
+					this.context.editable = true;
+					reloading_after_save = false;
+				};
+
 				const result: {
 					ok: boolean;
 					code?: string;
@@ -551,18 +565,24 @@
 					slug?: string | null;
 					created?: boolean;
 					url_error?: string;
-				} = translation_mode
-					? await save_page_translation({ ...doc_json, language, translation_revision })
-					: await save_page({
-							...doc_json,
-							create: is_new,
-							language: languages.length ? languages[0] : undefined,
-							// Documents saved elsewhere meanwhile stay as saved there, unless this edit changed them.
-							loaded_versions: versions ?? {},
-							changed: changed_documents(loaded_json, doc_json),
-							anchor_renames,
-							slug: new_slug ?? undefined
-						});
+				} = await (
+					translation_mode
+						? save_page_translation({ ...doc_json, language, translation_revision })
+						: save_page({
+								...doc_json,
+								create: is_new,
+								language: languages.length ? languages[0] : undefined,
+								// Documents saved elsewhere meanwhile stay as saved there, unless this edit changed them.
+								loaded_versions: versions ?? {},
+								changed: changed_documents(loaded_json, doc_json),
+								anchor_renames,
+								slug: new_slug ?? undefined
+							})
+				).catch((err) => {
+					edit_again();
+					throw err;
+				});
+				if (!result.ok) edit_again();
 
 				if (mapping) {
 					const tr = session.tr;
@@ -594,7 +614,6 @@
 					return result.message ?? 'Failed to update Page URL.';
 				}
 
-				session.selection = null;
 				saved_doc = session.doc;
 				anchor_renames = [];
 				if (result.url_error)
@@ -602,9 +621,7 @@
 
 				// When a new document has been created or moved, redirect to the new url
 				if ((result?.created || new_slug) && result.slug) {
-					this.context.editable = false;
 					save_progress_visible = false;
-					reloading_after_save = true;
 					await goto(resolve_href(`/${result.slug}`, site), {
 						replace: true,
 						refreshAll: true
@@ -613,9 +630,7 @@
 					return null;
 				}
 
-				this.context.editable = false;
 				saved_session = session;
-				reloading_after_save = true;
 				await refreshAll();
 				reloading_after_save = false;
 				saved_session = null;

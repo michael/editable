@@ -24,6 +24,13 @@ export class Site extends BaseSite {
 	async fetch(request) {
 		const { pathname, searchParams } = new URL(request.url);
 		if (pathname === '/_test/state') return Response.json(globalThis.site_publish_state);
+		if (pathname === '/_test/stop') {
+			globalThis.site_start_publishing();
+			while (!this.publishing) await new Promise((resolve) => setTimeout(resolve, 1));
+			globalThis.site_publish_state.stopped = true;
+			while (globalThis.site_publish_state.running) await new Promise((resolve) => setTimeout(resolve, 1));
+			return Response.json(globalThis.site_publish_state);
+		}
 		if (pathname === '/_test/cut-off') {
 			globalThis.site_start_publishing();
 			while (!this.publishing) await new Promise((resolve) => setTimeout(resolve, 1));
@@ -35,7 +42,7 @@ export class Site extends BaseSite {
 		try {
 			await globalThis.site_publish('https://example.com');
 			const { sql } = globalThis.site_storage;
-			return Response.json(sql.exec('SELECT count(*) AS count FROM staged_chunks').one());
+			return Response.json(sql.exec("SELECT count(*) AS count FROM sqlite_master WHERE name = 'staged_chunks'").one());
 		} catch (error) {
 			return new Response(error.stack, { status: 500 });
 		}
@@ -161,6 +168,12 @@ after(async () => {
 		await once(wrangler, 'close');
 	}
 	rmSync(folder, { recursive: true, force: true });
+});
+
+test('stops when asked to', async () => {
+	const { failed } = await (await request('/_test/stop')).json();
+	assert.equal(failed, false);
+	assert.deepEqual(await list_bucket(), []);
 });
 
 test('gives up when every attempt is cut off, and publishes nothing', async () => {
