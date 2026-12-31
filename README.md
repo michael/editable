@@ -1061,7 +1061,7 @@ After a one-time setup, publishing is a click on a button and needs no technical
 
 Saved changes stay on the site you edit until someone clicks **Publish** in the toolbar. The toolbar shows how many changes are waiting, and links to the live version of the page you are on.
 
-The Publish dialog lists the changed pages, so you can check each before it goes live. Publishing always covers the whole site: everything saved so far goes live, including unlisted pages, which anyone with the link can open. You can close the dialog and keep working meanwhile. If publishing is interrupted, publish again: it picks up whatever was left undone. A publish that takes longer than an hour is stopped.
+The Publish dialog lists the changed pages, so you can check each before it goes live. Publishing always covers the whole site: everything saved so far goes live, including unlisted pages, which anyone with the link can open. You can close the dialog, but nothing can be edited until publishing is done, so that the public site never mixes old and new content. If publishing is interrupted, publish again: it picks up whatever was left undone. A publish that takes longer than an hour is stopped.
 
 Once the site is published, visitors who open the URL you edit at are sent to the same page on the public site. Only its home page asks them to log in, which is how editors start.
 
@@ -1092,7 +1092,7 @@ fly secrets set \
 
 Sign in, click **Publish**, and open your public domain.
 
-Use one bucket per site, and never the one for [backups](#automated-backups-optional), because its files are public. A server with 256 MB of memory publishes sites of up to a few hundred pages; give it 512 MB if publishing fails on a larger one. On Cloudflare Workers, changed pages wait in the 128 MB of memory a Durable Object has.
+Use one bucket per site, and never the one for [backups](#automated-backups-optional), because its files are public. A server with 256 MB of memory publishes sites of up to a few hundred pages; give it 512 MB if publishing fails on a larger one. On Cloudflare Workers, a test site with 3,000 pages took about ten minutes. Cloudflare may restart the site meanwhile; publishing then continues by itself, which takes longer.
 
 ### Cache pages and show your own 404 page
 

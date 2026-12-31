@@ -6,10 +6,12 @@
 
 	import { get_page_browser_data } from '#app/api.remote.js';
 	import Media from './Media.svelte';
+	import { get_app_context } from '#app/app_context.js';
 	import { get_page_browser } from '#app/page_browser_context.svelte.js';
 	import { get_page_url_dialog } from '#app/page_url_dialog_context.svelte.js';
 	import { get_page_delete_dialog } from '#app/page_delete_dialog_context.svelte.js';
 
+	const app = get_app_context();
 	const page_browser = get_page_browser();
 	const page_url_dialog = get_page_url_dialog();
 	const page_delete_dialog = get_page_delete_dialog();
@@ -816,6 +818,11 @@ Updated: ${updated_at_label}`;
 			>
 				Open in new tab
 			</button>
+			{#if app.publishing}
+				<p class="m-0 px-3 py-2 text-xs leading-4 text-(--muted-foreground)">
+					Disabled until publishing has finished
+				</p>
+			{/if}
 			<button
 				bind:this={menu_item_refs[1]}
 				type="button"
@@ -824,7 +831,7 @@ Updated: ${updated_at_label}`;
 				onfocus={() => {
 					menu_selected_index = 1;
 				}}
-				disabled={menu_item.is_home_page}
+				disabled={menu_item.is_home_page || app.publishing}
 			>
 				Edit URL
 			</button>
@@ -836,20 +843,22 @@ Updated: ${updated_at_label}`;
 				onfocus={() => {
 					menu_selected_index = 2;
 				}}
+				disabled={app.publishing}
 			>
 				Duplicate
 			</button>
 			<button
 				bind:this={menu_item_refs[3]}
 				type="button"
-				class="flex min-h-10 w-full items-center rounded-[max(0px,calc(min(1rem,var(--button-border-radius))-0.25rem-1px))] border-0 bg-transparent px-3 py-2.5 text-start text-sm leading-5 font-normal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) enabled:cursor-pointer enabled:hover:bg-(--muted) enabled:active:bg-(--foreground)/10 disabled:cursor-default disabled:text-(--muted-foreground) pointer-coarse:min-h-11 {menu_item.is_home_page
+				class="flex min-h-10 w-full items-center rounded-[max(0px,calc(min(1rem,var(--button-border-radius))-0.25rem-1px))] border-0 bg-transparent px-3 py-2.5 text-start text-sm leading-5 font-normal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) enabled:cursor-pointer enabled:hover:bg-(--muted) enabled:active:bg-(--foreground)/10 disabled:cursor-default disabled:text-(--muted-foreground) pointer-coarse:min-h-11 {menu_item.is_home_page ||
+				app.publishing
 					? ''
 					: 'menu-item-danger'} transition-colors"
 				onclick={open_confirm}
 				onfocus={() => {
 					menu_selected_index = 3;
 				}}
-				disabled={menu_item.is_home_page}
+				disabled={menu_item.is_home_page || app.publishing}
 			>
 				Delete
 			</button>

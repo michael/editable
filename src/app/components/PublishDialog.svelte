@@ -20,10 +20,13 @@
 	// The toolbar shows it too.
 	const status = get_publish_status();
 	let running = $derived(status.current?.running ?? false);
+	let progress = $derived(status.current?.progress);
 	let published_at = $derived(status.current?.published_at);
 	// Only asked for while the dialog is open, and again once publishing is done.
 	let changes_query = $derived(open && !running ? get_publish_changes() : null);
 	let changes = $derived(changes_query?.loading ? null : changes_query?.current);
+	// Known before the list is, which keeps the dialog from jumping when it arrives.
+	let change_count = $derived(changes?.length ?? status.current?.change_count);
 	// Whether publishing was started here, to say that it succeeded.
 	let started = $state(false);
 	let request_failed = $state(false);
@@ -125,7 +128,7 @@
 					role="status"
 				>
 					{#if running}
-						Publishing… You can close this and keep working.
+						Publishing… You can close this. Editing is paused until it is done.
 					{:else if failed}
 						<span class="text-[color-mix(in_oklch,red_65%,var(--foreground))]">
 							Publishing failed. Try again. If it keeps failing, the server’s log says why.
@@ -146,13 +149,31 @@
 				</p>
 			</div>
 
+			{#if running}
+				<div class="flex flex-col gap-2 text-sm leading-6">
+					<label for="ew-publish-progress" class="tabular-nums">
+						{#if progress}
+							{progress.phase === 'building' ? 'Building page' : 'Uploading file'}
+							{progress.done.toLocaleString('en')} of {progress.total.toLocaleString('en')}
+						{:else}
+							Starting…
+						{/if}
+					</label>
+					<progress
+						id="ew-publish-progress"
+						class="h-2 w-full appearance-none overflow-hidden rounded-full border-0 bg-(--editing-muted) [&::-moz-progress-bar]:rounded-full [&::-moz-progress-bar]:bg-(--editing) [&::-webkit-progress-bar]:bg-transparent [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-(--editing)"
+						value={progress?.done ?? 0}
+						max={progress?.total ?? 1}
+					></progress>
+				</div>
+			{/if}
+
 			{#if !running && !succeeded}
-				{const count = $derived(changes?.length)}
 				<div class="flex flex-col gap-2 text-sm leading-6">
 					<h3 id="ew-publish-changes" class="m-0 text-sm leading-6 font-medium">
-						{#if count}
-							{count} {count === 1 ? 'change' : 'changes'} since {published_label}
-						{:else if changes}
+						{#if change_count}
+							{change_count} {change_count === 1 ? 'change' : 'changes'} since {published_label}
+						{:else if change_count === 0}
 							No content changes since {published_label}
 						{:else if published_label}
 							Last published {published_label}
@@ -160,12 +181,20 @@
 							Not published yet. The first time takes longer.
 						{/if}
 					</h3>
-					{#if count}
+					{#if change_count}
 						<ul
 							class="m-0 max-h-60 list-none divide-y divide-(--stroke) overflow-y-auto rounded-[min(0.75rem,var(--button-border-radius))] border border-(--stroke) p-0"
 							aria-labelledby="ew-publish-changes"
 						>
-							{#each changes as change, index (index)}
+							{#if !changes}
+								<!-- As many rows as are visible without scrolling -->
+								{#each { length: Math.min(change_count, 6) }, index (index)}
+									<li class="flex h-10 items-center px-4">
+										<span class="h-2 w-40 animate-pulse rounded-full bg-(--foreground)/10"></span>
+									</li>
+								{/each}
+							{/if}
+							{#each changes ?? [] as change, index (index)}
 								<li>
 									{#if change.type === 'deleted'}
 										<div class="flex items-center justify-between gap-4 px-4 py-2">

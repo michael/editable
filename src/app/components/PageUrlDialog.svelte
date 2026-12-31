@@ -71,7 +71,8 @@
 			page_browser.invalidate?.();
 			await refreshAll();
 		} catch (err) {
-			page_url_error = err instanceof Error ? err.message : 'Failed to update Page URL.';
+			page_url_error =
+				err?.body?.message ?? (err instanceof Error ? err.message : 'Failed to update Page URL.');
 		} finally {
 			saving = false;
 		}

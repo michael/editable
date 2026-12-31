@@ -54,6 +54,7 @@ async function each(items, work) {
  *     remove: (file: string) => Promise<unknown>
  *   },
  *   grace_days: number,
+ *   on_progress: (progress: { phase: 'building' | 'uploading', done: number, total: number }) => void,
  *   step?: number
  * }} options stage keeps a file until put writes it, once everything has rendered
  */
@@ -64,6 +65,7 @@ export async function* publish_site({
 	client_files,
 	target,
 	grace_days,
+	on_progress,
 	step = 200
 }) {
 	const fetch_path = (path) =>
@@ -136,6 +138,9 @@ export async function* publish_site({
 			continue;
 		}
 		if (++rendered % step === 0) yield;
+		// Only the pages count. What they link to, such as their Markdown versions, follows quickly.
+		if (rendered <= start.length)
+			on_progress({ phase: 'building', done: rendered, total: start.length });
 		const response = await fetch_path(path);
 		const html_file = target.page_file(file);
 		const publish_data = async () => {
@@ -178,6 +183,9 @@ export async function* publish_site({
 		// Listed before they are touched, so the next publish knows about them if this one is interrupted.
 		await save_manifest(plan.started);
 
+		let written = 0;
+		const count_written = () =>
+			on_progress({ phase: 'uploading', done: ++written, total: plan.write.length });
 		async function write_immutable(file) {
 			const source = await immutable.get(file)();
 			if (!source) {
@@ -185,10 +193,12 @@ export async function* publish_site({
 				return console.warn(`Not found, but linked: /${file}`);
 			}
 			await target.put(file, await target.stage(source.body), source.type, true);
+			count_written();
 		}
 		async function write_changed(file) {
 			const { staged, type } = changed.get(file);
 			await target.put(file, staged, type, false);
+			count_written();
 		}
 		// What pages use goes first, so the published site is never missing a file.
 		const is_immutable = (file) => immutable.has(file);
@@ -199,7 +209,14 @@ export async function* publish_site({
 		]) {
 			for (let i = 0; i < files.length; i += step) {
 				yield;
-				await each(files.slice(i, i + step), work);
+				const batch = files.slice(i, i + step);
+				await each(batch, work);
+				// What is done stays done, so a publish that is interrupted continues from here.
+				for (const file of batch) {
+					if (Object.hasOwn(current, file)) plan.started.files[file] = current[file];
+					else delete plan.started.files[file];
+				}
+				if (i + step < files.length) await save_manifest(plan.started);
 			}
 		}
 		await save_manifest(plan.finished);

@@ -18,6 +18,8 @@ export type AppContext = {
 	readonly document_title: string | null;
 	readonly slug: string | null;
 	readonly is_new: boolean;
+	/** True while the site is being published, when nothing can be changed. */
+	readonly publishing?: boolean;
 	/** True while editing a page someone else saved meanwhile: it can no longer be saved. */
 	readonly outdated?: boolean;
 	readonly editing_elsewhere?: boolean;

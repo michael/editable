@@ -4,8 +4,8 @@ import type { SqliteDatabase } from './sqlite_backend.js';
 // such as a Durable Object. Also imported by scripts/cloudflare-data.js, which runs without the
 // app's aliases, so keep this file free of other imports.
 
-/** Tables of the SQLite host, and asset files, which move on their own. */
-const EXCLUDED = /^(sqlite_|_cf_|__miniflare_|asset_files$|asset_chunks$)/;
+/** Tables of the SQLite host, asset files, which move on their own, and files waiting to be published. */
+const EXCLUDED = /^(sqlite_|_cf_|__miniflare_|asset_files$|asset_chunks$|staged_chunks$)/;
 
 type Schema = { type: string; name: string; sql: string };
 

@@ -18,6 +18,8 @@ const static_file = 'build/client/publish-test.html';
 /** The bucket's files by key, and the keys written since the last publish began. */
 const bucket = new Map();
 let written = [];
+/** What the last publish reported on its way. */
+let progress = [];
 /** A key the bucket refuses to write, to make a publish fail on the way. */
 let refused = null;
 
@@ -50,8 +52,9 @@ const s3 = createServer(async (request, response) => {
 /** Run the script as the Publish button does, or into a folder; returns its exit code. */
 async function render(target = '--s3') {
 	written = [];
+	progress = [];
 	const child = spawn(process.execPath, ['scripts/render-static.js', target], {
-		stdio: ['ignore', 'ignore', 'pipe'],
+		stdio: ['ignore', 'ignore', 'pipe', 'ipc'],
 		env: {
 			PATH: process.env.PATH,
 			DATA_DIR: join(folder, 'data'),
@@ -66,6 +69,7 @@ async function render(target = '--s3') {
 			PUBLISH_SECRET_ACCESS_KEY: 'test'
 		}
 	});
+	child.on('message', (message) => progress.push(message));
 	const errors = Array.fromAsync(child.stderr);
 	const [code] = await once(child, 'close');
 	return { code, errors: String(Buffer.concat(await errors)) };
@@ -125,6 +129,11 @@ test('publishes a new site, and then only what changed', async () => {
 		assert.ok(bucket.has(key), key);
 	assert.match(bucket.get('sitemap.xml'), /https:\/\/example\.com\//);
 	assert.equal(bucket.get('publish-test.html'), 'static');
+	const building = progress.findLast(({ phase }) => phase === 'building');
+	assert.equal(building.done, building.total);
+	// Every file but the list, which is written before and after.
+	const files = written.length - 2;
+	assert.deepEqual(progress.at(-1), { phase: 'uploading', done: files, total: files });
 	// Served for unknown URLs at any depth.
 	assert.match(bucket.get('404.html'), /import\("\/_app\//);
 	assert.match(bucket.get('404.html'), /base: "",/);
@@ -169,6 +178,29 @@ test('repairs what a failed publish left', async () => {
 		[]
 	);
 	assert.equal(manifest_keys().length, 1);
+
+	await publish();
+	assert.deepEqual(written, []);
+});
+
+test('continues a failed publish where it stopped', async () => {
+	const names = Array.from({ length: 150 }, (_, index) => `many-${index}`);
+	edit((db) => {
+		for (const name of names) {
+			add_page(db, `test_${name}`, name, '/');
+			add_slug(db, name, `test_${name}`);
+		}
+	});
+	refused = 'many-149';
+	assert.notEqual((await render()).code, 0);
+	refused = null;
+	const first = new Set(written);
+
+	await publish();
+	const again = written.filter((key) => key.startsWith('many-') && first.has(key));
+	assert.ok(names.every((name) => bucket.has(name)));
+	// Only the last, unfinished batch of 200 files is written again.
+	assert.ok(first.size > 200 && again.length < 200, `${again.length} of ${first.size}`);
 
 	await publish();
 	assert.deepEqual(written, []);

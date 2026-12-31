@@ -78,7 +78,8 @@
 				await refreshAll();
 			}
 		} catch (err) {
-			delete_error = err instanceof Error ? err.message : 'Failed to delete page.';
+			delete_error =
+				err?.body?.message ?? (err instanceof Error ? err.message : 'Failed to delete page.');
 		} finally {
 			deleting = false;
 		}

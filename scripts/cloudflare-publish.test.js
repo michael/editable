@@ -22,10 +22,20 @@ import site, { Assets, Site as BaseSite } from ${JSON.stringify(join(build, 'wor
 export { Assets };
 export class Site extends BaseSite {
 	async fetch(request) {
-		if (new URL(request.url).pathname !== '/_test/publish') return super.fetch(request);
+		const { pathname, searchParams } = new URL(request.url);
+		if (pathname === '/_test/state') return Response.json(globalThis.site_publish_state);
+		if (pathname === '/_test/cut-off') {
+			globalThis.site_start_publishing();
+			while (!this.publishing) await new Promise((resolve) => setTimeout(resolve, 1));
+			await this.ctx.storage.put('publish_attempts', Number(searchParams.get('attempts')));
+			await this.ctx.storage.sync();
+			this.ctx.abort('Restarted by the test');
+		}
+		if (pathname !== '/_test/publish') return super.fetch(request);
 		try {
 			await globalThis.site_publish('https://example.com');
-			return new Response('ok');
+			const { sql } = globalThis.site_storage;
+			return Response.json(sql.exec('SELECT count(*) AS count FROM staged_chunks').one());
 		} catch (error) {
 			return new Response(error.stack, { status: 500 });
 		}
@@ -59,8 +69,22 @@ async function request(path, options) {
 	return response;
 }
 
-const publish = () => request('/_test/publish');
+async function publish() {
+	const { count } = await (await request('/_test/publish')).json();
+	assert.equal(count, 0, 'Files are left in the storage.');
+}
 const list_bucket = async () => (await request('/_test/bucket/')).json();
+
+/** Restart the site during its nth attempt to publish; returns whether it went on, and how it ended. */
+async function cut_off(attempts) {
+	await fetch(`${origin}/_test/cut-off?attempts=${attempts}`).catch(() => {});
+	const states = [];
+	do {
+		states.push(await (await request('/_test/state')).json());
+		await new Promise((resolve) => setTimeout(resolve, 50));
+	} while (states.at(-1).running);
+	return { went_on: states[0].running, failed: states.at(-1).failed };
+}
 
 // A video with its poster, and an image with a smaller version.
 const video = 'a'.repeat(64);
@@ -137,6 +161,16 @@ after(async () => {
 		await once(wrangler, 'close');
 	}
 	rmSync(folder, { recursive: true, force: true });
+});
+
+test('gives up when every attempt is cut off, and publishes nothing', async () => {
+	assert.ok((await cut_off(10)).failed);
+	assert.deepEqual(await list_bucket(), []);
+});
+
+test('starts over after a restart', async () => {
+	assert.deepEqual(await cut_off(2), { went_on: true, failed: false });
+	assert.ok((await list_bucket()).some(({ key }) => key === 'index.html'));
 });
 
 test('publishes pages, scripts, and media', async () => {

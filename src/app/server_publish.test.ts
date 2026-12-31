@@ -24,6 +24,8 @@ vi.mock('#app/services.js', async () => {
 import { backend } from '#app/services.js';
 import { apply_migrations } from './migrations.js';
 import { get_site_content } from './page_browser_data.js';
+import { delete_page_document, set_page_slug } from './server_pages.js';
+import { publish_state } from '#app/server_publisher.js';
 import {
 	count_changes,
 	get_published_path,
@@ -129,6 +131,22 @@ it('finds a page where it was last published', async () => {
 	expect(await get_published_path('home')).toBe('/');
 	expect(await get_published_path('about')).toBe('/about');
 	expect(await get_published_path('news')).toBeNull();
+});
+
+it('refuses changes while the site is being published', async () => {
+	const states = await get_site_content();
+	publish_state().running = true;
+	try {
+		const refused = { status: 423 };
+		await expect(delete_page_document('about')).rejects.toMatchObject(refused);
+		await expect(
+			set_page_slug('about', { slug: 'renamed', current_slug: 'about' })
+		).rejects.toMatchObject(refused);
+	} finally {
+		publish_state().running = false;
+	}
+	expect(await get_site_content()).toEqual(states);
+	await delete_page_document('about');
 });
 
 it('publishes only to a URL on another host than the site you edit', () => {

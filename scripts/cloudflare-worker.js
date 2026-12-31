@@ -26,16 +26,42 @@ function with_fixed_length(response) {
 	return new Response(readable, response);
 }
 
-/** Where publish-site.js writes to: an R2 bucket. Rendered files wait in memory. */
-const bucket_target = (bucket) => ({
+/** How often a publish that restarts cut off is started. Each attempt uploads only what is left. */
+const PUBLISH_ATTEMPTS = 10;
+
+/** Rows hold at most 8 MB. */
+const CHUNK_BYTES = 1024 * 1024;
+
+/**
+ * Where publish-site.js writes to: an R2 bucket. Rendered files wait in the object's storage, since
+ * a large site would fill the memory. Their ids are never used again, so what is left of a failed
+ * publish cannot touch the files of the next.
+ */
+const bucket_target = (bucket, sql) => ({
 	page_file: bucket_page_file,
 	find: async (prefix) => (await bucket.list({ prefix })).objects[0]?.key,
 	read: async (file) => (await bucket.get(file)).text(),
-	stage: async (body) => body,
-	put: (file, body, type, immutable) =>
-		bucket.put(file, body, {
+	async stage(body) {
+		if (body instanceof ReadableStream) return body;
+		const bytes = typeof body === 'string' ? new TextEncoder().encode(body) : new Uint8Array(body);
+		const ids = [];
+		for (let start = 0; start < bytes.length; start += CHUNK_BYTES) {
+			const chunk = bytes.subarray(start, start + CHUNK_BYTES);
+			ids.push(
+				sql.exec('INSERT INTO staged_chunks (data) VALUES (?) RETURNING id', chunk).one().id
+			);
+		}
+		return ids;
+	},
+	async put(file, staged, type, immutable) {
+		const is_stream = staged instanceof ReadableStream;
+		const read = (id) => sql.exec('SELECT data FROM staged_chunks WHERE id = ?', id).one().data;
+		await bucket.put(file, is_stream ? staged : new Blob(staged.map(read)), {
 			httpMetadata: { contentType: type, cacheControl: cache_control(immutable) }
-		}),
+		});
+		if (is_stream) return;
+		for (const id of staged) sql.exec('DELETE FROM staged_chunks WHERE id = ?', id);
+	},
 	remove: (file) => bucket.delete(file)
 });
 
@@ -51,6 +77,11 @@ export class Site extends DurableObject {
 		ctx.blockConcurrencyWhile(async () => {
 			await server.init({ env });
 			await globalThis.site_migrate?.();
+			// A restart cut a publish off. The alarm starts it again; until then it counts as running.
+			if (await ctx.storage.get('publish_attempts')) {
+				globalThis.site_publish_state.running = true;
+				await ctx.storage.setAlarm(Date.now());
+			}
 		});
 	}
 
@@ -76,6 +107,10 @@ export class Site extends DurableObject {
 			const type = response.headers.get('content-type') ?? 'application/octet-stream';
 			return { body: await response.arrayBuffer(), type };
 		};
+		const { sql } = this.ctx.storage;
+		sql.exec(
+			'CREATE TABLE IF NOT EXISTS staged_chunks (id INTEGER PRIMARY KEY AUTOINCREMENT, data BLOB NOT NULL)'
+		);
 		const steps = publish_site({
 			respond: async (request, options) => {
 				const response = await this.respond(request, options);
@@ -87,9 +122,12 @@ export class Site extends DurableObject {
 			origin,
 			app_path,
 			client_files: client_files.map((file) => ({ file, open: () => open(file) })),
-			target: bucket_target(PUBLISHED),
-			grace_days: Number(ASSET_GRACE_PERIOD_DAYS || 7)
+			target: bucket_target(PUBLISHED, sql),
+			grace_days: Number(ASSET_GRACE_PERIOD_DAYS || 7),
+			on_progress: (progress) => (globalThis.site_publish_state.progress = progress)
 		});
+		const attempts = (await this.ctx.storage.get('publish_attempts')) ?? 0;
+		await this.ctx.storage.put('publish_attempts', attempts + 1);
 		const { promise, resolve, reject } = Promise.withResolvers();
 		this.publishing = { steps, resolve, reject };
 		await this.ctx.storage.setAlarm(Date.now());
@@ -97,8 +135,7 @@ export class Site extends DurableObject {
 	}
 
 	async alarm() {
-		// Lost in a restart; the next publish repairs what this one left.
-		if (!this.publishing) return void (globalThis.site_publish_state.failed = true);
+		if (!this.publishing) return this.publish_again();
 		const { steps, resolve, reject } = this.publishing;
 		try {
 			if (!(await steps.next()).done) return void (await this.ctx.storage.setAlarm(Date.now()));
@@ -107,6 +144,21 @@ export class Site extends DurableObject {
 			reject(error);
 		}
 		this.publishing = undefined;
+		this.ctx.storage.sql.exec('DELETE FROM staged_chunks');
+		await this.ctx.storage.delete('publish_attempts');
+	}
+
+	/** Start a publish over that was lost in a restart, which repairs what it left in the bucket. */
+	async publish_again() {
+		const attempts = await this.ctx.storage.get('publish_attempts');
+		if (!attempts) return;
+		this.ctx.storage.sql.exec('DELETE FROM staged_chunks');
+		const state = globalThis.site_publish_state;
+		state.running = false;
+		if (attempts < PUBLISH_ATTEMPTS) return globalThis.site_start_publishing();
+		console.error(`Publishing failed: the site restarted during each of ${attempts} attempts.`);
+		state.failed = true;
+		await this.ctx.storage.delete('publish_attempts');
 	}
 
 	async transfer(request) {

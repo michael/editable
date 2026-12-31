@@ -104,7 +104,9 @@ const steps = publish_site({
 	app_path,
 	client_files: client_files(),
 	target: to_s3 ? await s3_target() : folder_target(resolve(process.argv[2] ?? 'build-static')),
-	grace_days: Number(process.env.ASSET_GRACE_PERIOD_DAYS || 7)
+	grace_days: Number(process.env.ASSET_GRACE_PERIOD_DAYS || 7),
+	// The Publish button started this process and shows it.
+	on_progress: (progress) => process.send?.(progress)
 });
 while (!(await steps.next()).done);
 process.exit(0);

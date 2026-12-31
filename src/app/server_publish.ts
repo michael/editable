@@ -30,10 +30,11 @@ export async function live_site_redirect({ pathname, search }: URL): Promise<str
 }
 
 export async function publish_status() {
-	const { running, failed } = publish_state();
+	const { running, failed, progress } = publish_state();
 	return {
 		running,
 		failed,
+		progress: running ? progress : undefined,
 		published_at: await backend.get_setting('published_at'),
 		change_count: running ? null : await count_changes()
 	};
@@ -88,6 +89,7 @@ export function start_publishing() {
 	if (state.running) return;
 	state.running = true;
 	state.failed = false;
+	state.progress = undefined;
 	void publish()
 		.catch((err) => {
 			console.error('Publishing failed:', err);
@@ -97,7 +99,7 @@ export function start_publishing() {
 }
 
 async function publish() {
-	// Taken before rendering: what is edited meanwhile counts as a change, published or not.
+	// Taken before rendering: what another process changes meanwhile, such as an import, still counts.
 	const published_at = new Date().toISOString();
 	const published_content = JSON.stringify(await get_site_content());
 	await write_static_site(parse_publish_origin()!);

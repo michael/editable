@@ -23,6 +23,7 @@ vi.mock('./services.js', async () => {
 	};
 });
 
+import { publish_state } from '#app/server_publisher.js';
 import { default_site } from './server_site.js';
 import * as services from './services.js';
 const { sqlite, asset_exists, backend } = services as unknown as typeof services & {
@@ -118,6 +119,9 @@ it('saves sparse page/shared translations, protects originals, rejects stale and
 		language: 'de',
 		translation_revision: loaded.translation_revision
 	};
+	publish_state().running = true;
+	await expect(save_translated_document(input)).rejects.toMatchObject({ status: 423 });
+	publish_state().running = false;
 	// Saving fallback text alone must not create any rows.
 	await save_translated_document(input);
 	expect(sqlite.prepare('SELECT * FROM translations').all()).toHaveLength(0);

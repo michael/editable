@@ -1,6 +1,7 @@
 <script lang="ts">
 	import {
 		get_page_versions,
+		get_publish_status,
 		log_out,
 		save_page,
 		save_page_translation,
@@ -69,6 +70,8 @@
 	let svedit_ref = $state<{ focus_canvas: () => void }>();
 	let toolbar_ref = $state<{ open_page_menu: () => void; close_page_menu: () => void }>();
 	let editable = $state(false);
+	// The server refuses changes meanwhile, so that all of the site is published as it was.
+	let publishing = $derived(!!page.data.publish_origin && !!get_publish_status().current?.running);
 	let edit_for_fun_saved_doc = $state<{
 		document_id: string;
 		language: string;
@@ -229,6 +232,9 @@
 		get is_editor() {
 			return is_editor;
 		},
+		get publishing() {
+			return publishing;
+		},
 		get origin() {
 			return origin;
 		},
@@ -365,7 +371,7 @@
 
 	class EditCommand extends Command {
 		is_enabled() {
-			return can_edit && !this.context.editable;
+			return can_edit && !this.context.editable && !publishing;
 		}
 
 		execute() {
@@ -706,7 +712,7 @@
 
 	class NewPageCommand extends Command {
 		is_enabled() {
-			return is_editor && !this.context.editable;
+			return is_editor && !this.context.editable && !publishing;
 		}
 
 		execute() {
@@ -719,7 +725,7 @@
 
 	class DuplicatePageCommand extends Command {
 		is_enabled() {
-			return is_editor && can_edit && !editable && !!duplicate_source;
+			return is_editor && can_edit && !editable && !publishing && !!duplicate_source;
 		}
 
 		execute() {
@@ -731,7 +737,7 @@
 
 	class EditPageUrlCommand extends Command {
 		is_enabled() {
-			return is_editor && can_edit && !editable && !is_home_page;
+			return is_editor && can_edit && !editable && !publishing && !is_home_page;
 		}
 
 		execute() {

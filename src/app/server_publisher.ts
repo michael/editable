@@ -11,7 +11,12 @@ import {
 // How the site gets into its bucket. The Cloudflare build replaces this file with
 // server_publisher.cloudflare.ts.
 
-export type PublishState = { running: boolean; failed: boolean };
+export type PublishState = {
+	running: boolean;
+	failed: boolean;
+	/** Pages built or files uploaded so far, once known. */
+	progress?: { phase: 'building' | 'uploading'; done: number; total: number };
+};
 
 const state: PublishState = { running: false, failed: false };
 export const publish_state = () => state;
@@ -37,8 +42,9 @@ export async function write_static_site(_origin: string) {
 			'scripts/render-static.js',
 			'--s3'
 		],
-		{ stdio: 'inherit', timeout: TIME_LIMIT }
+		{ stdio: ['inherit', 'inherit', 'inherit', 'ipc'], timeout: TIME_LIMIT }
 	);
+	child.on('message', (progress) => (state.progress = progress as PublishState['progress']));
 	const [code] = await once(child, 'exit');
 	if (child.killed) throw new Error('The renderer was stopped, since it took too long.');
 	if (code !== 0) throw new Error(`The renderer exited with ${code}.`);
