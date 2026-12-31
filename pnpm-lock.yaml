@@ -360,6 +360,9 @@ importers:
       typescript:
         specifier: ^6.0.3
         version: 6.0.3
+      vibegarden:
+        specifier: ^0.6.21
+        version: 0.6.21
       vite:
         specifier: ^8.4.6
         version: 8.4.6(@types/node@26.6.12)(jiti@2.7.0)
@@ -1842,6 +1845,11 @@ packages:
       typescript:
         optional: true
 
+  vibegarden@0.6.21:
+    resolution: {integrity: sha512-p2f1L3pFHuRWFIU1QJOXQgQJ5TLbSvylzjB8ciKphFriv6qRa9xd37Qftht24JxTWiRygGT5dW1OdbmYmg9zRQ==}
+    engines: {node: '>=20'}
+    hasBin: true
+
   vite@8.4.6:
     resolution: {integrity: sha512-b1z0zEJbkB03Zew5iB1JBhEDjfukt/W8pSMyfe+nkXt6H5Etws8QMNrupnu2+sbvy8zwHmW7He47DrYXSgpdAw==}
     engines: {node: ^20.19.0 || >=22.12.0}
@@ -3278,6 +3286,10 @@ snapshots:
 
   valibot@1.6.0(typescript@6.0.3):
     optionalDependencies:
+      typescript: 6.0.3
+
+  vibegarden@0.6.21:
+    dependencies:
       typescript: 6.0.3
 
   vite@8.4.6(@types/node@26.6.12)(jiti@2.7.0):

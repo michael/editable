@@ -5,6 +5,7 @@ import tailwindcss from '@tailwindcss/vite';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig, type Plugin } from 'vite';
 import { resolve } from 'node:path';
+import vibegarden from 'vibegarden/vite';
 
 // `SVEDIT_ROOT=../svedit pnpm dev` uses the source of the Svedit checkout at that path, so changes
 // there show up live. Otherwise Svedit comes from npm.
@@ -51,6 +52,7 @@ export default defineConfig(({ mode }) => {
 		},
 		plugins: [
 			is_static && static_pages,
+			vibegarden(),
 			tailwindcss(),
 			sveltekit({
 				adapter: is_cloudflare

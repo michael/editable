@@ -7,7 +7,11 @@ minimumReleaseAgeExclude:
   - svedit
   - esrap@2.4.2
   - '@svedit/core@0.16.3'
+  - vibegarden@0.6.21
 
 # Tailwind pins a parser that warns about the standard ::highlight() selector.
 overrides:
   '@tailwindcss/node>lightningcss': 1.33.0
+permissions:
+  vibegarden:
+    skills: false
