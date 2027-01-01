@@ -63,7 +63,7 @@ function bucket_target(bucket, sql) {
 				httpMetadata: { contentType: type, cacheControl: cache_control(immutable) }
 			});
 		},
-		remove: (file) => bucket.delete(file)
+		remove: (files) => bucket.delete(files)
 	};
 }
 
@@ -171,17 +171,12 @@ export class Site extends DurableObject {
 	async transfer(request) {
 		if (request.url.endsWith('/_data/restart')) this.ctx.abort('Restarting');
 		try {
-			if (request.method === 'GET' || !request.url.endsWith('/_data/records'))
-				return await globalThis.site_transfer(request);
-			// Replacing the records keeps other requests out. An error thrown in there would reset the object.
-			const body = await request.text();
-			const replace = () =>
-				globalThis.site_transfer(new Request(request.url, { method: 'PUT', body }));
-			const result = await this.ctx.blockConcurrencyWhile(() =>
-				replace().catch((error) => ({ error }))
-			);
-			if (result.error) throw result.error;
-			return result;
+			return await globalThis.site_transfer(request, async (work) => {
+				// An error thrown in there would reset the object.
+				const [result] = await this.ctx.blockConcurrencyWhile(() => Promise.allSettled([work()]));
+				if (result.status === 'rejected') throw result.reason;
+				return result.value;
+			});
 		} catch (error) {
 			console.error('Data transfer failed:', error);
 			return new Response(error.cause?.message ?? error.message, { status: 500 });

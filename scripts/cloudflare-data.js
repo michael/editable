@@ -73,17 +73,17 @@ const commands = {
 	},
 
 	async export() {
-		const dump = await (await transfer('records')).text();
+		const dump = await transfer('records');
 		const db = new DatabaseSync(argument);
 		db.exec('BEGIN');
-		load_records(db, dump);
+		load_records(db, [await dump.bytes()]);
 		db.exec('COMMIT');
 		db.close();
 	},
 
 	async import() {
 		const db = new DatabaseSync(argument, { readOnly: true });
-		await transfer('records', { method: 'PUT', body: dump_records(db) });
+		await transfer('records', { method: 'PUT', body: [...dump_records(db)].join('') });
 	},
 
 	async 'list-assets'() {

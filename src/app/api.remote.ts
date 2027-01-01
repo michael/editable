@@ -113,11 +113,11 @@ export const get_live_path = query(v.string(), async (document_id) => {
 	return get_published_path(document_id);
 });
 
-/** Start publishing the site; get_publish_status tells when it is done. */
-export const publish_site = command(v.void(), async () => {
+/** Start publishing the site, or only what was edited; get_publish_status tells when it is done. */
+export const publish_site = command(v.object({ everything: v.boolean() }), async (options) => {
 	require_editor(getRequestEvent().locals);
 	if (!publish_origin()) error(400, 'Publishing is not set up.');
-	start_publishing();
+	start_publishing(options);
 	await get_publish_status().refresh();
 });
 

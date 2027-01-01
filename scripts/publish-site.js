@@ -29,7 +29,7 @@ const with_absolute_paths = (html) =>
 const type_of = (response) => response.headers.get('content-type');
 
 /** Do the work for every item, eight at a time. */
-async function each(items, work) {
+export async function each(items, work) {
 	const iterator = items[Symbol.iterator]();
 	const worker = async () => {
 		for (let next = iterator.next(); !next.done; next = iterator.next()) await work(next.value);
@@ -51,13 +51,14 @@ async function each(items, work) {
  *     read: (file: string) => Promise<string>,
  *     stage: (body: any) => Promise<any>,
  *     put: (file: string, staged: any, type: string, immutable: boolean) => Promise<unknown>,
- *     remove: (file: string) => Promise<unknown>
+ *     remove: (files: string[]) => Promise<unknown>
  *   },
  *   grace_days: number,
- *   on_progress: (progress: { phase: 'building' | 'uploading', done: number, total: number }) => void,
+ *   on_progress: (progress: { phase: 'building' | 'uploading' | 'removing', done: number, total: number }) => void,
  *   step?: number
  * }} options stage keeps a file until put writes it, once everything has rendered; on_progress is
- *   called before each page and after each file, and stops the publish by throwing
+ *   called before each page, after each upload, and before files are removed, and stops the publish
+ *   by throwing
  */
 export async function* publish_site({
 	respond,
@@ -78,6 +79,11 @@ export async function* publish_site({
 	const previous = found_manifest ? JSON.parse(await target.read(found_manifest)) : {};
 	const current = {};
 
+	// What this publish is made from, and the pages to render: every one, unless only some can differ.
+	const plan_url = `/static-paths.json?published=${previous.id ?? ''}`;
+	const { id, only_edited, paths } = await (await fetch_path(plan_url)).json();
+	const is_in_place = (file) => only_edited && Object.hasOwn(previous.files, file);
+
 	// Files named by their content are opened, with their type, only if they have to be written.
 	const immutable = new Map();
 	function publish_immutable(file, open) {
@@ -94,8 +100,8 @@ export async function* publish_site({
 			changed.set(file, { staged: await target.stage(body), type });
 	}
 
-	// The scripts, styles, and files in static/.
-	for (const { file, open } of client_files) {
+	// The scripts, styles, and files in static/, which only a new build changes.
+	for (const { file, open } of only_edited ? [] : client_files) {
 		if (file.endsWith('.DS_Store')) continue;
 		if (file.startsWith(`${app_path}/immutable/`)) publish_immutable(file, open);
 		else {
@@ -104,9 +110,9 @@ export async function* publish_site({
 		}
 	}
 
-	// Every page, and what they link to.
-	const start = await (await fetch_path('/static-paths.json')).json();
-	const queue = new Set([...start, `/${app_path}/env.js`]);
+	// The pages, what lists them, and what they link to.
+	const lists = ['/sitemap.xml', '/robots.txt', '/llms.txt'];
+	const queue = new Set([...paths, ...lists, `/${app_path}/env.js`]);
 
 	function enqueue_links(html) {
 		const values = [...html.matchAll(/\s(?:href|src|poster|content)="([^"]+)"/g)].map((m) => m[1]);
@@ -118,7 +124,11 @@ export async function* publish_site({
 			const { origin: link_origin, pathname } = new URL(value.replaceAll('&amp;', '&'), origin);
 			if (link_origin !== origin || pathname.startsWith(`/${app_path}/`)) continue;
 			if (SERVER_ROUTES.has(pathname.split('/')[1])) continue;
-			if (!Object.hasOwn(current, pathname.slice(1))) queue.add(pathname);
+			const file = pathname.slice(1);
+			// A page's Markdown version is edited with it.
+			if (!file.endsWith('.md') && (is_in_place(file) || is_in_place(target.page_file(file))))
+				continue;
+			if (!Object.hasOwn(current, file)) queue.add(pathname);
 		}
 	}
 
@@ -140,8 +150,8 @@ export async function* publish_site({
 		}
 		if (++rendered % step === 0) yield;
 		// Only the pages count. What they link to, such as their Markdown versions, follows quickly.
-		const done = Math.min(rendered, start.length);
-		on_progress({ phase: 'building', done, total: start.length });
+		const done = Math.min(rendered, paths.length);
+		on_progress({ phase: 'building', done, total: paths.length });
 		const response = await fetch_path(path);
 		const html_file = target.page_file(file);
 		const publish_data = async () => {
@@ -171,6 +181,11 @@ export async function* publish_site({
 		}
 	}
 
+	// Everything else stays. Media that an edit removed is noticed when every page is rendered.
+	if (only_edited)
+		for (const [file, hash] of Object.entries(previous.files))
+			if (!Object.hasOwn(current, file)) current[file] = hash;
+
 	const plan = plan_publish(previous, current, { now: new Date(), grace_days });
 	const save_manifest = async (manifest) =>
 		target.put(
@@ -180,7 +195,7 @@ export async function* publish_site({
 			false
 		);
 
-	if (!plan.is_unchanged) {
+	if (!plan.is_unchanged || previous.id !== id) {
 		// Listed before they are touched, so the next publish knows about them if this one is interrupted.
 		await save_manifest(plan.started);
 
@@ -201,17 +216,23 @@ export async function* publish_site({
 			await target.put(file, staged, type, false);
 			count_written();
 		}
-		// What pages use goes first, so the published site is never missing a file.
 		const is_immutable = (file) => immutable.has(file);
+		let removed = 0;
+		async function remove(files) {
+			removed += files.length;
+			on_progress({ phase: 'removing', done: removed, total: plan.remove.length });
+			await target.remove(files);
+		}
+		// What pages use goes first, so the published site is never missing a file.
 		for (const [files, work] of [
-			[plan.write.filter(is_immutable), write_immutable],
-			[plan.write.filter((file) => !is_immutable(file)), write_changed],
-			[plan.remove, target.remove]
+			[plan.write.filter(is_immutable), (batch) => each(batch, write_immutable)],
+			[plan.write.filter((file) => !is_immutable(file)), (batch) => each(batch, write_changed)],
+			[plan.remove, remove]
 		]) {
 			for (let i = 0; i < files.length; i += step) {
 				yield;
 				const batch = files.slice(i, i + step);
-				await each(batch, work);
+				await work(batch);
 				// What is done stays done, so a publish that is interrupted continues from here.
 				for (const file of batch) {
 					if (Object.hasOwn(current, file)) plan.started.files[file] = current[file];
@@ -220,7 +241,8 @@ export async function* publish_site({
 				if (i + step < files.length) await save_manifest(plan.started);
 			}
 		}
-		await save_manifest(plan.finished);
+		// Only a finished publish has an id, so after any other, every page is rendered.
+		await save_manifest({ id, ...plan.finished });
 	}
 	console.log(
 		`Published ${Object.keys(current).length} files: ` +

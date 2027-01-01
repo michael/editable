@@ -40,7 +40,10 @@ export class Site extends BaseSite {
 		}
 		if (pathname !== '/_test/publish') return super.fetch(request);
 		try {
-			await globalThis.site_publish('https://example.com');
+			globalThis.site_start_publishing();
+			const state = globalThis.site_publish_state;
+			while (state.running) await new Promise((resolve) => setTimeout(resolve, 1));
+			if (state.failed) throw new Error('Publishing failed');
 			const { sql } = globalThis.site_storage;
 			return Response.json(sql.exec("SELECT count(*) AS count FROM sqlite_master WHERE name = 'staged_chunks'").one());
 		} catch (error) {
@@ -208,4 +211,50 @@ test('writes nothing when nothing changed', async () => {
 	const before = await list_bucket();
 	await publish();
 	assert.deepEqual(await list_bucket(), before);
+});
+
+test('renders only the page that was edited', async () => {
+	const before = await list_bucket();
+	const dump = await (await request('/_data/records')).text();
+	const lines = dump.split('\n').map((line) => JSON.parse(line));
+	const { row: slug } = lines.find(
+		({ name, row }) => name === 'document_slugs' && row.slug === 'blocks' && row.is_active
+	);
+	for (const { name, row } of lines) {
+		if (name !== 'documents' || row.type !== 'page') continue;
+		// Every page would come out different, but only one counts as edited.
+		const data = JSON.parse(row.data);
+		data.nodes[row.document_id].title = { content: 'New title', marks: [], annotations: [] };
+		row.data = JSON.stringify(data);
+		if (row.document_id === slug.document_id) row.version = 'edited';
+	}
+	await request('/_data/records', {
+		method: 'PUT',
+		body: lines.map((line) => JSON.stringify(line)).join('\n')
+	});
+	await publish();
+	const changed = (await list_bucket())
+		.filter(({ key, uploaded }) => before.find((file) => file.key === key)?.uploaded !== uploaded)
+		.map(({ key }) => key.replace(/^\.published-.*/, 'the list'));
+	assert.deepEqual(changed.sort(), [
+		'blocks',
+		'blocks.md',
+		'blocks/__data.json',
+		'llms.txt',
+		'the list'
+	]);
+});
+
+test('removes the files of a deleted page', async () => {
+	const dump = await (await request('/_data/records')).text();
+	const lines = dump
+		.split('\n')
+		.filter((line) => !line.includes('"name":"document_slugs","row":{"slug":"blocks"'));
+	await request('/_data/records', { method: 'PUT', body: lines.join('\n') });
+	await publish();
+	const { progress } = await (await request('/_test/state')).json();
+	assert.equal(progress.phase, 'removing');
+	assert.equal(progress.done, progress.total);
+	const left = (await list_bucket()).filter(({ key }) => /^blocks\b/.test(key));
+	assert.deepEqual(left, []);
 });

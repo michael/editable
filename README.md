@@ -1061,7 +1061,9 @@ After a one-time setup, publishing is a click on a button and needs no technical
 
 Saved changes stay on the site you edit until someone clicks **Publish** in the toolbar. The toolbar shows how many changes are waiting, and links to the live version of the page you are on.
 
-The Publish dialog lists the changed pages, so you can check each before it goes live. Publishing always covers the whole site: everything saved so far goes live, including unlisted pages, which anyone with the link can open. You can close the dialog, but nothing can be edited until publishing is done, so that the public site never mixes old and new content. **Stop publishing** in the dialog ends it early. If publishing was stopped or interrupted, publish again: it picks up whatever was left undone. A publish that takes longer than an hour is stopped.
+The Publish dialog lists the changed pages, so you can check each before it goes live. Everything saved so far goes live, including unlisted pages, which anyone with the link can open. You can close the dialog, but nothing can be edited until publishing is done, so that the public site never mixes old and new content. **Stop publishing** in the dialog ends it early. If publishing was stopped or interrupted, publish again: it picks up whatever was left undone. A publish that takes longer than an hour is stopped.
+
+When only the content of pages changed, such as after fixing a typo, Editable rebuilds just those pages, which takes seconds. It rebuilds every page when one page's change can show on others: after changes to the banner, navigation, or footer, after adding, deleting, or moving a page, after you deploy, and after a publish that did not finish. If you customized pages to show content of other pages, such as a list of the latest posts, choose **Rebuild every page** in the dialog to update them too.
 
 Once the site is published, visitors who open the URL you edit at are sent to the same page on the public site. Only its home page asks them to log in, which is how editors start.
 
@@ -1092,7 +1094,7 @@ fly secrets set \
 
 Sign in, click **Publish**, and open your public domain.
 
-Use one bucket per site, and never the one for [backups](#automated-backups-optional), because its files are public. A server with 256 MB of memory publishes sites of up to a few hundred pages; give it 512 MB if publishing fails on a larger one. On Cloudflare Workers, a test site with 3,000 pages took about ten minutes. Cloudflare may restart the site meanwhile; publishing then continues by itself, which takes longer.
+Use one bucket per site, and never the one for [backups](#automated-backups-optional), because its files are public. A server with 256 MB of memory publishes sites of up to a few hundred pages; give it 512 MB if publishing fails on a larger one. Hosts limit small shared CPUs such as Fly.io's, so rebuilding a large site on a new server, or several times in a row, can take much longer. On Cloudflare Workers, a test site with 3,000 pages took about ten minutes to rebuild. Cloudflare may restart the site meanwhile; publishing then continues by itself, which takes longer.
 
 ### Cache pages and show your own 404 page
 
@@ -1117,7 +1119,7 @@ Cloudflare then checks for changed and deleted pages once a minute, so a publish
 - **Pages of your own routes are not supported.** What needs a server, such as forms, accounts, or a shop, doesn't work on a static site. If your site has such pages, serve it directly instead of publishing it.
 - **After you deploy changed code, publish once more** to bring it to the public site. The toolbar counts only changed content, so it doesn't remind you.
 - **Delete pages in Editable, then publish.** A file you remove from the bucket by hand is not uploaded again until it changes.
-- **Unused media** is deleted by the first publish after `ASSET_GRACE_PERIOD_DAYS` (default 7), and CDNs drop it within another day. To take a file down at once, delete it from the bucket and clear it from the CDN.
+- **Unused media** is noticed when every page is rebuilt, and deleted by the first publish after another `ASSET_GRACE_PERIOD_DAYS` (default 7). CDNs drop it within another day. To take a file down at once, delete it from the bucket and clear it from the CDN.
 - **To try publishing locally,** run `pnpm build` first, and again after you change code.
 
 ### Use another host

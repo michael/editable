@@ -1,7 +1,47 @@
 import type { Backend } from '../backend.js';
 import { purge_language } from '../purge_language.js';
-import { sqlite_on, type DurableObjectStorage } from './durable_object_backend.js';
+import { CHUNK_BYTES, sqlite_on, type DurableObjectStorage } from './durable_object_backend.js';
+import type { SqliteDatabase } from './sqlite_backend.js';
 import { dump_records, load_records } from './sqlite_dump.js';
+
+/** Where records wait on their way in or out, since all of a large site would fill the memory. */
+function staged_records(db: SqliteDatabase) {
+	const drop = () => db.exec('DROP TABLE IF EXISTS transfer_chunks');
+	drop();
+	db.exec('CREATE TABLE transfer_chunks (position INTEGER PRIMARY KEY, data BLOB NOT NULL)');
+	let waiting: Uint8Array[] = [];
+	let size = 0;
+	let count = 0;
+
+	/** Store what waits, in chunks, since each row counts towards Cloudflare's daily limit. */
+	function flush() {
+		const bytes = Buffer.concat(waiting);
+		for (let start = 0; start < bytes.length; start += CHUNK_BYTES)
+			db.prepare('INSERT INTO transfer_chunks (position, data) VALUES (?, ?)').run(
+				count++,
+				new Uint8Array(bytes.subarray(start, start + CHUNK_BYTES))
+			);
+		waiting = [];
+		size = 0;
+	}
+	return {
+		add(bytes: Uint8Array) {
+			waiting.push(bytes);
+			size += bytes.length;
+			if (size >= CHUNK_BYTES) flush();
+		},
+		flush,
+		drop,
+		*read() {
+			for (let position = 0; position < count; position++) {
+				const row = db
+					.prepare('SELECT data FROM transfer_chunks WHERE position = ?')
+					.get(position) as { data: ArrayBuffer | Uint8Array };
+				yield new Uint8Array(row.data);
+			}
+		}
+	};
+}
 
 /**
  * What `pnpm data:push` and `data:pull` talk to, under /_data. The Worker lets
@@ -22,19 +62,50 @@ export function durable_object_transfer(
 ) {
 	const db = sqlite_on(get_storage);
 
-	return async (request: Request): Promise<Response> => {
+	/** exclusively runs work while the site answers no other request. */
+	return async (
+		request: Request,
+		exclusively: <T>(work: () => Promise<T>) => Promise<T> = (work) => work()
+	): Promise<Response> => {
 		const [, , kind, id, variant] = new URL(request.url).pathname.split('/');
 		const route = `${request.method} ${kind}${id ? '/id' : ''}`;
 
-		if (route === 'GET records') return new Response(dump_records(db));
-		if (route === 'PUT records') {
-			const dump = await request.text();
+		if (route === 'GET records') {
+			const staged = staged_records(db);
+			const encoder = new TextEncoder();
+			// Read at once, so that no edit comes in between.
+			for (const part of dump_records(db)) staged.add(encoder.encode(part));
+			staged.flush();
+			const chunks = staged.read();
+			const body = new ReadableStream({
+				pull(controller) {
+					const { value, done } = chunks.next();
+					if (!done) return controller.enqueue(value);
+					staged.drop();
+					controller.close();
+				},
+				cancel: staged.drop
+			});
+			return new Response(body);
+		}
+		if (route === 'PUT records' && request.body) {
+			const staged = staged_records(db);
+			const reader = request.body.getReader();
+			for (let read = await reader.read(); !read.done; read = await reader.read())
+				staged.add(read.value);
+			staged.flush();
 			// Migrated in the same transaction, since the pushed site may come from older code:
 			// either the site is replaced and ready, or it stays as it was.
-			await get_storage().transaction(async () => {
-				load_records(db, dump);
-				await migrate();
-			});
+			try {
+				await exclusively(() =>
+					get_storage().transaction(async () => {
+						load_records(db, staged.read());
+						await migrate();
+					})
+				);
+			} finally {
+				staged.drop();
+			}
 			return new Response('ok');
 		}
 		if (route === 'PUT history') {

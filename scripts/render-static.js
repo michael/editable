@@ -11,7 +11,7 @@ import { tmpdir } from 'node:os';
 import { dirname, extname, join, resolve } from 'node:path';
 import { Readable } from 'node:stream';
 import { pathToFileURL } from 'node:url';
-import { bucket_page_file, cache_control, publish_site } from './publish-site.js';
+import { bucket_page_file, cache_control, each, publish_site } from './publish-site.js';
 
 const to_s3 = process.argv[2] === '--s3';
 const origin = new URL((to_s3 ? process.env.PUBLISH_ORIGIN : process.env.ORIGIN) ?? '').origin;
@@ -74,7 +74,7 @@ function folder_target(folder) {
 			await copyFile(path, target);
 			await rm(path);
 		},
-		remove: (file) => rm(join(folder, file), { force: true })
+		remove: (files) => each(files, (file) => rm(join(folder, file), { force: true }))
 	};
 }
 
@@ -93,7 +93,7 @@ async function s3_target() {
 			});
 			await rm(path);
 		},
-		remove: delete_object
+		remove: (files) => each(files, delete_object)
 	};
 }
 

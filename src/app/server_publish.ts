@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import { version } from '$app/env';
 import { getRequestEvent } from '$app/server';
 import { ORIGIN, PUBLISH_ORIGIN } from '$app/env/private';
 import { get_saved_states, get_site_content, type SiteContent } from '#app/page_browser_data.js';
@@ -7,7 +9,7 @@ import {
 	stop_static_site,
 	write_static_site
 } from '#app/server_publisher.js';
-import { site_url } from '#app/server_site.js';
+import { site, site_url } from '#app/server_site.js';
 import { backend } from '#app/services.js';
 
 /** The origin of PUBLISH_ORIGIN, or null when it is no URL or names the site you edit, which would redirect to itself. */
@@ -89,15 +91,47 @@ export async function list_changes(): Promise<ContentChange[] | null> {
 	return changes;
 }
 
+/** Names what a publish is made from: the content, and the code, address, and languages that render it. */
+function content_id(content: SiteContent): string {
+	const states = Object.entries(content).map(([id, { state }]) => `${id} ${state}`);
+	return createHash('sha256')
+		.update(JSON.stringify([version, site.origin, site.languages, states.sort()]))
+		.digest('hex');
+}
+
+/**
+ * What a publish renders, given the content_id of the one in place. When nothing but the content of
+ * pages was edited since, only their paths, since no other page shows it. Otherwise paths is null,
+ * for all of them.
+ */
+export async function plan_rendering(published_id: string | null) {
+	const current = await get_site_content();
+	const id = content_id(current);
+	const published = await get_published_content();
+	const is_in_place = published && content_id(published) === published_id;
+	if (!is_in_place || (await backend.get_setting('publish_everything'))) return { id, paths: null };
+	const paths: string[] = [];
+	for (const document_id of new Set([...Object.keys(published), ...Object.keys(current)])) {
+		const before = published[document_id];
+		const after = current[document_id];
+		if (before?.state === after?.state) continue;
+		// New, deleted, or moved, or on every page, such as the navigation.
+		if (!after?.path || before?.path !== after.path) return { id, paths: null };
+		paths.push(after.path);
+	}
+	// Publishing without an edit is for what Editable cannot know of.
+	return { id, paths: paths.length ? paths : null };
+}
+
 /** Start publishing, unless it is under way. It outlasts the request, since a first upload is long. */
-export function start_publishing() {
+export function start_publishing({ everything = false } = {}) {
 	const state = publish_state();
 	if (state.running) return;
 	state.running = true;
 	state.failed = false;
 	state.stopped = false;
 	state.progress = undefined;
-	void publish()
+	void publish(everything)
 		.catch((err) => {
 			if (state.stopped) return;
 			console.error('Publishing failed:', err);
@@ -113,7 +147,10 @@ export function stop_publishing() {
 	stop_static_site();
 }
 
-async function publish() {
+async function publish(everything: boolean) {
+	// Kept until it succeeds, also when it is stopped or the site restarts.
+	if (everything)
+		await backend.save_documents({ settings: [{ key: 'publish_everything', value: 'true' }] });
 	// Taken before rendering: what another process changes meanwhile, such as an import, still counts.
 	const published_at = new Date().toISOString();
 	const published_content = JSON.stringify(await get_site_content());
@@ -122,7 +159,8 @@ async function publish() {
 	await backend.save_documents({
 		settings: [
 			{ key: 'published_at', value: published_at },
-			{ key: 'published_content', value: published_content }
+			{ key: 'published_content', value: published_content },
+			{ key: 'publish_everything', value: '' }
 		]
 	});
 }

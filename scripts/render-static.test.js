@@ -109,6 +109,36 @@ function add_page(db, document_id, title, href) {
 	);
 }
 
+/** Note the content as published, as the Publish button does once it is (see get_site_content). */
+function remember_published() {
+	edit((db) => {
+		const slugs = db.prepare('SELECT slug FROM document_slugs WHERE document_id = ? AND is_active');
+		const content = db.prepare('SELECT document_id, type, version FROM documents').all();
+		const published = content.map(({ document_id, type, version }) => {
+			const slug = slugs.get(document_id)?.slug ?? '';
+			const path = type === 'page' ? `/${slug}` : '';
+			return [document_id, { title: '', path, state: `${slug} ${version}` }];
+		});
+		db.prepare("INSERT OR REPLACE INTO site_settings VALUES ('published_content', ?)").run(
+			JSON.stringify(Object.fromEntries(published))
+		);
+	});
+}
+
+/** Give a page another title and version, as saving it does. */
+const retitle = (db, document_id, title) => {
+	const { data: json } = db
+		.prepare('SELECT data FROM documents WHERE document_id = ?')
+		.get(document_id);
+	const data = JSON.parse(json);
+	data.nodes[document_id].title = { content: title, marks: [], annotations: [] };
+	db.prepare('UPDATE documents SET data = ?, version = ? WHERE document_id = ?').run(
+		JSON.stringify(data),
+		title,
+		document_id
+	);
+};
+
 const manifest_keys = () => [...bucket.keys()].filter((key) => key.startsWith('.published'));
 
 before(async () => {
@@ -173,6 +203,8 @@ test('repairs what a failed publish left', async () => {
 	// Deleted before the next publish, which has to remove what the failed one uploaded.
 	edit((db) => db.exec("DELETE FROM document_slugs WHERE document_id = 'test_news'"));
 	await publish();
+	const { phase, done, total } = progress.at(-1);
+	assert.ok(phase === 'removing' && done === total, phase);
 	assert.deepEqual(
 		[...bucket.keys()].filter((key) => key.startsWith('news')),
 		[]
@@ -206,6 +238,39 @@ test('continues a failed publish where it stopped', async () => {
 	assert.deepEqual(written, []);
 });
 
+test('renders only edited pages, and keeps the rest', async () => {
+	remember_published();
+	const before = new Map(bucket);
+	edit((db) => retitle(db, 'test_page', 'Corrected page'));
+	await publish();
+	assert.deepEqual(progress[0], { phase: 'building', done: 1, total: 1 });
+	assert.match(bucket.get('unlisted'), /<title>Corrected page/);
+	assert.match(bucket.get('unlisted.md'), /Corrected page/);
+	assert.deepEqual(written.filter((key) => !manifest_keys().includes(key)).sort(), [
+		'unlisted',
+		'unlisted.md',
+		'unlisted/__data.json'
+	]);
+	assert.deepEqual([...bucket.keys()].sort(), [...before.keys()].sort());
+
+	// What was left out is as it would have been.
+	remember_published();
+	await publish();
+	assert.deepEqual(written, []);
+	assert.ok(progress[0].total > 100);
+});
+
+test('renders every page after an edit that was not published to the end', async () => {
+	edit((db) => retitle(db, 'test_page', 'Interrupted page'));
+	refused = 'unlisted';
+	assert.notEqual((await render()).code, 0);
+	assert.equal(progress[0].total, 1);
+	refused = null;
+	await publish();
+	assert.ok(progress[0].total > 100);
+	assert.match(bucket.get('unlisted'), /<title>Interrupted page/);
+});
+
 test('keeps the home page when another page has the URL /index', async () => {
 	edit((db) => {
 		add_page(db, 'test_index', 'Not the home page', '/');
@@ -215,7 +280,7 @@ test('keeps the home page when another page has the URL /index', async () => {
 	const { code, errors } = await render(target);
 	assert.equal(code, 0, errors);
 	assert.doesNotMatch(readFileSync(join(target, 'index.html'), 'utf8'), /<title>Not the home page/);
-	assert.match(readFileSync(join(target, 'unlisted.html'), 'utf8'), /<title>Unlisted page/);
+	assert.match(readFileSync(join(target, 'unlisted.html'), 'utf8'), /<title>Interrupted page/);
 
 	await publish();
 	assert.doesNotMatch(bucket.get('index.html'), /<title>Not the home page/);

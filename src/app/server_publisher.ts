@@ -16,8 +16,8 @@ export type PublishState = {
 	failed: boolean;
 	/** Whether an editor stopped it. */
 	stopped?: boolean;
-	/** Pages built or files uploaded so far, once known. */
-	progress?: { phase: 'building' | 'uploading'; done: number; total: number };
+	/** Pages built, or files uploaded or removed so far, once known. */
+	progress?: { phase: 'building' | 'uploading' | 'removing'; done: number; total: number };
 };
 
 const state: PublishState = { running: false, failed: false };

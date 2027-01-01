@@ -11,6 +11,13 @@ const env = vi.hoisted(() => ({
 	PUBLISH_SECRET_ACCESS_KEY: 'secret'
 }));
 vi.mock('$app/env/private', () => env);
+const build = vi.hoisted(() => ({ version: '1' }));
+vi.mock('$app/env', async (import_original) => ({
+	...(await import_original<object>()),
+	get version() {
+		return build.version;
+	}
+}));
 vi.mock('$app/server', () => ({ getRequestEvent: () => ({ locals: {} }) }));
 vi.mock('#app/services.js', async () => {
 	const { DatabaseSync } = await import('node:sqlite');
@@ -31,7 +38,8 @@ import {
 	get_published_path,
 	list_changes,
 	live_site_redirect,
-	parse_publish_origin
+	parse_publish_origin,
+	plan_rendering
 } from './server_publish.js';
 
 await apply_migrations(backend as never);
@@ -111,6 +119,47 @@ it('counts a new URL and an edited translation as changes of the page', async ()
 		{ title: 'Untitled page', path: '/about-us', type: 'edited' }
 	]);
 	expect(await count_changes()).toBe(1);
+});
+
+it('renders only edited pages when no other page can differ', async () => {
+	const publish = async () => {
+		await save_setting('published_content', JSON.stringify(await get_site_content()));
+		await save_setting('publish_everything', '');
+		return (await plan_rendering(null)).id;
+	};
+	const paths = async (id: string | null) => (await plan_rendering(id)).paths;
+
+	let id = await publish();
+	expect(await plan_rendering(id)).toEqual({ id, paths: null });
+	await save_page('about', 'about');
+	await save_page('home', '');
+	expect((await paths(id))?.sort()).toEqual(['/', '/about']);
+	expect((await plan_rendering(id)).id).not.toBe(id);
+
+	// Another publish is in place, such as an unfinished one or one from another site.
+	expect(await paths(null)).toBeNull();
+	expect(await paths('other')).toBeNull();
+	build.version = '2';
+	expect(await paths(id)).toBeNull();
+	build.version = '1';
+	await save_setting('publish_everything', 'true');
+	expect(await paths(id)).toBeNull();
+
+	for (const change of [
+		() => save_page('nav_1', '', 'nav'),
+		() => save_page('news', 'news'),
+		() => backend.delete_page('contact'),
+		() =>
+			backend.save_documents({
+				slugs: [{ slug: 'about-us', document_id: 'about', is_active: true, created_at: now }]
+			})
+	]) {
+		id = await publish();
+		await save_page('home', '');
+		expect(await paths(id)).toEqual(['/']);
+		await change();
+		expect(await paths(id)).toBeNull();
+	}
 });
 
 it('sends visitors to the live site once it is published', async () => {

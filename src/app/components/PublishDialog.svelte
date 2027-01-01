@@ -35,6 +35,7 @@
 	// Whether publishing was started here, to say that it succeeded.
 	let started = $state(false);
 	let request_failed = $state(false);
+	let everything = $state(false);
 	let failed = $derived(request_failed || (status.current?.failed ?? false));
 
 	let stopped = $derived(status.current?.stopped ?? false);
@@ -44,6 +45,12 @@
 		published_at &&
 			new Date(published_at).toLocaleString('en', { dateStyle: 'medium', timeStyle: 'short' })
 	);
+
+	const progress_labels = {
+		building: 'Building page',
+		uploading: 'Uploading file',
+		removing: 'Removing old file'
+	};
 
 	const tw_secondary_button =
 		'inline-flex h-9 shrink-0 items-center justify-center rounded-(--button-border-radius) border border-(--stroke) bg-(--background) px-5 text-sm leading-5 whitespace-nowrap text-(--foreground) transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing) enabled:cursor-pointer enabled:hover:bg-(--muted) enabled:active:bg-(--foreground)/10 disabled:cursor-default disabled:opacity-40 sm:h-11.5';
@@ -74,14 +81,16 @@
 	function close() {
 		started = false;
 		request_failed = false;
+		everything = false;
 		onclose();
 	}
 
 	async function publish() {
 		request_failed = false;
 		try {
-			await publish_site();
+			await publish_site({ everything });
 			started = true;
+			everything = false;
 		} catch (err) {
 			console.error('Publishing failed:', err);
 			request_failed = true;
@@ -164,7 +173,7 @@
 				<div class="flex flex-col gap-2 text-sm leading-6">
 					<label for="ew-publish-progress" class="tabular-nums">
 						{#if progress}
-							{progress.phase === 'building' ? 'Building page' : 'Uploading file'}
+							{progress_labels[progress.phase]}
 							{progress.done.toLocaleString('en')} of {progress.total.toLocaleString('en')}
 						{:else}
 							Starting…
@@ -224,6 +233,14 @@
 								</li>
 							{/each}
 						</ul>
+						<label class="flex min-h-9 cursor-pointer items-center gap-2 self-start">
+							<input
+								type="checkbox"
+								bind:checked={everything}
+								class="size-4 shrink-0 cursor-pointer rounded-[min(0.25rem,var(--button-border-radius))] border-(--stroke)! bg-(--muted)! text-(--editing) ring-0 checked:border-transparent! checked:bg-(--editing)! focus:ring-0 focus:ring-offset-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing)"
+							/>
+							Rebuild every page, which takes longer
+						</label>
 					{/if}
 				</div>
 			{/if}
