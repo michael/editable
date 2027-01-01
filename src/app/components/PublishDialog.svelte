@@ -35,7 +35,6 @@
 	// Whether publishing was started here, to say that it succeeded.
 	let started = $state(false);
 	let request_failed = $state(false);
-	let everything = $state(false);
 	let failed = $derived(request_failed || (status.current?.failed ?? false));
 
 	let stopped = $derived(status.current?.stopped ?? false);
@@ -81,16 +80,14 @@
 	function close() {
 		started = false;
 		request_failed = false;
-		everything = false;
 		onclose();
 	}
 
 	async function publish() {
 		request_failed = false;
 		try {
-			await publish_site({ everything });
+			await publish_site();
 			started = true;
-			everything = false;
 		} catch (err) {
 			console.error('Publishing failed:', err);
 			request_failed = true;
@@ -233,14 +230,6 @@
 								</li>
 							{/each}
 						</ul>
-						<label class="flex min-h-9 cursor-pointer items-center gap-2 self-start">
-							<input
-								type="checkbox"
-								bind:checked={everything}
-								class="size-4 shrink-0 cursor-pointer rounded-[min(0.25rem,var(--button-border-radius))] border-(--stroke)! bg-(--muted)! text-(--editing) ring-0 checked:border-transparent! checked:bg-(--editing)! focus:ring-0 focus:ring-offset-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--editing)"
-							/>
-							Rebuild every page, which takes longer
-						</label>
 					{/if}
 				</div>
 			{/if}

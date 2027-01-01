@@ -59,13 +59,20 @@ export async function get_published_path(document_id: string): Promise<string | 
 	return (await get_published_content())?.[document_id]?.path ?? null;
 }
 
+/** Names what renders the public site: the deployed code, and the settings every page shows. */
+const build_id = () => JSON.stringify([version, parse_publish_origin(), site.languages]);
+
+/** Whether the public site still comes from other code, such as from before an update. */
+const is_updated = async () => (await backend.get_setting('published_build')) !== build_id();
+
 /** How many entries list_changes has, without reading any content. */
 export async function count_changes(): Promise<number | null> {
 	const published = await get_published_content();
 	if (!published) return null;
 	const states = await get_saved_states();
 	const ids = new Set([...Object.keys(published), ...Object.keys(states)]);
-	return [...ids].filter((id) => published[id]?.state !== states[id]).length;
+	const edited = [...ids].filter((id) => published[id]?.state !== states[id]).length;
+	return edited + Number(await is_updated());
 }
 
 export type ContentChange = {
@@ -75,12 +82,13 @@ export type ContentChange = {
 	type: 'new' | 'edited' | 'deleted';
 };
 
-/** What was edited since the last publish, or null when nothing was published yet. */
+/** What was edited or deployed since the last publish, or null when nothing was published yet. */
 export async function list_changes(): Promise<ContentChange[] | null> {
 	const published = await get_published_content();
 	if (!published) return null;
 	const current = await get_site_content();
 	const changes: ContentChange[] = [];
+	if (await is_updated()) changes.push({ title: 'Website update', path: '', type: 'edited' });
 	for (const [id, content] of Object.entries(current)) {
 		if (published[id]?.state === content.state) continue;
 		const { title, path } = content;
@@ -91,11 +99,11 @@ export async function list_changes(): Promise<ContentChange[] | null> {
 	return changes;
 }
 
-/** Names what a publish is made from: the content, and the code, address, and languages that render it. */
+/** Names what a publish is made from: the content, and what renders it. */
 function content_id(content: SiteContent): string {
 	const states = Object.entries(content).map(([id, { state }]) => `${id} ${state}`);
 	return createHash('sha256')
-		.update(JSON.stringify([version, site.origin, site.languages, states.sort()]))
+		.update(JSON.stringify([build_id(), site.origin, states.sort()]))
 		.digest('hex');
 }
 
@@ -109,7 +117,7 @@ export async function plan_rendering(published_id: string | null) {
 	const id = content_id(current);
 	const published = await get_published_content();
 	const is_in_place = published && content_id(published) === published_id;
-	if (!is_in_place || (await backend.get_setting('publish_everything'))) return { id, paths: null };
+	if (!is_in_place) return { id, paths: null };
 	const paths: string[] = [];
 	for (const document_id of new Set([...Object.keys(published), ...Object.keys(current)])) {
 		const before = published[document_id];
@@ -119,19 +127,19 @@ export async function plan_rendering(published_id: string | null) {
 		if (!after?.path || before?.path !== after.path) return { id, paths: null };
 		paths.push(after.path);
 	}
-	// Publishing without an edit is for what Editable cannot know of.
+	// Publishing without an edit renders everything, for what Editable cannot know of.
 	return { id, paths: paths.length ? paths : null };
 }
 
 /** Start publishing, unless it is under way. It outlasts the request, since a first upload is long. */
-export function start_publishing({ everything = false } = {}) {
+export function start_publishing() {
 	const state = publish_state();
 	if (state.running) return;
 	state.running = true;
 	state.failed = false;
 	state.stopped = false;
 	state.progress = undefined;
-	void publish(everything)
+	void publish()
 		.catch((err) => {
 			if (state.stopped) return;
 			console.error('Publishing failed:', err);
@@ -147,10 +155,7 @@ export function stop_publishing() {
 	stop_static_site();
 }
 
-async function publish(everything: boolean) {
-	// Kept until it succeeds, also when it is stopped or the site restarts.
-	if (everything)
-		await backend.save_documents({ settings: [{ key: 'publish_everything', value: 'true' }] });
+async function publish() {
 	// Taken before rendering: what another process changes meanwhile, such as an import, still counts.
 	const published_at = new Date().toISOString();
 	const published_content = JSON.stringify(await get_site_content());
@@ -160,7 +165,7 @@ async function publish(everything: boolean) {
 		settings: [
 			{ key: 'published_at', value: published_at },
 			{ key: 'published_content', value: published_content },
-			{ key: 'publish_everything', value: '' }
+			{ key: 'published_build', value: build_id() }
 		]
 	});
 }

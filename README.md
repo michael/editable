@@ -1059,11 +1059,11 @@ After a one-time setup, publishing is a click on a button and needs no technical
 
 ### How publishing works
 
-Saved changes stay on the site you edit until someone clicks **Publish** in the toolbar. The toolbar shows how many changes are waiting, and links to the live version of the page you are on.
+Saved changes stay on the site you edit until someone clicks **Publish** in the toolbar. The toolbar shows how many changes are waiting, including a website update after you deploy, and links to the live version of the page you are on.
 
 The Publish dialog lists the changed pages, so you can check each before it goes live. Everything saved so far goes live, including unlisted pages, which anyone with the link can open. You can close the dialog, but nothing can be edited until publishing is done, so that the public site never mixes old and new content. **Stop publishing** in the dialog ends it early. If publishing was stopped or interrupted, publish again: it picks up whatever was left undone. A publish that takes longer than an hour is stopped.
 
-When only the content of pages changed, such as after fixing a typo, Editable rebuilds just those pages, which takes seconds. It rebuilds every page when one page's change can show on others: after changes to the banner, navigation, or footer, after adding, deleting, or moving a page, after you deploy, and after a publish that did not finish. If you customized pages to show content of other pages, such as a list of the latest posts, choose **Rebuild every page** in the dialog to update them too.
+When only the content of pages changed, such as after fixing a typo, Editable rebuilds just those pages, which takes seconds. It rebuilds every page when one page's change can show on others: after changes to the banner, navigation, or footer, after adding, deleting, or moving a page, after you deploy, and after a publish that did not finish. If you customized pages to show content of other pages, such as a list of the latest posts, publish a second time: with no changes waiting, Editable rebuilds every page.
 
 Once the site is published, visitors who open the URL you edit at are sent to the same page on the public site. Only its home page asks them to log in, which is how editors start.
 
@@ -1117,7 +1117,7 @@ Cloudflare then checks for changed and deleted pages once a minute, so a publish
 - **Components need no changes.** They render as they do for visitors of the site you edit, where `svedit.editable` is `false`, and stay interactive in the browser. Only what needs a server is missing, such as logging in.
 - **What is published:** every page in every language, redirects from earlier page URLs, the Markdown versions, `sitemap.xml`, `robots.txt`, `llms.txt`, and the media your pages use.
 - **Pages of your own routes are not supported.** What needs a server, such as forms, accounts, or a shop, doesn't work on a static site. If your site has such pages, serve it directly instead of publishing it.
-- **After you deploy changed code, publish once more** to bring it to the public site. The toolbar counts only changed content, so it doesn't remind you.
+- **After you deploy, publish once more** to bring the new code to the public site. The toolbar reminds you by counting a website update as a change.
 - **Delete pages in Editable, then publish.** A file you remove from the bucket by hand is not uploaded again until it changes.
 - **Unused media** is noticed when every page is rebuilt, and deleted by the first publish after another `ASSET_GRACE_PERIOD_DAYS` (default 7). CDNs drop it within another day. To take a file down at once, delete it from the bucket and clear it from the CDN.
 - **To try publishing locally,** run `pnpm build` first, and again after you change code.
