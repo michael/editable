@@ -23,6 +23,9 @@
 			? 'whitespace-pre-wrap! wrap-anywhere!'
 			: 'overflow-x-auto! whitespace-pre! wrap-normal!'
 	);
+	let highlighted_segments = $derived(
+		!svedit.editable ? await highlight_code(node.content?.content ?? '', node.language) : null
+	);
 	let copied = $state(false);
 	let copied_timeout: ReturnType<typeof setTimeout>;
 
@@ -35,10 +38,6 @@
 </script>
 
 {#snippet code()}
-	<!-- Awaited here, not in the script, where Svelte 5.63 fails to hydrate the layout below. -->
-	{const highlighted_segments = $derived(
-		!svedit.editable ? await highlight_code(node.content?.content ?? '', node.language) : null
-	)}
 	<!-- The anchor places the code block controls in Overlays. -->
 	<div
 		class="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 bg-(--muted) p-3 font-mono text-sm text-(--foreground) subpixel-antialiased lg:p-6"

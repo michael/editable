@@ -11,7 +11,18 @@ const env = vi.hoisted(() => ({
 	PUBLISH_SECRET_ACCESS_KEY: 'secret'
 }));
 vi.mock('$app/env/private', () => env);
+const build = vi.hoisted(() => ({ version: '1' }));
+vi.mock('$app/env', async (import_original) => ({
+	...(await import_original<object>()),
+	get version() {
+		return build.version;
+	}
+}));
 vi.mock('$app/server', () => ({ getRequestEvent: () => ({ locals: {} }) }));
+vi.mock('#app/server_publisher.js', async (import_original) => ({
+	...(await import_original<object>()),
+	write_static_site: async () => {}
+}));
 vi.mock('#app/services.js', async () => {
 	const { DatabaseSync } = await import('node:sqlite');
 	const { mkdtempSync } = await import('node:fs');
@@ -24,12 +35,16 @@ vi.mock('#app/services.js', async () => {
 import { backend } from '#app/services.js';
 import { apply_migrations } from './migrations.js';
 import { get_site_content } from './page_browser_data.js';
+import { delete_page_document, set_page_slug } from './server_pages.js';
+import { publish_state } from '#app/server_publisher.js';
 import {
 	count_changes,
 	get_published_path,
 	list_changes,
 	live_site_redirect,
-	parse_publish_origin
+	parse_publish_origin,
+	plan_rendering,
+	start_publishing
 } from './server_publish.js';
 
 await apply_migrations(backend as never);
@@ -51,6 +66,11 @@ const save_page = (document_id: string, slug: string, type = 'page') =>
 const save_setting = (key: string, value: string) =>
 	backend.save_documents({ settings: [{ key, value }] });
 
+async function publish() {
+	start_publishing();
+	await vi.waitUntil(() => !publish_state().running);
+}
+
 beforeEach(async () => {
 	for (const { document_id } of await backend.list_documents())
 		await backend.delete_page(document_id);
@@ -59,13 +79,14 @@ beforeEach(async () => {
 	await save_page('contact', 'contact');
 	await save_page('nav_1', '', 'nav');
 	await save_setting('home_page_id', 'home');
+	await save_setting('published_at', '');
 });
 
 it('lists new, changed, and deleted content since the last publish', async () => {
 	expect(await list_changes()).toBeNull();
 	expect(await count_changes()).toBeNull();
 
-	await save_setting('published_content', JSON.stringify(await get_site_content()));
+	await publish();
 	expect(await list_changes()).toEqual([]);
 	expect(await count_changes()).toBe(0);
 
@@ -87,8 +108,6 @@ it('lists new, changed, and deleted content since the last publish', async () =>
 });
 
 it('counts a new URL and an edited translation as changes of the page', async () => {
-	const publish = async () =>
-		save_setting('published_content', JSON.stringify(await get_site_content()));
 	await publish();
 	await backend.save_documents({
 		slugs: [{ slug: 'about-us', document_id: 'about', is_active: true, created_at: now }]
@@ -111,6 +130,55 @@ it('counts a new URL and an edited translation as changes of the page', async ()
 	expect(await count_changes()).toBe(1);
 });
 
+it('renders only edited pages when no other page can differ', async () => {
+	const publish_id = async () => {
+		await publish();
+		return (await plan_rendering(null)).id;
+	};
+	const paths = async (id: string | null) => (await plan_rendering(id)).paths;
+
+	let id = await publish_id();
+	expect(await plan_rendering(id)).toEqual({ id, paths: null });
+	await save_page('about', 'about');
+	await save_page('home', '');
+	expect((await paths(id))?.sort()).toEqual(['/', '/about']);
+	expect((await plan_rendering(id)).id).not.toBe(id);
+
+	// Another publish is in place, such as an unfinished one or one from another site.
+	expect(await paths(null)).toBeNull();
+	expect(await paths('other')).toBeNull();
+	build.version = '2';
+	expect(await paths(id)).toBeNull();
+	build.version = '1';
+
+	for (const change of [
+		() => save_page('nav_1', '', 'nav'),
+		() => save_page('news', 'news'),
+		() => backend.delete_page('contact'),
+		() =>
+			backend.save_documents({
+				slugs: [{ slug: 'about-us', document_id: 'about', is_active: true, created_at: now }]
+			})
+	]) {
+		id = await publish_id();
+		await save_page('home', '');
+		expect(await paths(id)).toEqual(['/']);
+		await change();
+		expect(await paths(id)).toBeNull();
+	}
+});
+
+it('counts a deployed update as a change until it is published', async () => {
+	await publish();
+	build.version = '2';
+	expect(await count_changes()).toBe(1);
+	expect(await list_changes()).toEqual([{ title: 'Website update', path: '', type: 'edited' }]);
+	await publish();
+	expect(await count_changes()).toBe(0);
+	expect(await list_changes()).toEqual([]);
+	build.version = '1';
+});
+
 it('sends visitors to the live site once it is published', async () => {
 	const visit = (path: string) => live_site_redirect(new URL(path, 'https://edit.example.com'));
 	expect(await visit('/about')).toBeNull();
@@ -121,7 +189,7 @@ it('sends visitors to the live site once it is published', async () => {
 });
 
 it('finds a page where it was last published', async () => {
-	await save_setting('published_content', JSON.stringify(await get_site_content()));
+	await publish();
 	await save_page('news', 'news');
 	await backend.save_documents({
 		slugs: [{ slug: 'about-us', document_id: 'about', is_active: true, created_at: now }]
@@ -129,6 +197,22 @@ it('finds a page where it was last published', async () => {
 	expect(await get_published_path('home')).toBe('/');
 	expect(await get_published_path('about')).toBe('/about');
 	expect(await get_published_path('news')).toBeNull();
+});
+
+it('refuses changes while the site is being published', async () => {
+	const states = await get_site_content();
+	publish_state().running = true;
+	try {
+		const refused = { status: 423 };
+		await expect(delete_page_document('about')).rejects.toMatchObject(refused);
+		await expect(
+			set_page_slug('about', { slug: 'renamed', current_slug: 'about' })
+		).rejects.toMatchObject(refused);
+	} finally {
+		publish_state().running = false;
+	}
+	expect(await get_site_content()).toEqual(states);
+	await delete_page_document('about');
 });
 
 it('publishes only to a URL on another host than the site you edit', () => {

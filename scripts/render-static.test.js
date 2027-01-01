@@ -1,4 +1,4 @@
-// Publishes a new site to a bucket in memory, with the server from `pnpm build:renderer`.
+// Publishes a new site to a bucket in memory, with the server from `pnpm build`.
 // Run by `pnpm test:publish`, which builds it first. The tests build on each other, in order.
 
 import assert from 'node:assert/strict';
@@ -12,12 +12,14 @@ import { DatabaseSync } from 'node:sqlite';
 import { after, before, test } from 'node:test';
 
 const folder = mkdtempSync(join(tmpdir(), 'editable-publish-test-'));
-// As if it were in static/ when the renderer was built.
-const static_file = 'build-renderer/client/publish-test.html';
+// As if it were in static/ when the site was built.
+const static_file = 'build/client/publish-test.html';
 
 /** The bucket's files by key, and the keys written since the last publish began. */
 const bucket = new Map();
 let written = [];
+/** What the last publish reported on its way. */
+let progress = [];
 /** A key the bucket refuses to write, to make a publish fail on the way. */
 let refused = null;
 
@@ -50,8 +52,9 @@ const s3 = createServer(async (request, response) => {
 /** Run the script as the Publish button does, or into a folder; returns its exit code. */
 async function render(target = '--s3') {
 	written = [];
+	progress = [];
 	const child = spawn(process.execPath, ['scripts/render-static.js', target], {
-		stdio: ['ignore', 'ignore', 'pipe'],
+		stdio: ['ignore', 'ignore', 'pipe', 'ipc'],
 		env: {
 			PATH: process.env.PATH,
 			DATA_DIR: join(folder, 'data'),
@@ -66,6 +69,7 @@ async function render(target = '--s3') {
 			PUBLISH_SECRET_ACCESS_KEY: 'test'
 		}
 	});
+	child.on('message', (message) => progress.push(message));
 	const errors = Array.fromAsync(child.stderr);
 	const [code] = await once(child, 'close');
 	return { code, errors: String(Buffer.concat(await errors)) };
@@ -105,6 +109,36 @@ function add_page(db, document_id, title, href) {
 	);
 }
 
+/** Note the content as published, as the Publish button does once it is (see get_site_content). */
+function remember_published() {
+	edit((db) => {
+		const slugs = db.prepare('SELECT slug FROM document_slugs WHERE document_id = ? AND is_active');
+		const content = db.prepare('SELECT document_id, type, version FROM documents').all();
+		const published = content.map(({ document_id, type, version }) => {
+			const slug = slugs.get(document_id)?.slug ?? '';
+			const path = type === 'page' ? `/${slug}` : '';
+			return [document_id, { title: '', path, state: `${slug} ${version}` }];
+		});
+		db.prepare("INSERT OR REPLACE INTO site_settings VALUES ('published_content', ?)").run(
+			JSON.stringify(Object.fromEntries(published))
+		);
+	});
+}
+
+/** Give a page another title and version, as saving it does. */
+const retitle = (db, document_id, title) => {
+	const { data: json } = db
+		.prepare('SELECT data FROM documents WHERE document_id = ?')
+		.get(document_id);
+	const data = JSON.parse(json);
+	data.nodes[document_id].title = { content: title, marks: [], annotations: [] };
+	db.prepare('UPDATE documents SET data = ?, version = ? WHERE document_id = ?').run(
+		JSON.stringify(data),
+		title,
+		document_id
+	);
+};
+
 const manifest_keys = () => [...bucket.keys()].filter((key) => key.startsWith('.published'));
 
 before(async () => {
@@ -125,6 +159,15 @@ test('publishes a new site, and then only what changed', async () => {
 		assert.ok(bucket.has(key), key);
 	assert.match(bucket.get('sitemap.xml'), /https:\/\/example\.com\//);
 	assert.equal(bucket.get('publish-test.html'), 'static');
+	const building = progress.findLast(({ phase }) => phase === 'building');
+	assert.equal(building.done, building.total);
+	// Every file but the list, which is written before and after.
+	const files = written.length - 2;
+	assert.deepEqual(progress.at(-1), { phase: 'uploading', done: files, total: files });
+	// Served for unknown URLs at any depth.
+	assert.match(bucket.get('404.html'), /import\("\/_app\//);
+	assert.match(bucket.get('404.html'), /base: "",/);
+	assert.doesNotMatch(bucket.get('404.html'), /"\.\.?\//);
 
 	await publish();
 	assert.deepEqual(written, []);
@@ -160,6 +203,8 @@ test('repairs what a failed publish left', async () => {
 	// Deleted before the next publish, which has to remove what the failed one uploaded.
 	edit((db) => db.exec("DELETE FROM document_slugs WHERE document_id = 'test_news'"));
 	await publish();
+	const { phase, done, total } = progress.at(-1);
+	assert.ok(phase === 'removing' && done === total, phase);
 	assert.deepEqual(
 		[...bucket.keys()].filter((key) => key.startsWith('news')),
 		[]
@@ -168,6 +213,62 @@ test('repairs what a failed publish left', async () => {
 
 	await publish();
 	assert.deepEqual(written, []);
+});
+
+test('continues a failed publish where it stopped', async () => {
+	const names = Array.from({ length: 150 }, (_, index) => `many-${index}`);
+	edit((db) => {
+		for (const name of names) {
+			add_page(db, `test_${name}`, name, '/');
+			add_slug(db, name, `test_${name}`);
+		}
+	});
+	refused = 'many-149';
+	assert.notEqual((await render()).code, 0);
+	refused = null;
+	const first = new Set(written);
+
+	await publish();
+	const again = written.filter((key) => key.startsWith('many-') && first.has(key));
+	assert.ok(names.every((name) => bucket.has(name)));
+	// Only the last, unfinished batch of 200 files is written again.
+	assert.ok(first.size > 200 && again.length < 200, `${again.length} of ${first.size}`);
+
+	await publish();
+	assert.deepEqual(written, []);
+});
+
+test('renders only edited pages, and keeps the rest', async () => {
+	remember_published();
+	const before = new Map(bucket);
+	edit((db) => retitle(db, 'test_page', 'Corrected page'));
+	await publish();
+	assert.deepEqual(progress[0], { phase: 'building', done: 1, total: 1 });
+	assert.match(bucket.get('unlisted'), /<title>Corrected page/);
+	assert.match(bucket.get('unlisted.md'), /Corrected page/);
+	assert.deepEqual(written.filter((key) => !manifest_keys().includes(key)).sort(), [
+		'unlisted',
+		'unlisted.md',
+		'unlisted/__data.json'
+	]);
+	assert.deepEqual([...bucket.keys()].sort(), [...before.keys()].sort());
+
+	// What was left out is as it would have been.
+	remember_published();
+	await publish();
+	assert.deepEqual(written, []);
+	assert.ok(progress[0].total > 100);
+});
+
+test('renders every page after an edit that was not published to the end', async () => {
+	edit((db) => retitle(db, 'test_page', 'Interrupted page'));
+	refused = 'unlisted';
+	assert.notEqual((await render()).code, 0);
+	assert.equal(progress[0].total, 1);
+	refused = null;
+	await publish();
+	assert.ok(progress[0].total > 100);
+	assert.match(bucket.get('unlisted'), /<title>Interrupted page/);
 });
 
 test('keeps the home page when another page has the URL /index', async () => {
@@ -179,7 +280,7 @@ test('keeps the home page when another page has the URL /index', async () => {
 	const { code, errors } = await render(target);
 	assert.equal(code, 0, errors);
 	assert.doesNotMatch(readFileSync(join(target, 'index.html'), 'utf8'), /<title>Not the home page/);
-	assert.match(readFileSync(join(target, 'unlisted.html'), 'utf8'), /<title>Unlisted page/);
+	assert.match(readFileSync(join(target, 'unlisted.html'), 'utf8'), /<title>Interrupted page/);
 
 	await publish();
 	assert.doesNotMatch(bucket.get('index.html'), /<title>Not the home page/);

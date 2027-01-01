@@ -7,6 +7,7 @@ import { error } from '@sveltejs/kit';
 import { fill_document_defaults, validate_document, validate_node, type Document } from 'svedit';
 import { backend, asset_exists } from './services.js';
 import { asset_refs_of } from './server_asset_refs.js';
+import { assert_not_publishing } from './server_documents.js';
 import {
 	ConflictError,
 	type DocumentRecord,
@@ -273,6 +274,7 @@ export async function save_translated_document(input: {
 			...(own ? [own] : [])
 		];
 	};
+	assert_not_publishing();
 	await backend
 		.save_translations({
 			expect: {

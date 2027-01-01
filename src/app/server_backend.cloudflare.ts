@@ -9,7 +9,7 @@ import { migrate } from './migrations.js';
 /** What this file shares with scripts/cloudflare-worker.js, which is not part of the bundle. */
 const shared = globalThis as unknown as {
 	site_storage: DurableObjectStorage;
-	site_transfer: (request: Request) => Promise<Response>;
+	site_transfer: ReturnType<typeof durable_object_transfer>;
 	site_migrate: () => Promise<void>;
 };
 

@@ -5,7 +5,12 @@ import { sqlite_records, type SqliteDatabase, type SqliteTransactions } from './
 
 /** The part of a Durable Object's ctx.storage the backend uses. */
 export type DurableObjectStorage = {
-	sql: { exec(sql: string, ...params: unknown[]): { toArray(): Record<string, unknown>[] } };
+	sql: {
+		exec(
+			sql: string,
+			...params: unknown[]
+		): Iterable<Record<string, unknown>> & { toArray(): Record<string, unknown>[] };
+	};
 	transactionSync<T>(work: () => T): T;
 	transaction<T>(work: () => Promise<T>): Promise<T>;
 	getBookmarkForTime(time: Date): Promise<string>;
@@ -13,23 +18,21 @@ export type DurableObjectStorage = {
 };
 
 /** Rows hold at most 8 MB; a read keeps one chunk in memory. */
-const CHUNK_BYTES = 1024 * 1024;
+export const CHUNK_BYTES = 1024 * 1024;
 
 /**
  * The SQLite database of a Durable Object. The storage is asked for on every
  * use, since a restarted object gets a new one while modules live on.
  */
 export function sqlite_on(get_storage: () => DurableObjectStorage): SqliteDatabase {
-	const query = (sql: string, ...params: unknown[]) =>
-		get_storage()
-			.sql.exec(sql, ...params)
-			.toArray();
+	const query = (sql: string, ...params: unknown[]) => get_storage().sql.exec(sql, ...params);
 	return {
-		exec: (sql) => void query(sql),
+		exec: (sql) => void query(sql).toArray(),
 		prepare: (sql) => ({
-			get: (...params) => query(sql, ...params)[0],
-			all: (...params) => query(sql, ...params),
-			run: (...params) => query(sql, ...params)
+			get: (...params) => query(sql, ...params).toArray()[0],
+			all: (...params) => query(sql, ...params).toArray(),
+			iterate: (...params) => query(sql, ...params),
+			run: (...params) => query(sql, ...params).toArray()
 		})
 	};
 }

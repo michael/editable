@@ -1,6 +1,6 @@
 import { getContext, type Snippet } from 'svelte';
 
-/** App state and handlers provided by App.svelte. */
+/** App state and handlers provided by Editor.svelte, and by Viewer.svelte as far as viewing needs it. */
 export type AppContext = {
 	readonly allow_structural_changes: boolean;
 	readonly languages: string[];
@@ -18,6 +18,8 @@ export type AppContext = {
 	readonly document_title: string | null;
 	readonly slug: string | null;
 	readonly is_new: boolean;
+	/** True while the site is being published, when nothing can be changed. */
+	readonly publishing?: boolean;
 	/** True while editing a page someone else saved meanwhile: it can no longer be saved. */
 	readonly outdated?: boolean;
 	readonly editing_elsewhere?: boolean;

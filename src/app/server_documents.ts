@@ -1,3 +1,4 @@
+import { error as http_error } from '@sveltejs/kit';
 import slugify from 'slugify';
 import { validate_document } from 'svedit';
 import type { Attachment, DocumentNode, NodeSchema, PropertyDefinition } from 'svedit';
@@ -11,6 +12,7 @@ import { document_schema } from '#app/document_schema.js';
 import { collect_node_ids_in_order, get_attached_ranges } from '#lib/document_graph.js';
 import { snapshot_if_stale } from '#lib/server/db_snapshot.js';
 import { clean_translations } from './server_translations.js';
+import { publish_state } from '#app/server_publisher.js';
 import { assert_safe_hrefs, parse_internal_page_href, resolve_hrefs } from './document_links.js';
 import { RESERVED_ROUTE_SLUGS } from './config.js';
 import { site } from './server_site.js';
@@ -209,6 +211,12 @@ export async function combine_page_document(page_doc: DocumentData): Promise<Doc
 
 export async function get_combined_document(document_id: string): Promise<DocumentData> {
 	return combine_page_document(await get_doc_from_db(document_id));
+}
+
+/** Called right before content is written, so that a publish shows the site as it was when it started. */
+export function assert_not_publishing() {
+	if (publish_state().running)
+		http_error(423, 'The site is being published. You can make changes again once it is done.');
 }
 
 /**
@@ -507,8 +515,9 @@ export async function persist_document(
 	);
 
 	const rewritten = cleaned.flatMap((result) => [...result.put, ...result.delete]);
-	const written = await with_asset_cleanup(() =>
-		backend.save_documents({
+	const written = await with_asset_cleanup(() => {
+		assert_not_publishing();
+		return backend.save_documents({
 			expect: {
 				documents: Object.fromEntries([
 					...documents.flatMap((document, index) =>
@@ -557,8 +566,8 @@ export async function persist_document(
 				delete: cleaned.flatMap((result) => result.delete)
 			},
 			slugs: first_slug ? [first_slug] : []
-		})
-	).catch((error) => {
+		});
+	}).catch((error) => {
 		throw error instanceof ConflictError ? new VersionConflictError() : error;
 	});
 

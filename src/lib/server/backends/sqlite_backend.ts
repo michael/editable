@@ -33,6 +33,7 @@ export type SqliteDatabase = {
 	prepare(sql: string): {
 		get(...params: SQLInputValue[]): unknown;
 		all(...params: SQLInputValue[]): unknown[];
+		iterate(...params: SQLInputValue[]): Iterable<unknown>;
 		run(...params: SQLInputValue[]): unknown;
 	};
 };

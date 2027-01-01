@@ -1,3 +1,10 @@
+<script module lang="ts">
+	// Hash alignment corrects only the initial load, where the browser scrolls to the target
+	// before the nav is measured. Later runs, e.g. after saving, going back, or when the editor
+	// takes the viewer's place, must not scroll.
+	let hash_target_aligned = false;
+</script>
+
 <script lang="ts">
 	import { get_svedit_context } from '#app/svedit_context.js';
 	import { get_app_context } from '#app/app_context.js';
@@ -105,9 +112,6 @@
 	// scroll padding: padding marks the nav area as obscured, so the browser scrolls
 	// the page up while you drag a text selection inside the nav.
 	// Editing does not need hash-target alignment or anchor offsets.
-	// Hash alignment corrects only the initial load, where the browser scrolls to the target
-	// before the nav is measured. Later runs, e.g. after saving, must not scroll.
-	let hash_target_aligned = false;
 	$effect(() => {
 		const el = nav_wrapper_ref;
 		if (!el || svedit.editable) return;

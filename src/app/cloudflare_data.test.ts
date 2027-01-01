@@ -158,6 +158,24 @@ it('pulls a site from Cloudflare, pushes it back changed, and undoes the push', 
 	expect(await backend.list_documents()).toEqual(documents);
 });
 
+it('moves more records than fit into one chunk', async () => {
+	const text = 'Grüße aus Österreich 🌙 '.repeat(100_000);
+	site_database((db) => db.prepare("INSERT INTO site_settings VALUES ('long', ?)").run(text));
+	await run('pull');
+	local_database((db) =>
+		expect(db.prepare("SELECT value FROM site_settings WHERE key = 'long'").get()).toEqual({
+			value: text
+		})
+	);
+	await run('push', '--yes');
+	expect(await backend.get_setting('long')).toBe(text);
+	site_database((db) =>
+		expect(
+			db.prepare("SELECT name FROM sqlite_master WHERE name = 'transfer_chunks'").all()
+		).toEqual([])
+	);
+});
+
 it('purges a language on the site and leaves the rest of it alone', async () => {
 	const [{ document_id }] = await backend.list_documents();
 	const node = { content: { nodes: { i: { type: 'image', src: image } } } };

@@ -10,6 +10,7 @@ import { site } from './server_site.js';
 import { backend } from './services.js';
 import type { TranslationMap } from './translations.js';
 import {
+	assert_not_publishing,
 	document_refs_of,
 	free_slug,
 	get_home_page_id_from_db,
@@ -180,6 +181,7 @@ export async function set_page_slug(
 		return value === row.value ? [] : [{ row: { ...row, value }, version }];
 	});
 
+	assert_not_publishing();
 	try {
 		await backend.save_documents({
 			expect: {
@@ -222,6 +224,9 @@ export async function delete_page_document(document_id: string) {
 	const linked_from = (await backend.list_document_refs())
 		.filter((refs) => refs.document_id !== document_id && refs.target_ids.includes(document_id))
 		.map((refs) => refs.document_id);
-	await with_asset_cleanup(() => backend.delete_page(document_id));
+	await with_asset_cleanup(() => {
+		assert_not_publishing();
+		return backend.delete_page(document_id);
+	});
 	return { document_id, linked_from };
 }

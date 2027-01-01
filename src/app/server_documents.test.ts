@@ -33,6 +33,7 @@ vi.mock('./services.js', async () => {
 
 import * as services from './services.js';
 const { backend, sqlite } = services as unknown as typeof services & { sqlite: DatabaseSync };
+import { publish_state } from '#app/server_publisher.js';
 import { apply_migrations } from './migrations.js';
 import { create_default_site } from './default_site.js';
 import {
@@ -135,6 +136,17 @@ it('refuses a save when the page itself was saved meanwhile', async () => {
 	await expect(
 		persist_document(page_id, nodes, { edit: { loaded_versions: loaded, changed: [] } })
 	).rejects.toThrow(VersionConflictError);
+});
+
+it('refuses a save while the site is being published', async () => {
+	const nodes = await edited_page();
+	publish_state().running = true;
+	try {
+		await expect(persist_document(page_id, nodes)).rejects.toMatchObject({ status: 423 });
+	} finally {
+		publish_state().running = false;
+	}
+	expect(version(page_id)).toBe('v0');
 });
 
 it('refuses a save when the page was deleted meanwhile', async () => {

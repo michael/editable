@@ -107,9 +107,8 @@
 	// Buttons and menu entries an app adds for people signed in, such as links to its own pages.
 	let ToolbarItems = $derived(session.config.system_components?.toolbar_items);
 	let MenuItems = $derived(session.config.system_components?.menu_items);
-	let can_edit_document = $derived(
-		(app.is_demo_mode || app.is_editor) && !app_commands.edit_document.disabled
-	);
+	let can_edit_document = $derived((app.is_demo_mode || app.is_editor) && app.can_edit);
+	const publishing_hint = 'Disabled until publishing has finished';
 	let can_show_read_toolbar = $derived(
 		can_create_pages ||
 			can_browse_pages ||
@@ -605,9 +604,17 @@
 							<div class="flex items-center gap-1">
 								{#if can_create_pages}
 									<a
-										class="{tw_toolbar_btn} {tw_toolbar_btn_hover}"
-										href={resolve_href('/new', site)}
-										{@attach tooltip({ label: 'New page', keys: ['⌃', '⇧', 'N'] })}
+										class={[
+											tw_toolbar_btn,
+											app.publishing ? tw_toolbar_btn_disabled : tw_toolbar_btn_hover
+										]}
+										href={app.publishing ? undefined : resolve_href('/new', site)}
+										aria-disabled={app.publishing}
+										{@attach tooltip(
+											app.publishing
+												? { label: publishing_hint }
+												: { label: 'New page', keys: ['⌃', '⇧', 'N'] }
+										)}
 										aria-keyshortcuts="Control+Shift+N"
 										aria-label="New page"
 									>
@@ -647,9 +654,17 @@
 
 								{#if can_edit_document}
 									<button
-										class="{tw_toolbar_btn} {tw_toolbar_btn_hover}"
-										onclick={handle_edit_document_click}
-										{@attach tooltip({ label: 'Edit', keys: ['⌘', 'E'] })}
+										class={[
+											tw_toolbar_btn,
+											app.publishing ? tw_toolbar_btn_disabled : tw_toolbar_btn_hover
+										]}
+										onclick={app.publishing ? undefined : handle_edit_document_click}
+										aria-disabled={app.publishing}
+										{@attach tooltip(
+											app.publishing
+												? { label: publishing_hint }
+												: { label: 'Edit', keys: ['⌘', 'E'] }
+										)}
 										aria-keyshortcuts="Meta+E Control+E Control+Shift+E"
 										aria-label="Edit"
 									>
@@ -714,6 +729,11 @@
 											<div class="my-1 h-px bg-(--stroke)" role="separator"></div>
 										{/if}
 										{#if can_manage_current_page}
+											{#if app.publishing}
+												<p class="m-0 px-3 py-2 text-xs leading-4 text-(--muted-foreground)">
+													{publishing_hint}
+												</p>
+											{/if}
 											<button
 												type="button"
 												class={tw_page_actions_item}
@@ -733,7 +753,7 @@
 												popovertarget="toolbar-page-actions-menu"
 												popovertargetaction="hide"
 												onclick={() => app_commands.edit_page_url.execute()}
-												disabled={is_home_page}
+												disabled={is_home_page || app.publishing}
 												aria-keyshortcuts="Control+Shift+U"
 												role="menuitem"
 											>
@@ -750,7 +770,7 @@
 												popovertarget="toolbar-page-actions-menu"
 												popovertargetaction="hide"
 												onclick={open_page_delete_dialog}
-												disabled={is_home_page}
+												disabled={is_home_page || app.publishing}
 												role="menuitem"
 											>
 												Delete page

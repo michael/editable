@@ -7,8 +7,13 @@
 	"main": "build-cloudflare/worker.js",
 	"compatibility_date": "2026-12-01",
 	"compatibility_flags": ["nodejs_compat"],
-	"assets": { "directory": "build-cloudflare/client" },
-	"durable_objects": { "bindings": [{ "name": "SITE", "class_name": "Site" }] },
+	"assets": { "directory": "build-cloudflare/client", "binding": "ASSETS" },
+	"durable_objects": {
+		"bindings": [{ "name": "SITE", "class_name": "Site" }],
+		// A deploy replaces the scripts at once, so the site must not go on sending pages that load
+		// the old ones.
+		"code_update_strategy": { "mode": "immediate" }
+	},
 	"exports": {
 		// The site's content. Removing this entry or renaming the class affects the stored site.
 		"Site": { "type": "durable-object", "storage": "sqlite" },
@@ -20,8 +25,12 @@
 		"NODE_ENV": "production",
 		// The address you open the site at.
 		// "ORIGIN": "https://my-site.my-account.workers.dev",
+		// The public address of the published site (see README → Publish as a static site).
+		// "PUBLISH_ORIGIN": "https://www.example.com",
 		// The site's language, such as "de"; several for translations, original first ("en,de").
 		"LANGUAGES": "en"
 	},
+	// For publishing as a static site: the bucket it goes to. Also set PUBLISH_ORIGIN above.
+	// "r2_buckets": [{ "binding": "PUBLISHED", "bucket_name": "my-site-public" }],
 	"observability": { "enabled": true }
 }

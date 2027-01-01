@@ -752,16 +752,16 @@ There is no read-only twin to keep in sync: this one component is the live page 
 
 ### 3. Register it in the session
 
-In `src/app/document_config.ts`, import the component and add it to `node_components`, so Svedit knows what to render:
+In `src/app/node_components.ts`, import the component and add it to the list, so Svedit knows what to render:
 
 ```js
 import Hero from './components/Hero.svelte';
 
-// in document_config.node_components:
+// in node_components:
 hero: Hero,
 ```
 
-The `values` array declares the valid layout ids in cycling order and powers layout switching (toolbar and `Ctrl` + `Shift` + `←` / `→`). Then add an inserter — the factory that builds a blank hero when one is inserted on a page:
+The `values` array declares the valid layout ids in cycling order and powers layout switching (toolbar and `Ctrl` + `Shift` + `←` / `→`). Then add an inserter to `src/app/document_config.ts` — the factory that builds a blank hero when one is inserted on a page:
 
 ```js
 // in document_config.inserters:
@@ -1013,9 +1013,9 @@ The data commands use your Cloudflare sign-in. While one runs, the site accepts 
 
 What to know before you choose it:
 
-- **On the free plan, limits stop the site instead of costing money.** It includes 100,000 requests a day and 5 GB of storage across all Durable Objects in your account. On the paid plan, usage beyond what is included is billed.
+- **On the free plan, limits stop the site instead of costing money.** It includes 100,000 requests a day and 5 GB of storage across all Durable Objects in your account. It also allows 100,000 written database rows a day, and publishing writes one for every changed file: three per page and language. Beyond a limit, every site in the account is down until midnight UTC, so choose the paid plan for a large site. On the paid plan, usage beyond what is included is billed.
 - **A site can hold up to 10 GB** on the paid plan. That is plenty for images and some short videos. For a lot of video, choose Fly.io or a VPS, where you can enlarge the disk.
-- **Automated backups and publishing as a static site** don't work with it yet.
+- **Automated backups** don't work with it yet.
 - **You can go back to any point of the last 30 days,** without setting anything up: `pnpm data:restore-cloud --at "2026-07-10T15:00:00Z"`. The time is in UTC, and you may land up to about two minutes before it. Content and uploads return to how they were then, so anything added later is gone from the live site. The command prints how to undo it. This history is deleted together with the site, so pull a copy now and then.
 - **Images are cached close to your visitors,** pages never are, so edits show up at once. Videos usually come from the site itself. A deleted upload can stay reachable at its own address until its cached copy expires.
 - **Keep the class name:** your content belongs to `Site` in `wrangler.jsonc`, so don't rename or remove it.
@@ -1059,24 +1059,28 @@ After a one-time setup, publishing is a click on a button and needs no technical
 
 ### How publishing works
 
-Saved changes stay on the site you edit until someone clicks **Publish** in the toolbar. The toolbar shows how many changes are waiting, and links to the live version of the page you are on.
+Saved changes stay on the site you edit until someone clicks **Publish** in the toolbar. The toolbar shows how many changes are waiting, including a website update after you deploy, and links to the live version of the page you are on.
 
-The Publish dialog lists the changed pages, so you can check each before it goes live. Publishing always covers the whole site: everything saved so far goes live, including unlisted pages, which anyone with the link can open. You can close the dialog and keep working meanwhile. If publishing is interrupted, publish again: it picks up whatever was left undone. A publish that takes longer than an hour is stopped.
+The Publish dialog lists the changed pages, so you can check each before it goes live. Everything saved so far goes live, including unlisted pages, which anyone with the link can open. You can close the dialog, but nothing can be edited until publishing is done, so that the public site never mixes old and new content. **Stop publishing** in the dialog ends it early. If publishing was stopped or interrupted, publish again: it picks up whatever was left undone. A publish that takes longer than an hour is stopped.
+
+When only the content of pages changed, such as after fixing a typo, Editable rebuilds just those pages, which takes seconds. It rebuilds every page when one page's change can show on others: after changes to the banner, navigation, or footer, after adding, deleting, or moving a page, after you deploy, and after a publish that did not finish. If you customized pages to show content of other pages, such as a list of the latest posts, publish a second time: with no changes waiting, Editable rebuilds every page.
 
 Once the site is published, visitors who open the URL you edit at are sent to the same page on the public site. Only its home page asks them to log in, which is how editors start.
 
 ### Set up publishing with Cloudflare
 
-[Deploy](#deploy) your site first, and give it a domain for editing, such as `edit.example.com`. If it already uses `www.example.com`, move it to the new domain first, since the public site takes over the old one: [on Fly.io](#add-a-custom-domain) with a certificate and a new `ORIGIN`, on a VPS with a new `ORIGIN`.
+[Deploy](#deploy) your site first, and give it a domain for editing, such as `edit.example.com`. If it already uses `www.example.com`, move it to the new domain first, since the public site takes over the old one: [on Fly.io](#add-a-custom-domain) with a certificate and a new `ORIGIN`, on a VPS with a new `ORIGIN`. On Cloudflare Workers, the `workers.dev` address is fine for editing.
 
 The public site is kept in an S3 bucket. [Cloudflare R2](https://developers.cloudflare.com/r2/) brings the bucket, CDN, and domain in one place. Your domain has to be on Cloudflare, in the same account:
 
 1. **Create a bucket** under **R2 object storage**, without a jurisdiction.
 2. **Connect the public domain**, such as `www.example.com`, in the bucket under **Settings → Custom Domains → Add**, with TLS 1.2 as the minimum. Open it only once it is **Active**, or your network may remember for a while that it doesn't exist.
 3. **Show the home page** at `/`. Open the domain in Cloudflare, then **Rules → Overview → Create rule → URL Rewrite Rule**. Choose **Custom filter expression** and enter `http.host eq "www.example.com" and http.request.uri.path eq "/"`. Set **Path** to **Rewrite to → Static**, `/index.html`, and deploy the rule.
-4. **Create an access key** under **R2 object storage → Manage API Tokens**, with the permission **Object Read & Write** for this bucket only. Keep the page open, since the secret is shown once.
+4. **Create an access key**, except for a site on Cloudflare Workers, under **R2 object storage → Manage API Tokens**, with the permission **Object Read & Write** for this bucket only. Keep the page open, since the secret is shown once.
 
-Then add these secrets to the site you edit. `ORIGIN` stays the URL you edit at, and the endpoint is listed as **S3 API** next to the API tokens. On a VPS, set them with `pnpm vps:env set`:
+**On Cloudflare Workers,** the site writes to the bucket directly. In `wrangler.jsonc`, uncomment `r2_buckets` and `PUBLISH_ORIGIN`, set them to your bucket's name and the public domain, and run `pnpm cloudflare:deploy`.
+
+**Everywhere else,** add these secrets to the site you edit. `ORIGIN` stays the URL you edit at, and the endpoint is listed as **S3 API** next to the API tokens. On a VPS, set them with `pnpm vps:env set`:
 
 ```sh
 fly secrets set \
@@ -1090,7 +1094,7 @@ fly secrets set \
 
 Sign in, click **Publish**, and open your public domain.
 
-Use one bucket per site, and never the one for [backups](#automated-backups-optional), because its files are public. A server with 256 MB of memory publishes sites of up to a few hundred pages; give it 512 MB if publishing fails on a larger one.
+Use one bucket per site, and never the one for [backups](#automated-backups-optional), because its files are public. A server with 256 MB of memory publishes sites of up to a few hundred pages; give it 512 MB if publishing fails on a larger one. Hosts limit small shared CPUs such as Fly.io's, so rebuilding a large site on a new server, or several times in a row, can take much longer. On Cloudflare Workers, a test site with 3,000 pages took about ten minutes to rebuild. Cloudflare may restart the site meanwhile; publishing then continues by itself, which takes longer.
 
 ### Cache pages and show your own 404 page
 
@@ -1111,11 +1115,12 @@ Cloudflare then checks for changed and deleted pages once a minute, so a publish
 ### What to know as a developer
 
 - **Components need no changes.** They render as they do for visitors of the site you edit, where `svedit.editable` is `false`, and stay interactive in the browser. Only what needs a server is missing, such as logging in.
-- **What is published:** every page in every language, redirects from earlier page URLs, the Markdown versions, `sitemap.xml`, `robots.txt`, `llms.txt`, and the media your pages use. Pages of your own routes are included when another page links to them.
-- **After you deploy changed code, publish once more** to bring it to the public site. The toolbar counts only changed content, so it doesn't remind you.
+- **What is published:** every page in every language, redirects from earlier page URLs, the Markdown versions, `sitemap.xml`, `robots.txt`, `llms.txt`, and the media your pages use.
+- **Pages of your own routes are not supported.** What needs a server, such as forms, accounts, or a shop, doesn't work on a static site. If your site has such pages, serve it directly instead of publishing it.
+- **After you deploy, publish once more** to bring the new code to the public site. The toolbar reminds you by counting a website update as a change.
 - **Delete pages in Editable, then publish.** A file you remove from the bucket by hand is not uploaded again until it changes.
-- **Unused media** is deleted by the first publish after `ASSET_GRACE_PERIOD_DAYS` (default 7), and CDNs drop it within another day. To take a file down at once, delete it from the bucket and clear it from the CDN.
-- **To try publishing locally,** run `pnpm build:renderer` first, and again after you change code.
+- **Unused media** is noticed when every page is rebuilt, and deleted by the first publish after another `ASSET_GRACE_PERIOD_DAYS` (default 7). CDNs drop it within another day. To take a file down at once, delete it from the bucket and clear it from the CDN.
+- **To try publishing locally,** run `pnpm build` first, and again after you change code.
 
 ### Use another host
 

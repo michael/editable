@@ -4,6 +4,10 @@ import { open_sqlite } from './sqlite_backend.js';
 /** For tests: a Durable Object's storage on node:sqlite, whose transactions nest. */
 export function fake_durable_object_storage(path: string): DurableObjectStorage {
 	const db = open_sqlite(path);
+	const cursor = (rows: Record<string, unknown>[]) => ({
+		toArray: () => rows,
+		[Symbol.iterator]: () => rows.values()
+	});
 	const rollback = 'ROLLBACK TO step; RELEASE step';
 	return {
 		sql: {
@@ -11,10 +15,10 @@ export function fake_durable_object_storage(path: string): DurableObjectStorage 
 				// Several statements at once return no rows here.
 				if (/;\s*\S/.test(sql)) {
 					db.exec(sql);
-					return { toArray: () => [] };
+					return cursor([]);
 				}
-				const rows = db.prepare(sql).all(...(params as string[]));
-				return { toArray: () => rows };
+				const rows = db.prepare(sql).all(...(params as string[])) as Record<string, unknown>[];
+				return cursor(rows);
 			}
 		},
 		transactionSync(work) {

@@ -16,7 +16,11 @@ declare global {
 		}
 		// interface PageData {}
 		// interface PageState {}
-		// interface Platform {}
+		// eslint-disable-next-line @typescript-eslint/consistent-type-definitions
+		interface Platform {
+			/** The published site's origin, set by scripts/publish-site.js for what it renders; requests cannot set it. */
+			static_origin?: string;
+		}
 	}
 }
 

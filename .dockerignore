@@ -1,7 +1,6 @@
 /.git
 /.svelte-kit
 /build
-/build-renderer
 /build-static
 /build-cloudflare
 /.wrangler
