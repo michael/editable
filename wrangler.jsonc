@@ -8,7 +8,12 @@
 	"compatibility_date": "2026-12-01",
 	"compatibility_flags": ["nodejs_compat"],
 	"assets": { "directory": "build-cloudflare/client", "binding": "ASSETS" },
-	"durable_objects": { "bindings": [{ "name": "SITE", "class_name": "Site" }] },
+	"durable_objects": {
+		"bindings": [{ "name": "SITE", "class_name": "Site" }],
+		// A deploy replaces the scripts at once, so the site must not go on sending pages that load
+		// the old ones.
+		"code_update_strategy": { "mode": "immediate" }
+	},
 	"exports": {
 		// The site's content. Removing this entry or renaming the class affects the stored site.
 		"Site": { "type": "durable-object", "storage": "sqlite" },
